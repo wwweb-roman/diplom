@@ -14,10 +14,10 @@ const getProduct = async (data) => {
     return product
 }
 
-const addProduct = async (req, res) => {
-    const product = await Product.create(req.body)
-
-    return product
+const addProduct = async (data) => {
+    const product = await Product.create(data)
+    const products = await getProducts()
+    return products
 }
 
 module.exports = {

@@ -16,8 +16,6 @@ server.post("/register", async (req, res) => {
 server.post("/login", async (req, res) => {
     try {
         const { token, user } = await login(req, res)
-        console.log(token)
-        console.log(user)
 
         res.cookie("token", token, { httpOnly: true })
             .send({error: null, data: user})

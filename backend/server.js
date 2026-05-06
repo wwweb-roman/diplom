@@ -40,9 +40,6 @@ server.post("/register", async (req, res) => {
 server.post("/login", async (req, res) => {
     try {
         const { token, user } = await login(req, res)
-        console.log(token)
-        console.log(user)
-
         res.cookie("token", token, { httpOnly: true })
             .send({ error: null, data: user })
 
@@ -146,9 +143,10 @@ server.put("/basket/:userId/:productId/selected_count", async (req, res) => {
 
 // page Admin
 
-server.get("/admin/:model", authenticated, async (req, res) => {
+server.get("/admin/:model", async (req, res) => {
     try {
         const { model } = req.params
+        console.log(model)
 
         if (model == "users") {
             res.send({error: null, data: await getUsers()})
@@ -167,16 +165,17 @@ server.get("/admin/:model", authenticated, async (req, res) => {
 
 // admin Panel. Future
 
-// server.post("/product", async (req, res) => {
-//     try{
-//         const product = await addProduct(req, res)
+server.post("/product", async (req, res) => {
+    try{
+        const data = req.body
+        const products = await addProduct(data)
 
-//         res.send({ error: null, data: product })
+        res.send({ error: null, data: products })
 
-//     } catch(e) {
-//         res.send({ error: e.message || "Unknown error", data: null  })
-//     }
-// })
+    } catch(e) {
+        res.send({ error: e.message || "Unknown error", data: null  })
+    }
+})
 
 
 // try {} catch(e) {res.send({ error: e.message || "Unknown error" })}

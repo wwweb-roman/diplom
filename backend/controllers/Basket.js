@@ -41,11 +41,6 @@ const deleteProductOnBasket = async (data) => {
 const putProductOnBasketSelectedCount = async (data) => {
     
     const { userId, productId, selected_count } = data
-    console.log(chalk.bgGreen(userId, productId, selected_count))
-
-
-    console.log("basket", await Basket.findOne({user: userId, 'products.product': productId}))
-
     const basketUpdate = await Basket.updateOne(
         { 
             user: userId,
@@ -56,10 +51,7 @@ const putProductOnBasketSelectedCount = async (data) => {
         }
     );
 
-    console.log("basketUpdate", basketUpdate)
-
     const basket = await getBasket({ userId })
-    console.log("basket", basket)
     return basket
 }
 

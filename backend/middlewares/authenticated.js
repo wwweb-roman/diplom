@@ -3,8 +3,6 @@ const { verify } = require("../helpers/token")
 
 module.exports = function(req, res, next) {
     const tokenData = req.cookies.token
-    console.log(tokenData)
-
     const user = User.findOne({ _id: tokenData.id })
 
     if (!user) {
