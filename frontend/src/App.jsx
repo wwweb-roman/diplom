@@ -12,7 +12,6 @@ function App() {
 
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("user")) || null
-    console.log("App.jsx", user)
     dispatch(actionUser(user))
   }, [])
 
