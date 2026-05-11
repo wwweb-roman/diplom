@@ -10,16 +10,16 @@ const register = async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, 10)
 
-    const user = await User.create({name, login, password: passwordHash})
+    const user = await User.create({ name, login, password: passwordHash, role: 2 })
 
-    const token = generate({id: user.id})
+    const token = generate({ id: user.id })
 
     const isBasket = await Basket.findOne({ user: user.id })
     if (!isBasket) {
         const basket = await Basket.create({ user: user.id, products: [] })
     }
-    
-    return {user, token}
+
+    return { user, token }
 }
 
 const login = async (req, res) => {
@@ -33,7 +33,7 @@ const login = async (req, res) => {
 
     if (!isPasswordMatch) throw new Error("Password invalid")
 
-    const token = generate({id: user.id})
+    const token = generate({ id: user.id })
 
     const isBasket = await Basket.findOne({ user: user.id })
     if (!isBasket) {
@@ -48,9 +48,45 @@ const getUsers = async () => {
     return users
 }
 
+const addUsers = async (data) => {
+    const { name, login, password, role } = data
+
+    if (!password) throw new Error("Password is empty")
+
+    const passwordHash = await bcrypt.hash(password, 10)
+
+    const user = await User.create({ name, login, password: passwordHash, role })
+    const users = await getUsers()
+    return users
+}
+
+const updateUser = async (data) => {
+    console.log(data)
+    const updatedUser = await User.findByIdAndUpdate(
+        data._id,           // ID пользователя
+        data,       // Объект с полями для обновления
+        {
+            new: true,    // Возвращает обновленный документ (а не старый)
+            runValidators: true // Запускает валидацию схемы
+        })
+
+    console.log("UPDATE", updatedUser)
+
+    const users = await getUsers()
+    return users
+}
+
+const deleteUser = async (id) => {
+    const user = await User.deleteOne({ _id: id })
+    return await getUsers()
+}
+
 
 module.exports = {
     register,
     login,
-    getUsers
+    getUsers,
+    addUsers,
+    updateUser,
+    deleteUser
 }

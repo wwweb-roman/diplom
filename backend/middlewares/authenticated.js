@@ -1,12 +1,14 @@
-const User = require("../models/User")
 const { verify } = require("../helpers/token")
+const User = require("../models/User")
 
-module.exports = function(req, res, next) {
-    const tokenData = req.cookies.token
-    const user = User.findOne({ _id: tokenData.id })
+module.exports = async function(req, res, next) {
+    const tokenData = verify(req.cookies.token)
+
+    const user = await User.findOne({ _id: tokenData.id })
 
     if (!user) {
-        throw new Error("Authenticated user not found 2")
+        res.send({error: "Authenticated user not found"})
+
         return
     }
 

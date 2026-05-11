@@ -6,4 +6,15 @@ const getCategories = async () => {
     return categories
 }
 
-module.exports = { getCategories };
+const addCategory = async (data) => {
+    const category = await Category.create(data)
+    const categories = await getCategories()
+    return categories
+}
+
+const deleteCategory = async (id) => {
+    const category =  await Category.deleteOne({ _id: id })
+    return await getCategories()
+}
+
+module.exports = { getCategories, addCategory, deleteCategory };

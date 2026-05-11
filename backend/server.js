@@ -6,14 +6,19 @@ const cookieParser = require("cookie-parser")
 
 
 
-const { register, login, getUsers } = require("./controllers/User")
-const { getProducts, getProduct, addProduct } = require("./controllers/Product")
+const { register, login, getUsers, addUsers, updateUser, deleteUser } = require("./controllers/User")
+const { getProducts, getProduct, addProduct, deleteProduct, getProductsNoPopulate, getCountProducts } = require("./controllers/Product")
 const { getBasket, addProductOnBasket, deleteProductOnBasket, putProductOnBasketSelectedCount } = require("./controllers/Basket")
-const { getCategories } = require("./controllers/Category")
+const { getCategories, addCategory, deleteCategory } = require("./controllers/Category")
 const { transformerProducts } = require("./transformers/transformer-products")
 const { transformerProduct } = require("./transformers/transformer-product")
 const authenticated = require("./middlewares/authenticated")
 const { error } = require("console")
+const { sanitizerUsers } = require("./transformers/sanitizer-users")
+const { sanitizerProducts } = require("./transformers/sanitizer-products")
+const { sanitizerCategories } = require("./transformers/sanitizer-categories")
+const hasRole  = require("./middlewares/hasRole")
+const ROLES = require("./constants/roles")
 
 const port = 3000
 
@@ -48,7 +53,6 @@ server.post("/login", async (req, res) => {
     }
 })
 
-
 server.post("/logout", (req, res) => {
     try {
         res.cookie("token", "", { httpOnly: true })
@@ -62,8 +66,11 @@ server.post("/logout", (req, res) => {
 
 server.get("/products", async (req, res) => {
     try {
-        const products = await getProducts()
+        const { limit_page, query_text, page } = req.query
+        console.log(limit_page, query_text, page)
 
+        const products = await getProducts(limit_page, query_text, page)
+        console.log("products", products)
         res.send({ error: null, data: products })
 
     } catch (e) {
@@ -82,9 +89,18 @@ server.get("/categories", async (req, res) => {
     }
 })
 
+server.get("/count_products", async (req, res) => {
+    try {
+        const count_products = await getCountProducts()
+        res.send({ error: null, data: count_products })
+    } catch(e) {
+        res.send({ error: e.message || "Unknown error", data: null })
+    }
+})
+
 // page Product
 
-server.get("/product/:id", async (req, res) => {
+server.get("/product/:id", authenticated, async (req, res) => {
     try {
         const data = req.params
         const product = await getProduct(data)
@@ -95,7 +111,7 @@ server.get("/product/:id", async (req, res) => {
     }
 })
 
-server.get("/basket/:userId", async (req, res) => {
+server.get("/basket/:userId", authenticated, async (req, res) => {
     try {
         const data = req.params
         const basket = await getBasket(data)
@@ -107,7 +123,7 @@ server.get("/basket/:userId", async (req, res) => {
 
 // page Basket
 
-server.post("/basket/:userId/:productId", async (req, res) => {
+server.post("/basket/:userId/:productId", authenticated, async (req, res) => {
     try {
         const data = { userId: req.params.userId, productAndSelectedCount: req.body }
         const basket = await addProductOnBasket(data)
@@ -118,7 +134,7 @@ server.post("/basket/:userId/:productId", async (req, res) => {
     }
 })
 
-server.delete("/basket/:userId/:productId", async (req, res) => {
+server.delete("/basket/:userId/:productId", authenticated, async (req, res) => {
     try {
         const data = req.params
         const basket = await deleteProductOnBasket(data)
@@ -129,7 +145,7 @@ server.delete("/basket/:userId/:productId", async (req, res) => {
     }
 })
 
-server.put("/basket/:userId/:productId/selected_count", async (req, res) => {
+server.put("/basket/:userId/:productId/selected_count", authenticated, async (req, res) => {
     try {
         const data = { userId: req.params.userId, productId: req.params.productId, selected_count: req.body.selected_count }
 
@@ -143,17 +159,21 @@ server.put("/basket/:userId/:productId/selected_count", async (req, res) => {
 
 // page Admin
 
-server.get("/admin/:model", async (req, res) => {
+server.get("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, res) => {
     try {
         const { model } = req.params
-        console.log(model)
-
         if (model == "users") {
-            res.send({error: null, data: await getUsers()})
+            const users = await getUsers()
+            // const data = sanitizerUsers(users)
+            res.send({error: null, data: users })
         } else if (model == "products") {
-            res.send({error: null, data: await getProducts()})
+            const products = await getProductsNoPopulate()
+            // const data = sanitizerProducts(products)
+            res.send({error: null, data: products})
         } else if (model == "categories") {
-            res.send({error: null, data: await getCategories()})
+            const categories = await getCategories()
+            // const data = sanitizerCategories(categories)
+            res.send({error: null, data: categories})
         } else {
             res.send({ error: "No data model", data: null })
         }
@@ -162,23 +182,75 @@ server.get("/admin/:model", async (req, res) => {
     }
 })
 
-
-// admin Panel. Future
-
-server.post("/product", async (req, res) => {
-    try{
+server.post("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, res) => {
+    console.log("fetch")
+    try {
+        const { model } = req.params
         const data = req.body
-        const products = await addProduct(data)
 
-        res.send({ error: null, data: products })
-
+        if (model == "users") {
+            const users = await addUsers(data)
+            res.send({error: null, data: users })
+        } else if (model == "products") {
+            const products = await addProduct(data)
+            res.send({error: null, data: products})
+        } else if (model == "categories") {
+            const categories = await addCategory(data)
+            res.send({error: null, data: categories})
+        } else {
+            res.send({ error: "No data model", data: null })
+        }
     } catch(e) {
-        res.send({ error: e.message || "Unknown error", data: null  })
+        res.send({ error: e.message || "Unknown error", data: null })
     }
 })
 
+server.put("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, res) => {
+    console.log("fetch")
 
-// try {} catch(e) {res.send({ error: e.message || "Unknown error" })}
+    try {
+        const { model } = req.params
+        const data = req.body
+
+        if (model == "users") {
+            console.log(data)
+            const users = await updateUser(data)
+            res.send({error: null, data: users })
+        } else if (model == "products") {
+            const products = await updateProduct(data)
+            res.send({error: null, data: products})
+        } else if (model == "categories") {
+            const categories = await updateCategory(data)
+            res.send({error: null, data: categories})
+        } else {
+            res.send({ error: "No data model", data: null })
+        }
+    } catch(e) {
+        res.send({ error: e.message || "Unknown error", data: null })
+    }
+})
+
+server.delete("/admin/:model/:id", authenticated, hasRole([ROLES.ADMIN]), async (req, res) => {
+    try {
+        const { model, id } = req.params
+        console.log(model, id)
+
+        if (model == "users") {
+            const users = await deleteUser(id)
+            res.send({error: null, data: users })
+        } else if (model == "products") {
+            const products = await deleteProduct(id)
+            res.send({error: null, data: products})
+        } else if (model == "categories") {
+            const categories = await deleteCategory(id)
+            res.send({error: null, data: categories})
+        } else {
+            res.send({ error: "No data model", data: null })
+        }
+    } catch(e) {
+        res.send({ error: e.message || "Unknown error", data: null })
+    }
+})
 
 mongoose.connect("mongodb://user:mongopass@localhost:27017/").then(
     () => {
