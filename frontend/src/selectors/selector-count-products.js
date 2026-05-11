@@ -1,0 +1,1 @@
+export const selectorCountProducts = (state) => state.product.count_products

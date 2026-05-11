@@ -1,15 +1,22 @@
 import styled from "styled-components"
-import { Search, SectionSorted, SectionCategory, ProductCard } from "../../components"
+import { Search, SectionSorted, SectionCategory, ProductCard, Pagination } from "../../components"
 import { getProducts } from "../../api"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useDispatch, useSelector } from "react-redux"
-import { actionGlobalError, actionProducts } from "../../actions"
-import { selectorGlobalError, selectorProducts, selectorSelectedCategory } from "../../selectors"
+import { actionGlobalError, actionPage, actionProducts } from "../../actions"
+import { selectorGlobalError, selectorLimitPage, selectorPage, selectorProducts, selectorQueryText, selectorSelectedCategory } from "../../selectors"
 import { Loader } from "../../components"
 import { useNavigate } from "react-router"
 import { useFetchData } from "../../hooks"
 
 const ProductsContainer = ({ className }) => {
+    const dispatch = useDispatch()
+    const navigate = useNavigate()
+    const limit_page = useSelector(selectorLimitPage)
+    const query_text = useSelector(selectorQueryText)
+    const page = useSelector(selectorPage)
+    const inputRef = useRef(null)
+    const isFirstRender = useRef(true)
     const products = useSelector(selectorProducts)
     const { fetchData, isLoading } = useFetchData()
 
@@ -19,26 +26,49 @@ const ProductsContainer = ({ className }) => {
     })
 
     useEffect(() => {
-        if (!products.length) {
-            fetchData(getProducts, actionGlobalError, actionProducts)
-        }
-        console.log("useEff")
-    }, [])
+        let timer = 0;
 
+        if (isFirstRender.current) {
+            console.log('Первый рендер - мгновенный запрос');
+            isFirstRender.current = false;
+            fetchData(getProducts, actionGlobalError, actionProducts, [limit_page, query_text, page]);
+            return;
+        }
+        console.log('fetch')
+        timer = setTimeout(() => {
+            fetchData(getProducts, actionGlobalError, actionProducts, [limit_page, query_text, page])
+        }, 1000);
+
+        return () => {
+            if (timer) {
+                clearTimeout(timer);
+                console.log("Таймер сброшен, query_text изменился");
+            }
+        };
+    }, [query_text, page, limit_page])
+
+    useEffect(() => {
+        if (!isLoading && inputRef.current) {
+            inputRef.current.focus();
+        }
+    }, [isLoading])
 
     return (
         <div className={className}>
-            {isLoading || !Object.keys(products).length ? <Loader /> : <>
-                <Search />
-                <div className="block-category-products">
-                    <SectionCategory />
-                    <div className="block-sorted-products">
-                        <SectionSorted />
-                        <div className="block-products">
-                            {products.map(product => <ProductCard key={product._id} product={product} />)}
+            {isLoading ? <Loader /> : <>
+                <Search inputRef={inputRef} />
+                {!Object.keys(products).length ? <h2>Товары не найдены</h2> :
+                    <div className="block-category-products">
+                        <SectionCategory />
+                        <div className="block-sorted-products">
+                            <SectionSorted />
+                            <div className="block-products">
+                                {products.map(product => <ProductCard key={product._id} product={product} />)}
+                            </div>
                         </div>
-                    </div>
-                </div>
+                    </div>}
+                <Pagination />
+
             </>}
         </div>
     )

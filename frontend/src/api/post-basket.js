@@ -1,6 +1,7 @@
 export const postBasket = (basket, userId) => (
     fetch(`http://localhost:3000/basket/${userId}`, {
         method: "POST",
+        credentials: 'include',
         headers: {
             "Content-Type": "application/json;charset=utf-8"
         },

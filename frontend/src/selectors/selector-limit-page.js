@@ -1,0 +1,1 @@
+export const selectorLimitPage = (state) => state.product.limit_page

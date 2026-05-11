@@ -1,0 +1,1 @@
+export const selectorQueryText = (state) => state.product.query_text

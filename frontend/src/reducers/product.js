@@ -7,10 +7,13 @@ const initialStateProduct = {
     basket: {},
     globalError: "",
     user: null,
-    adminUsersData: null,
-    adminProductsData: null,
-    adminCategoriesData: null
-    
+    adminData: null,
+    showModalAdmin: false,
+    activeEditableContent: null,
+    limit_page: 4,
+    query_text: "",
+    page: 1,
+    count_products: 4
 }
 
 export const product = (state = initialStateProduct, action) => {
@@ -65,24 +68,52 @@ export const product = (state = initialStateProduct, action) => {
             }
         }
 
-        case "SET_ADMIN_USERS_DATA": {
+        case "SET_ADMIN_DATA": {
             return {
                 ...state,
-                adminUsersData: action.payload
+                adminData: action.payload
             }
         }
 
-        case "SET_ADMIN_PRODUCTS_DATA": {
+        case "SET_SHOW_MODAL_ADMIN": {
             return {
                 ...state,
-                adminProductsData: action.payload
+                showModalAdmin: action.payload
             }
         }
 
-        case "SET_ADMIN_CATEGORIES_DATA": {
+        case "SET_ACTIVE_EDITABLE_CONTENT": {
             return {
                 ...state,
-                adminCategoriesData: action.payload
+                activeEditableContent: action.payload
+            }
+        }
+
+        case "SET_LIMIT_PAGE": {
+            return {
+                ...state,
+                limit_page: action.payload
+            }
+        }
+
+        case "SET_QUERY_TEXT": {
+            return {
+                ...state,
+                query_text: action.payload
+            }
+        }
+
+        case "SET_PAGE": {
+            return {
+                ...state,
+                page: action.payload
+            }
+        }
+
+        case "SET_COUNT_PRODUCTS": {
+            return {
+                ...state,
+                count_products: action.payload
             }
         }
 

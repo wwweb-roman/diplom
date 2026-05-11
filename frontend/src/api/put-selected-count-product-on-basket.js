@@ -1,6 +1,7 @@
 export const putSelectedCountProductOnBasket = (userId, productId, selected_count) => (
     fetch(`http://localhost:3000/basket/${userId}/${productId}/selected_count`, {
         method: "PUT",
+        credentials: 'include',
         headers: {
             "Content-Type": "application/json;charset=utf-8"
         },
