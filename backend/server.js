@@ -66,11 +66,9 @@ server.post("/logout", (req, res) => {
 
 server.get("/products", async (req, res) => {
     try {
-        const { limit_page, query_text, page } = req.query
-        console.log(limit_page, query_text, page)
+        const { limit_page, query_text, page, price_find, selected_category } = req.query
 
-        const products = await getProducts(limit_page, query_text, page)
-        console.log("products", products)
+        const products = await getProducts(limit_page, query_text, page, price_find, selected_category)
         res.send({ error: null, data: products })
 
     } catch (e) {
@@ -183,7 +181,6 @@ server.get("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, r
 })
 
 server.post("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, res) => {
-    console.log("fetch")
     try {
         const { model } = req.params
         const data = req.body
@@ -206,14 +203,12 @@ server.post("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, 
 })
 
 server.put("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, res) => {
-    console.log("fetch")
 
     try {
         const { model } = req.params
         const data = req.body
 
         if (model == "users") {
-            console.log(data)
             const users = await updateUser(data)
             res.send({error: null, data: users })
         } else if (model == "products") {
@@ -233,7 +228,6 @@ server.put("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, r
 server.delete("/admin/:model/:id", authenticated, hasRole([ROLES.ADMIN]), async (req, res) => {
     try {
         const { model, id } = req.params
-        console.log(model, id)
 
         if (model == "users") {
             const users = await deleteUser(id)

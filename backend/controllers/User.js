@@ -61,7 +61,6 @@ const addUsers = async (data) => {
 }
 
 const updateUser = async (data) => {
-    console.log(data)
     const updatedUser = await User.findByIdAndUpdate(
         data._id,           // ID пользователя
         data,       // Объект с полями для обновления
@@ -70,7 +69,6 @@ const updateUser = async (data) => {
             runValidators: true // Запускает валидацию схемы
         })
 
-    console.log("UPDATE", updatedUser)
 
     const users = await getUsers()
     return users

@@ -3,10 +3,28 @@ const Category = require("../models/Category");
 const chalk = require("chalk")
 
 
-const getProducts = async (limit_page=5, query_text="", page=1) => {
-    console.log(limit_page, query_text, page)
-    products = await Product.find({title: {$regex: query_text, $options: "i"}})
+const getProducts = async (limit_page=5, query_text="", page=1, price_find, selected_category="all") => {
+    const price_find_res = price_find == "more" ? -1 : 1
+    let filter = { title: { $regex: query_text, $options: "i" } }
+
+    if (selected_category !== "all") {
+        // Сначала находим категорию по названию
+        const category = await Category.findOne({ 
+            $or: [
+                { title: selected_category },
+                { name: selected_category }
+            ]
+        })
+        
+        if (category) {
+            filter.category = category._id
+        }
+    }
+
+
+    products = await Product.find(filter)
     .populate({ path: "category" })
+    .sort({ price: price_find_res })
     .limit(limit_page)
     .skip((page - 1) * limit_page)
 
