@@ -13,7 +13,6 @@ const PaginationContainer = ({ className }) => {
     const dispatch = useDispatch()
     const count_products = Math.round(useSelector(selectorCountProducts) / limit_page)
     const { fetchData, isLoading } = useFetchData()
-    console.log("count_products", count_products, page, limit_page)
     const pageNumbers = Array.from({ length: count_products }, (_, i) => i + 1) || [];
 
     useEffect(() => {

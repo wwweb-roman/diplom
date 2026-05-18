@@ -10,12 +10,10 @@ export const useFetchData = () => {
     const [isLoading, setIsLoading] = useState(false)
 
     const fetchData = async (request, actionError, actionData, requestArguments=[] ) => {
-        console.log("fetch")
         setIsLoading(true)
 
         try {
             const { data, error } = await request(...requestArguments)
-            console.log("return server fetch", data, error)
             if (error) {
                 dispatch(actionError(error));
                 navigate("/errors");
@@ -33,7 +31,6 @@ export const useFetchData = () => {
 
 
     const fetchMultiplyData = async (requestsArray, actionError, actionsArray = [], requestArguments = []) => {
-        console.log("fetch multiply")
         setIsLoading(true)
 
         try {

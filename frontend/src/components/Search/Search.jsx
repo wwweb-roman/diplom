@@ -9,7 +9,6 @@ const SearchContainer = ({ className, inputRef }) => {
 
     const dispatch = useDispatch()
     const queryText = useSelector(selectorQueryText)
-    console.log("queryText", queryText)
     const handleChange = ({ target }) => {
         dispatch(actionQueryText(target.value))
     }

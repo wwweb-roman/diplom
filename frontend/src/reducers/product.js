@@ -1,7 +1,7 @@
 const initialStateProduct = {
     listProducts: [],
     listCategories: [],
-    selectedCategory: "all",
+    selectedCategory: "clothes",
     selectedProduct: {},
     statusProductOnBasket: false,
     basket: {},
@@ -13,7 +13,8 @@ const initialStateProduct = {
     limit_page: 4,
     query_text: "",
     page: 1,
-    count_products: 4
+    count_products: 4,
+    priceFind: "more" // cheaper
 }
 
 export const product = (state = initialStateProduct, action) => {
@@ -114,6 +115,13 @@ export const product = (state = initialStateProduct, action) => {
             return {
                 ...state,
                 count_products: action.payload
+            }
+        }
+
+        case "SET_PRICE_FIND": {
+            return  {
+                ...state,
+                priceFind: action.payload
             }
         }
 

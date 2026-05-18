@@ -146,32 +146,23 @@ const ModalAdminEntityContainer = ({ className, type }) => {
 
     const handleClickFetch = async (data) => {
 
-        console.log("method")
         setLoading(true)
 
         if (method == "POST") {
             await postAdminData(type, data).then(loaded => {
                 const { error, data } = loaded
-                console.log("data", data)
                 dispatch(actionAdminData(data))
             }
             ).finally(() => setLoading(false))
         } else if (method == "PUT") {
-            console.log("activeEditableContent", activeEditableContent)
             await putAdminData(type, {...data, _id: activeEditableContent._id}).then(loaded => {
                 const { error, data } = loaded
-                console.log("get data", data)
                 dispatch(actionAdminData(data))
             }).finally(() => setLoading(false))
         }
 
         dispatch(actionShowModalAdmin(false))
-        // if (type == "products") {
-        //     setIsLoading(true)
-        //     postProduct(state)
-        //         .then(loaded => console.log(loaded))
-        //         .finally(() => setIsLoading(false))
-        // }
+       
     }
 
     return (

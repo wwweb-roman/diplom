@@ -17,12 +17,6 @@ const BasketContainer = ({ className }) => {
 
     const { fetchData, isLoading } = useFetchData()
 
-    console.log("page Baskets", {
-        user,
-        basket,
-        isLoading
-    })
-
     useEffect(() => {
         if (user) {
             if (!Object.keys(basket).length) {

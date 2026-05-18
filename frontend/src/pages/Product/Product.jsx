@@ -19,15 +19,6 @@ const ProductContainer = ({ className }) => {
     const products = useSelector(selectorProducts)
     const { fetchData, fetchMultiplyData, isLoading } = useFetchData()
 
-    console.log("page Product", {
-        id,
-        user,
-        basket,
-        product,
-        products,
-        isLoading
-    })
-
     useEffect(() => {
 
         if (user) {

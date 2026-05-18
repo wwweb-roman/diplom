@@ -10,7 +10,7 @@ const CategoryCardContainer = ({ className, category }) => {
     const selectedCategory = useSelector(selectorSelectedCategory)
     
     const handleClickSelectedCategory = () => {
-        dispatch(actionSelectedCategory(category))
+        dispatch(actionSelectedCategory(category.title))
     }
 
     return (
@@ -18,7 +18,7 @@ const CategoryCardContainer = ({ className, category }) => {
             <input 
                 className="checkbox" 
                 type="checkbox"
-                checked={selectedCategory.title == title}
+                checked={selectedCategory == title}
                 onChange={handleClickSelectedCategory} 
                 onClick={(e) => e.stopPropagation()}
             />

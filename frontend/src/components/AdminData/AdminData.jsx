@@ -10,7 +10,6 @@ const AdminDataContainer = ({ className, type }) => {
     const dispatch = useDispatch()
 
     const adminData = useSelector(selectorAdminData)
-    console.log("ADMIN_DATA", adminData)
     const handleClickAddUser = () => {
         dispatch(actionShowModalAdmin(true))
         

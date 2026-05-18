@@ -16,13 +16,6 @@ const BasketCardContainer = ({ className, product }) => {
     const user = useSelector(selectorUser) || JSON.parse(localStorage.getItem("user"))
     const { fetchData, isLoading } = useFetchData()
 
-    console.log("BasketCard", {
-        product,
-        basket,
-        user,
-        isLoading
-    })
-
     const handleClickPlusCountProductOnBasket = (product) => {
         fetchData(putSelectedCountProductOnBasket, actionGlobalError, actionBasket, [user._id, _id, product.selected_count + 1])
     }   
