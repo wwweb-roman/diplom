@@ -1,7 +1,7 @@
 const initialStateProduct = {
     listProducts: [],
     listCategories: [],
-    selectedCategory: "clothes",
+    selectedCategory: "all",
     selectedProduct: {},
     statusProductOnBasket: false,
     basket: {},
@@ -14,7 +14,8 @@ const initialStateProduct = {
     query_text: "",
     page: 1,
     count_products: 4,
-    priceFind: "more" // cheaper
+    priceFind: "more", // cheaper
+
 }
 
 export const product = (state = initialStateProduct, action) => {
@@ -122,6 +123,16 @@ export const product = (state = initialStateProduct, action) => {
             return  {
                 ...state,
                 priceFind: action.payload
+            }
+        }
+
+        case "RESET_FILTER": {
+            return {
+                ...state,
+                selectedCategory: "all",
+                query_text: "",
+                page: 1,
+                priceFind: "more", // cheaper
             }
         }
 

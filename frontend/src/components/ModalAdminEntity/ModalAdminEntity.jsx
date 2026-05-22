@@ -14,7 +14,7 @@ import { Loader } from "../Loader/Loader"
 const UserSchema = yup.object().shape({
     _id: yup
         .string()
-        .optional()  
+        .optional()
         .transform(() => undefined),
     name: yup
         .string()
@@ -31,25 +31,23 @@ const UserSchema = yup.object().shape({
     password: yup
         .string()
         .required("Заполните пароль")
-        .matches(/^[a-zA-Z0-9!@#$%^&*]+$/, "Неверный пароль. Допускаются буквы и цифры")
+        // .matches(/^[a-zA-Z0-9!@#$%^&*]+$/, "Неверный пароль. Допускаются буквы и цифры")
         .min(3, "Неверный пароль. Допускается минимум 3 символа")
-        .max(20, "Неверный пароль. Допускается максимум 20 символов"),
+        .max(60, "Неверный пароль. Допускается максимум 60 символов"),
     role: yup
         .number()
-        .required("Заполните роль")
-        .min(1, "Неверная роль. Допускается минимум 3 символа")
-        .max(2, "Неверная роль. Допускается максимум 2 символов"),
+        .required("Заполните роль"),
 
     __v: yup
         .string()
-        .optional()  
+        .optional()
         .transform(() => undefined),
 })
 
 const ProductSchema = yup.object().shape({
     _id: yup
         .string()
-        .optional()  
+        .optional()
         .transform(() => undefined),
     title: yup
         .string()
@@ -72,9 +70,7 @@ const ProductSchema = yup.object().shape({
         .max(5000, "Неверное количество. Допускается максимум 5000"),
     category: yup
         .number()
-        .required("Заполните категорию")
-        .min(6, "Неверная категория. Допускается минимум 6 символа")
-        .max(15, "Неверная категория. Допускается максимум 15 символов"),
+        .required("Заполните категорию"),
     discount: yup
         .number()
         .required("Заполните скидку")
@@ -82,7 +78,7 @@ const ProductSchema = yup.object().shape({
         .max(100, "Неверная скидка. Допускается максимум 100"),
     __v: yup
         .string()
-        .optional()  
+        .optional()
         .transform(() => undefined),
 
 })
@@ -90,7 +86,7 @@ const ProductSchema = yup.object().shape({
 const CategorySchema = yup.object().shape({
     _id: yup
         .string()
-        .optional()  
+        .optional()
         .transform(() => undefined),
     title: yup
         .string()
@@ -105,7 +101,7 @@ const CategorySchema = yup.object().shape({
         .max(15, "Неверное имя. Допускается максимум 15 символа"),
     __v: yup
         .string()
-        .optional()  
+        .optional()
         .transform(() => undefined),
 })
 
@@ -155,14 +151,13 @@ const ModalAdminEntityContainer = ({ className, type }) => {
             }
             ).finally(() => setLoading(false))
         } else if (method == "PUT") {
-            await putAdminData(type, {...data, _id: activeEditableContent._id}).then(loaded => {
+            await putAdminData(type, { ...data, _id: activeEditableContent._id }).then(loaded => {
                 const { error, data } = loaded
                 dispatch(actionAdminData(data))
             }).finally(() => setLoading(false))
         }
 
         dispatch(actionShowModalAdmin(false))
-       
     }
 
     return (
@@ -173,10 +168,35 @@ const ModalAdminEntityContainer = ({ className, type }) => {
                     <div className="items">
                         {Object.keys(activeEditableContent).map((keys, index) => (
                             <div className="block-label-input" key={index}>
-                                <label>{keys}</label>
-                                <input type="text" {...register(keys)} />
+                                {keys == "role"
+                                    ?
+                                    <>
+                                        <label>{keys}</label>
+                                        <select {...register("role")}>
+                                            <option value="0">Admin</option>
+                                            <option value="1">Moderator</option>
+                                            <option value="2">Guest</option>
+                                        </select>
+                                    </>
+                                    : keys == "category" ? <>
+                                        <label>{keys}</label>
+                                        <select {...register("category")}>
+                                            <option value="69ee4ec7ecbf13178cad6a16">Одежда</option>
+                                            <option value="69ee52e82c30ec2a57cdee76">Электроника</option>
+                                            <option value="69ee530d2c30ec2a57cdee77">Недвижимость</option>
+                                            <option value="69ee531a2c30ec2a57cdee78">Авто</option>
+                                        </select>
+                                    </> : keys == "_id" || keys == "createdAt" || keys == "updatedAt" ? <>
+                                        <label>{keys}</label>
+                                        <input disabled type="text" {...register(keys)} />
+                                    </> : keys == "__v" ? <>
+                                    </> : <>
+                                        <label>{keys}</label>
+                                        <input type="text" {...register(keys)} />
+                                    </>}
                                 {errors[keys] && <ErrorMessage errorMessage={errors[keys].message} />}
                             </div>
+
                         ))}
                     </div>
 
@@ -231,6 +251,12 @@ export const ModalAdminEntity = styled(ModalAdminEntityContainer)`
     }
 
     input {
+        border: 2px solid black;
+        font-size: 16px;
+        padding: 3px 5px;
+    }
+
+    select {
         border: 2px solid black;
         font-size: 16px;
         padding: 3px 5px;

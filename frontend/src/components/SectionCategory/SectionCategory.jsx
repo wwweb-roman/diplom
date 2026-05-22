@@ -8,6 +8,8 @@ import { useSelector, useDispatch } from "react-redux"
 import { selectorCategories } from "../../selectors"
 import { useNavigate } from "react-router"
 import { useFetchData } from "../../hooks"
+import { Button } from "../../components"
+import { actionResetFilter } from "../../actions"
 
 const SectionCategoryContainer = ({ className }) => {
     const navigate = useNavigate()
@@ -22,6 +24,10 @@ const SectionCategoryContainer = ({ className }) => {
         }
     }, [])
 
+    const handleClickResetFilter = () => {
+        dispatch(actionResetFilter())
+    }
+
 
     return (
         <div className={className}>
@@ -29,6 +35,7 @@ const SectionCategoryContainer = ({ className }) => {
             {isLoading || !Object.keys(categories).length ? <Loader /> : <div className="block-categories">
                 {categories.map(category => <CategoryCard key={category._id} category={category} />)}
             </div>}
+            <Button onClick={handleClickResetFilter}>Сбросить фильтр</Button>
         </div>
     )
 }
