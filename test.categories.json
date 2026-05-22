@@ -1,0 +1,32 @@
+[{
+  "_id": {
+    "$oid": "69ee4ec7ecbf13178cad6a16"
+  },
+  "title": "clothes",
+  "name": "Одежда",
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "69ee52e82c30ec2a57cdee76"
+  },
+  "title": "electronics",
+  "name": "Электроника",
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "69ee530d2c30ec2a57cdee77"
+  },
+  "title": "realty",
+  "name": "Недвижимость",
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "69ee531a2c30ec2a57cdee78"
+  },
+  "title": "car",
+  "name": "Авто",
+  "__v": 0
+}]

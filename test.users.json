@@ -1,0 +1,20 @@
+[{
+  "_id": {
+    "$oid": "69f251c9dfe8dc524124206a"
+  },
+  "name": "Roman",
+  "login": "rroman2115",
+  "password": "$2b$10$ApebXOaSv/tZCFFXA.xb7.pO9e7aNOxVQbMSXNO6JsKy/LPV2KhaS",
+  "role": "2",
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "69f3d0f63b7841910c105c20"
+  },
+  "name": "Alex",
+  "login": "alex2115",
+  "password": "$2b$10$ejLINwUhQlheDbengy0hZutSgHkNSmKGQWLSJlRnS5EkkHtimJcoC",
+  "role": "2",
+  "__v": 0
+}]

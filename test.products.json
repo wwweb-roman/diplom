@@ -1,0 +1,180 @@
+[{
+  "_id": {
+    "$oid": "69ee8ab43f93106f3bb5ef0b"
+  },
+  "title": "Ноутбук",
+  "price": 35000,
+  "image_url": "https://cdn.xcomweb.ru/upload/pictures/57b/ax9nkc7yhog3lxvycpwvz6rvsctt9w54/cf+bTk7qT6umB_600",
+  "count": 2,
+  "category": {
+    "$oid": "69ee52e82c30ec2a57cdee76"
+  },
+  "discount": 20,
+  "createdAt": {
+    "$date": "2026-04-26T21:59:16.436Z"
+  },
+  "updatedAt": {
+    "$date": "2026-04-26T21:59:16.436Z"
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "69ee8b533f93106f3bb5ef0c"
+  },
+  "title": "Телефон",
+  "price": 17000,
+  "image_url": "https://avatars.mds.yandex.net/i?id=199763ab400b4e728c2b72a41eccefd0_l-5231853-images-thumbs&n=13",
+  "count": 15,
+  "category": {
+    "$oid": "69ee52e82c30ec2a57cdee76"
+  },
+  "discount": 15,
+  "createdAt": {
+    "$date": "2026-04-26T22:01:55.952Z"
+  },
+  "updatedAt": {
+    "$date": "2026-04-26T22:01:55.952Z"
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "69ee8b993f93106f3bb5ef0d"
+  },
+  "title": "Джинсы",
+  "price": 563,
+  "image_url": "https://ir.ozone.ru/s3/multimedia-1-g/wc1000/8040745816.jpg",
+  "count": 45,
+  "category": {
+    "$oid": "69ee4ec7ecbf13178cad6a16"
+  },
+  "discount": 30,
+  "createdAt": {
+    "$date": "2026-04-26T22:03:05.367Z"
+  },
+  "updatedAt": {
+    "$date": "2026-04-26T22:03:05.367Z"
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "69f3d2343b7841910c105c22"
+  },
+  "title": "Брюки широкие Style Driven оверсайз с защипами на резинке",
+  "price": 2760,
+  "image_url": "https://ir.ozone.ru/s3/multimedia-1-c/wc1000/9122647548.jpg",
+  "count": 234,
+  "category": {
+    "$oid": "69ee4ec7ecbf13178cad6a16"
+  },
+  "discount": 10,
+  "createdAt": {
+    "$date": "2026-04-30T22:05:40.062Z"
+  },
+  "updatedAt": {
+    "$date": "2026-04-30T22:05:40.062Z"
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "69f3d28b3b7841910c105c23"
+  },
+  "title": "Hisense Телевизор 55E77Q (2025) QLED, Dolby Vision & Atmos, масштабирование до 4К 55″ 4K UHD, черный",
+  "price": 34184,
+  "image_url": "https://ir.ozone.ru/s3/multimedia-1-m/wc1000/8559984334.jpg",
+  "count": 23,
+  "category": {
+    "$oid": "69ee52e82c30ec2a57cdee76"
+  },
+  "discount": 20,
+  "createdAt": {
+    "$date": "2026-04-30T22:07:07.917Z"
+  },
+  "updatedAt": {
+    "$date": "2026-04-30T22:07:07.917Z"
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "69f3d2c83b7841910c105c24"
+  },
+  "title": "Новый Belgee S50 1.5 122 л.с. 6AT 2WD Active 2026",
+  "price": 1900000,
+  "image_url": "https://ir.ozone.ru/s3/multimedia-1-m/wc1000/9205973014.jpg",
+  "count": 12,
+  "category": {
+    "$oid": "69ee531a2c30ec2a57cdee78"
+  },
+  "discount": 12,
+  "createdAt": {
+    "$date": "2026-04-30T22:08:08.533Z"
+  },
+  "updatedAt": {
+    "$date": "2026-04-30T22:08:08.533Z"
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "69fa5f6373e33b5d25ee4607"
+  },
+  "title": "VXE Игровая мышь беспроводная Dragonfly R1 SE+",
+  "price": 1531,
+  "image_url": "https://ir.ozone.ru/s3/multimedia-1-e/wc1000/7693603970.jpg",
+  "count": 234,
+  "category": {
+    "$oid": "69ee52e82c30ec2a57cdee76"
+  },
+  "discount": 20,
+  "createdAt": {
+    "$date": "2026-05-05T21:21:39.679Z"
+  },
+  "updatedAt": {
+    "$date": "2026-05-05T21:21:39.679Z"
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "69fa5ffa73e33b5d25ee4609"
+  },
+  "title": "VXE Игровая мышь беспроводная Dragonfly R1 SE+",
+  "price": 1531,
+  "image_url": "https://ir.ozone.ru/s3/multimedia-1-e/wc1000/7693603970.jpg",
+  "count": 234,
+  "category": {
+    "$oid": "69ee52e82c30ec2a57cdee76"
+  },
+  "discount": 20,
+  "createdAt": {
+    "$date": "2026-05-05T21:24:10.784Z"
+  },
+  "updatedAt": {
+    "$date": "2026-05-05T21:24:10.784Z"
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "69fa5fff73e33b5d25ee460a"
+  },
+  "title": "VXE Игровая мышь беспроводная Dragonfly R1 SE+",
+  "price": 1531,
+  "image_url": "https://ir.ozone.ru/s3/multimedia-1-e/wc1000/7693603970.jpg",
+  "count": 234,
+  "category": {
+    "$oid": "69ee52e82c30ec2a57cdee76"
+  },
+  "discount": 20,
+  "createdAt": {
+    "$date": "2026-05-05T21:24:15.458Z"
+  },
+  "updatedAt": {
+    "$date": "2026-05-05T21:24:15.458Z"
+  },
+  "__v": 0
+}]
