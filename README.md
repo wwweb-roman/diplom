@@ -14,7 +14,7 @@ Fullstack-приложение: витрина товаров с поиском,
 
 ### 1. База данных
 
-Создайте базу (по умолчанию используется `postgres://postgres:postgres@localhost:5432/diplom`):
+Создайте базу (по умолчанию используется `postgres://postgres:123@localhost:5436/diplom`):
 
 ```sql
 CREATE DATABASE diplom;

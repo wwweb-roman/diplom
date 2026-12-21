@@ -2,7 +2,7 @@ require("dotenv").config({ quiet: true })
 const { Pool } = require("pg")
 
 const connectionString =
-    process.env.DATABASE_URL || "postgres://postgres:postgres@localhost:5432/diplom"
+    process.env.DATABASE_URL || "postgres://postgres:123@localhost:5436/diplom"
 
 const pool = new Pool({ connectionString })
 
