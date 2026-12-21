@@ -1,18 +1,16 @@
-import { use, useEffect, useState } from "react"
+import { useEffect } from "react"
 import styled from "styled-components"
 import { getBasket } from "../../api"
 import { Loader, BasketCard, BasketInfo } from "../../components"
-import { useDispatch, useSelector } from "react-redux"
+import { useSelector } from "react-redux"
 import { actionBasket, actionGlobalError } from "../../actions"
 import { selectorBasket, selectorUser } from "../../selectors"
-import { product } from "../../reducers"
 import { useNavigate } from "react-router"
 import { useFetchData } from "../../hooks"
 
 const BasketContainer = ({ className }) => {
     const navigate = useNavigate()
-    const dispatch = useDispatch()
-    const user = useSelector(selectorUser) || JSON.parse(localStorage.getItem("user"))
+    const user = useSelector(selectorUser)
     const basket = useSelector(selectorBasket)
 
     const { fetchData, isLoading } = useFetchData()

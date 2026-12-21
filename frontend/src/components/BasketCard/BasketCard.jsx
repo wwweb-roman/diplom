@@ -1,20 +1,17 @@
 import styled from "styled-components"
-import CloseSVG from "../../assets/svg/close.svg?react"
 import PlusSVG from "../../assets/svg/plus.svg?react"
 import MinusSVG from "../../assets/svg/minus.svg?react"
 import DeleteSVG from "../../assets/svg/delete.svg?react"
-import { useDispatch, useSelector } from "react-redux"
-import { selectorBasket, selectorUser } from "../../selectors"
+import { useSelector } from "react-redux"
+import { selectorUser } from "../../selectors"
 import { actionBasket, actionGlobalError } from "../../actions"
 import { useFetchData } from "../../hooks"
-import { postBasket, deleteProductOnBasket, putSelectedCountProductOnBasket } from "../../api"
+import { deleteProductOnBasket, putSelectedCountProductOnBasket } from "../../api"
 
 const BasketCardContainer = ({ className, product }) => {
-    const { _id, title, price, image_url, count, discount, category, createdAt } = product.product
-    const basket = useSelector(selectorBasket)
-    const dispatch = useDispatch()
-    const user = useSelector(selectorUser) || JSON.parse(localStorage.getItem("user"))
-    const { fetchData, isLoading } = useFetchData()
+    const { _id, title, price, image_url, count } = product.product
+    const user = useSelector(selectorUser)
+    const { fetchData } = useFetchData()
 
     const handleClickPlusCountProductOnBasket = (product) => {
         fetchData(putSelectedCountProductOnBasket, actionGlobalError, actionBasket, [user._id, _id, product.selected_count + 1])

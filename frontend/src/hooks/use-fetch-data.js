@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useDispatch } from "react-redux"
 import { useNavigate } from "react-router"
+import { actionUser } from "../actions"
 
 export const useFetchData = () => {
 
@@ -9,26 +10,33 @@ export const useFetchData = () => {
 
     const [isLoading, setIsLoading] = useState(false)
 
-    const fetchData = async (request, actionError, actionData, requestArguments=[] ) => {
+    // Сессия недействительна (протухла/устарела): сбрасываем пользователя и идём на вход
+    const handleUnauthorized = () => {
+        localStorage.removeItem("user")
+        dispatch(actionUser(null))
+        navigate("/login")
+    }
+
+    const fetchData = async (request, actionError, actionData, requestArguments = []) => {
         setIsLoading(true)
 
         try {
-            const { data, error } = await request(...requestArguments)
-            if (error) {
-                dispatch(actionError(error));
-                navigate("/errors");
+            const { data, error, status } = await request(...requestArguments)
+            if (status === 401) {
+                handleUnauthorized()
+            } else if (error) {
+                dispatch(actionError(error))
+                navigate("/errors")
             } else {
-                dispatch(actionData(data));
+                dispatch(actionData(data))
             }
         } catch (err) {
-            dispatch(actionError(err.message));
-            navigate("/errors");
+            dispatch(actionError(err.message))
+            navigate("/errors")
         } finally {
-            setIsLoading(false);
+            setIsLoading(false)
         }
-
     }
-
 
     const fetchMultiplyData = async (requestsArray, actionError, actionsArray = [], requestArguments = []) => {
         setIsLoading(true)
@@ -41,25 +49,28 @@ export const useFetchData = () => {
 
             const results = await Promise.all(promises)
 
-            results.forEach((result, index) => {
-                const { data, error } = result
+            for (let index = 0; index < results.length; index++) {
+                const { data, error, status } = results[index]
                 const action = actionsArray[index]
-                if (error) {
+
+                if (status === 401) {
+                    handleUnauthorized()
+                    return
+                } else if (error) {
                     dispatch(actionError(error))
                     navigate("/errors")
+                    return
                 } else if (action) {
                     dispatch(action(data))
                 }
-            })
-
-            
+            }
         } catch (e) {
-            dispatch(actionError(err.message));
-            navigate("/errors");
+            dispatch(actionError(e.message))
+            navigate("/errors")
         } finally {
-            setIsLoading(false);
+            setIsLoading(false)
         }
     }
 
-    return { fetchData, fetchMultiplyData, isLoading };
+    return { fetchData, fetchMultiplyData, isLoading }
 }

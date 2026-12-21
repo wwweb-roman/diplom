@@ -59,7 +59,9 @@ export const product = (state = initialStateProduct, action) => {
         case "SET_USER": {
             return {
                 ...state,
-                user: action.payload
+                user: action.payload,
+                // при выходе/сбросе сессии очищаем корзину предыдущего пользователя
+                basket: action.payload ? state.basket : {}
             }
         }
 

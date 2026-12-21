@@ -12,12 +12,13 @@ const AdminEntityContainer = ({ className, data, type, index }) => {
     const navigate = useNavigate()
 
     const handleEditData = () => {
-        dispatch(actionShowModalAdmin(true))   
-        dispatch(actionActiveEditableContent(data))
-
-        // type == "users" && dispatch(actionActiveEditableContent({ name: data.name, login: data.login, password: data.password, role: data.role }))
-        // type == "products" && dispatch(actionActiveEditableContent({ title: data.title, price: data.price, image_url: data.image_url, count: data.count, categoty: data.category, discount: data.discount }))
-        // type == "categories" && dispatch(actionActiveEditableContent({ title: data.title, name: data.name }))
+        dispatch(actionShowModalAdmin(true))
+        // Хеш пароля не приходит с сервера — добавляем пустое поле, чтобы можно было задать новый пароль
+        if (type === "users") {
+            dispatch(actionActiveEditableContent({ ...data, password: "" }))
+        } else {
+            dispatch(actionActiveEditableContent(data))
+        }
     }
 
     const handleDeleteData = () => {

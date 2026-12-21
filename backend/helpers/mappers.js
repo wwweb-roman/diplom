@@ -1,10 +1,10 @@
 // Преобразование строк PostgreSQL в формат ответов API, который ожидает фронтенд
 
+// Хеш пароля наружу не отдаём
 const mapUser = (row) => row && ({
     _id: row.id,
     name: row.name,
     login: row.login,
-    password: row.password_hash,
     role: String(row.role)
 })
 

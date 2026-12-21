@@ -1,8 +1,8 @@
 import styled from "styled-components"
 import { Loader, Search, SectionPathToProduct } from "../../components"
-import { useDispatch, useSelector } from "react-redux"
-import { selectorBasket, selectorProduct, selectorProducts, selectorUser } from "../../selectors"
-import { useEffect, useState } from "react"
+import { useSelector } from "react-redux"
+import { selectorBasket, selectorProduct, selectorUser } from "../../selectors"
+import { useEffect } from "react"
 import { getProduct, postProductOnBasket, deleteProductOnBasket, getBasket } from "../../api"
 import { useParams, useNavigate } from "react-router"
 import { actionProduct, actionGlobalError, actionBasket } from "../../actions"
@@ -10,13 +10,11 @@ import { useFetchData } from "../../hooks"
 
 const ProductContainer = ({ className }) => {
     const navigate = useNavigate()
-    const dispatch = useDispatch()
 
     const { id } = useParams()
-    const user = useSelector(selectorUser) || JSON.parse(localStorage.getItem("user"))
+    const user = useSelector(selectorUser)
     const basket = useSelector(selectorBasket)
     const product = useSelector(selectorProduct)
-    const products = useSelector(selectorProducts)
     const { fetchData, fetchMultiplyData, isLoading } = useFetchData()
 
     useEffect(() => {

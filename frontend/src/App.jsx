@@ -1,19 +1,39 @@
 import './App.css'
 import { Basket, Products, Product, Login, Registration, Admin, NotFound, ErrorPage } from './pages'
 import { Routes, Route } from "react-router-dom"
-import { Header } from './components'
+import { Header, Loader } from './components'
 import { useDispatch } from 'react-redux'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { actionUser } from './actions'
+import { getMe } from './api'
 
 function App() {
 
   const dispatch = useDispatch()
+  const [isAuthChecked, setIsAuthChecked] = useState(false)
 
   useEffect(() => {
-    const user = JSON.parse(localStorage.getItem("user")) || null
-    dispatch(actionUser(user))
-  }, [])
+    // Источник правды о сессии — cookie на сервере, а не данные в localStorage
+    getMe()
+      .then(({ data, error }) => {
+        if (error || !data) {
+          localStorage.removeItem("user")
+          dispatch(actionUser(null))
+        } else {
+          localStorage.setItem("user", JSON.stringify(data))
+          dispatch(actionUser(data))
+        }
+      })
+      .catch(() => {
+        localStorage.removeItem("user")
+        dispatch(actionUser(null))
+      })
+      .finally(() => setIsAuthChecked(true))
+  }, [dispatch])
+
+  if (!isAuthChecked) {
+    return <Loader />
+  }
 
   return (
     <>

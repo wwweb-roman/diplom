@@ -6,24 +6,23 @@ import LogoutSVG from "../../assets/svg/logout.svg?react"
 import { useNavigate } from "react-router"
 import { postLogout } from "../../api"
 import { Loader } from "../Loader/Loader"
-import { useDispatch, useSelector } from "react-redux"
+import { useSelector } from "react-redux"
 import { actionGlobalError, actionUser } from "../../actions"
-import { useState } from "react"
 import { selectorUser } from "../../selectors"
 import { useFetchData } from "../../hooks"
 
 const PanelContainer = ({ className }) => {
 
     const navigate = useNavigate()
-    const dispatch = useDispatch()
 
-    const user = useSelector(selectorUser) || localStorage.getItem("user")
+    const user = useSelector(selectorUser)
 
     const { fetchData, isLoading } = useFetchData()
 
-    const hadleClickLogout = () => {
-        fetchData(postLogout, actionGlobalError, actionUser)
-        localStorage.removeItem("user");
+    const hadleClickLogout = async () => {
+        localStorage.removeItem("user")
+        await fetchData(postLogout, actionGlobalError, actionUser)
+        navigate("/")
     }
 
     return (

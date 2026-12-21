@@ -1,3 +1,3 @@
-export const getBasket = (userId) => (
-    fetch(`http://localhost:3000/basket/${userId}`, {credentials: 'include'}).then(loaded => loaded.json())
-)
+import { request } from "./request"
+
+export const getBasket = (userId) => request(`/basket/${userId}`)

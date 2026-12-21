@@ -1,3 +1,3 @@
-export const getAdminData = (activeSection) => (
-    fetch(`http://localhost:3000/admin/${activeSection}`, {credentials: 'include'}).then(loaded => loaded.json())
-)
+import { request } from "./request"
+
+export const getAdminData = (activeSection) => request(`/admin/${activeSection}`)

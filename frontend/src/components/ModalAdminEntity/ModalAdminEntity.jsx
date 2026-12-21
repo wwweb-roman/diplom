@@ -10,7 +10,8 @@ import * as yup from "yup"
 import { ErrorMessage } from "../ErrorMessage/ErrorMessage"
 import { Loader } from "../Loader/Loader"
 
-const UserSchema = yup.object().shape({
+// При создании пароль обязателен, при редактировании — необязателен (пустое поле = не менять)
+const getUserSchema = (isEdit) => yup.object().shape({
     _id: yup
         .string()
         .optional()
@@ -27,20 +28,21 @@ const UserSchema = yup.object().shape({
         .matches(/^[a-zA-Z0-9_]+$/, "Неверный логин. Допускаются буквы и цифры")
         .min(3, "Неверный логин. Допускается минимум 3 символа")
         .max(20, "Неверный логин. Допускается максимум 20 символов"),
-    password: yup
-        .string()
-        .required("Заполните пароль")
-        // .matches(/^[a-zA-Z0-9!@#$%^&*]+$/, "Неверный пароль. Допускаются буквы и цифры")
-        .min(3, "Неверный пароль. Допускается минимум 3 символа")
-        .max(60, "Неверный пароль. Допускается максимум 60 символов"),
+    password: isEdit
+        ? yup
+            .string()
+            .transform((value) => (value === "" ? undefined : value))
+            .min(3, "Неверный пароль. Допускается минимум 3 символа")
+            .max(60, "Неверный пароль. Допускается максимум 60 символов")
+            .optional()
+        : yup
+            .string()
+            .required("Заполните пароль")
+            .min(3, "Неверный пароль. Допускается минимум 3 символа")
+            .max(60, "Неверный пароль. Допускается максимум 60 символов"),
     role: yup
         .number()
         .required("Заполните роль"),
-
-    __v: yup
-        .string()
-        .optional()
-        .transform(() => undefined),
 })
 
 const ProductSchema = yup.object().shape({
@@ -116,7 +118,7 @@ const ModalAdminEntityContainer = ({ className, type }) => {
     const [serverError, setServerError] = useState("")
 
     const getValidationSchema = () => {
-        if (type === "users") return UserSchema
+        if (type === "users") return getUserSchema(method === "PUT")
         if (type === "products") return ProductSchema
         if (type === "categories") return CategorySchema
         return yup.object().shape({}) // Схема по умолчанию

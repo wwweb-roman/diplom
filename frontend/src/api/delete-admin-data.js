@@ -1,6 +1,6 @@
-export const deleteAdminData = (activeSection, id) => (
-    fetch(`http://localhost:3000/admin/${activeSection}/${id}`, {
-        credentials: 'include',
-        method: "DELETE"})
-        .then(loaded => loaded.json())
+import { request } from "./request"
+
+export const deleteAdminData = (activeSection, id) => request(
+    `/admin/${activeSection}/${id}`,
+    { method: "DELETE" }
 )

@@ -1,3 +1,3 @@
-export const getCountProducts = () => (
-    fetch("http://localhost:3000/count_products", {credentials: 'include'}).then(loaded => loaded.json())
-)
+import { request } from "./request"
+
+export const getCountProducts = () => request("/count_products")

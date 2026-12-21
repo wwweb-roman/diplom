@@ -2,18 +2,38 @@ const { verify } = require("../helpers/token")
 const { query } = require("../db")
 const { mapUser } = require("../helpers/mappers")
 
+const unauthorized = (res, error = "Unauthorized") => {
+    res.clearCookie("token")
+    res.status(401).send({ error, data: null })
+}
+
 module.exports = async function (req, res, next) {
-    const tokenData = verify(req.cookies.token)
-
-    const { rows } = await query("SELECT * FROM users WHERE id = $1", [tokenData.id])
-    const user = rows[0]
-
-    if (!user) {
-        res.send({ error: "Authenticated user not found", data: null })
+    let tokenData
+    try {
+        tokenData = verify(req.cookies.token)
+    } catch {
+        unauthorized(res)
         return
     }
 
-    req.user = mapUser(user)
+    const id = Number(tokenData?.id)
+    if (!Number.isInteger(id)) {
+        unauthorized(res)
+        return
+    }
 
-    next()
+    try {
+        const { rows } = await query("SELECT * FROM users WHERE id = $1", [id])
+        const user = rows[0]
+
+        if (!user) {
+            unauthorized(res, "Authenticated user not found")
+            return
+        }
+
+        req.user = mapUser(user)
+        next()
+    } catch {
+        res.status(500).send({ error: "Internal server error", data: null })
+    }
 }

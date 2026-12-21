@@ -54,12 +54,26 @@ server.post("/login", async (req, res) => {
 
 server.post("/logout", (req, res) => {
     try {
-        res.cookie("token", "", { httpOnly: true })
+        res.clearCookie("token")
             .send({ error: null, data: null })
     } catch (e) {
         res.send({ error: e.message, data: null })
     }
 })
+
+// Текущий пользователь по cookie (проверка сессии при загрузке приложения)
+server.get("/me", authenticated, (req, res) => {
+    res.send({ error: null, data: req.user })
+})
+
+// Корзина доступна только её владельцу
+const isBasketOwner = (req, res, next) => {
+    if (req.user._id !== Number(req.params.userId)) {
+        res.status(403).send({ error: "Access denied", data: null })
+        return
+    }
+    next()
+}
 
 // page Products
 
@@ -108,7 +122,7 @@ server.get("/product/:id", authenticated, async (req, res) => {
     }
 })
 
-server.get("/basket/:userId", authenticated, async (req, res) => {
+server.get("/basket/:userId", authenticated, isBasketOwner, async (req, res) => {
     try {
         const data = req.params
         const basket = await getBasket(data)
@@ -120,7 +134,7 @@ server.get("/basket/:userId", authenticated, async (req, res) => {
 
 // page Basket
 
-server.post("/basket/:userId/:productId", authenticated, async (req, res) => {
+server.post("/basket/:userId/:productId", authenticated, isBasketOwner, async (req, res) => {
     try {
         const data = { userId: req.params.userId, productAndSelectedCount: req.body }
         const basket = await addProductOnBasket(data)
@@ -131,7 +145,7 @@ server.post("/basket/:userId/:productId", authenticated, async (req, res) => {
     }
 })
 
-server.delete("/basket/:userId/:productId", authenticated, async (req, res) => {
+server.delete("/basket/:userId/:productId", authenticated, isBasketOwner, async (req, res) => {
     try {
         const data = req.params
         const basket = await deleteProductOnBasket(data)
@@ -142,7 +156,7 @@ server.delete("/basket/:userId/:productId", authenticated, async (req, res) => {
     }
 })
 
-server.put("/basket/:userId/:productId/selected_count", authenticated, async (req, res) => {
+server.put("/basket/:userId/:productId/selected_count", authenticated, isBasketOwner, async (req, res) => {
     try {
         const data = { userId: req.params.userId, productId: req.params.productId, selected_count: req.body.selected_count }
 

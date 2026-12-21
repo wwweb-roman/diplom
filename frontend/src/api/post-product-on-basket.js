@@ -1,13 +1,7 @@
-export const postProductOnBasket = (userId, productId) => (
-    fetch(`http://localhost:3000/basket/${userId}/${productId}`, {
-        method: "POST",
-        credentials: 'include',
-        headers: {
-            "Content-Type": "application/json;charset=utf-8"
-        },
-        body: JSON.stringify({
-            product: productId,
-            selected_count: 1
-        })
-    }).then(loaded => loaded.json())
+import { jsonRequest } from "./request"
+
+export const postProductOnBasket = (userId, productId) => jsonRequest(
+    `/basket/${userId}/${productId}`,
+    "POST",
+    { product: productId, selected_count: 1 }
 )
