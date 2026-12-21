@@ -1,0 +1,57 @@
+# Интернет-магазин (дипломный проект)
+
+Fullstack-приложение: витрина товаров с поиском, фильтрами, сортировкой, пагинацией, корзиной и админ-панелью.
+
+- **backend** — Node.js, Express 5, PostgreSQL (`pg`), JWT в httpOnly-cookie, bcrypt
+- **frontend** — React 19, Vite, Redux, styled-components, react-hook-form + yup
+
+## Требования
+
+- Node.js 20+
+- PostgreSQL 14+
+
+## Запуск
+
+### 1. База данных
+
+Создайте базу (по умолчанию используется `postgres://postgres:postgres@localhost:5432/diplom`):
+
+```sql
+CREATE DATABASE diplom;
+```
+
+### 2. Backend
+
+```bash
+cd backend
+npm install
+cp .env.example .env     # при необходимости поправьте DATABASE_URL
+npm run db:init          # создаёт таблицы (backend/db/schema.sql)
+npm run db:seed          # заполняет демо-данными из test.*.json
+npm start                # http://localhost:3000
+```
+
+`db:seed` очищает таблицы и загружает демо-данные: 4 категории, 9 товаров, пользователей и корзины.
+Создаётся администратор **admin / admin123** (для входа в `/admin`).
+
+### 3. Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev              # http://localhost:5173
+```
+
+## Структура базы данных
+
+Схема — в `backend/db/schema.sql`:
+
+| Таблица | Назначение |
+|---|---|
+| `users` | пользователи: `login` уникален, пароль хранится как bcrypt-хеш, `role` — 0 админ / 1 модератор / 2 пользователь |
+| `categories` | категории товаров: `title` (уникальный slug) и `name` (отображаемое имя) |
+| `products` | товары: цена, остаток, скидка (0–100), ссылка на категорию (`ON DELETE RESTRICT`) |
+| `baskets` | корзина, одна на пользователя (`user_id` уникален, `ON DELETE CASCADE`) |
+| `basket_items` | позиции корзины: уникальная пара (корзина, товар), количество ≥ 1 |
+
+Идентификаторы — целые числа (`SERIAL`). API возвращает их в поле `_id` для совместимости с фронтендом.

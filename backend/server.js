@@ -1,23 +1,22 @@
 const express = require("express")
-const mongoose = require("mongoose")
-const path = require('path')
-const cors = require('cors')
+const cors = require("cors")
 const cookieParser = require("cookie-parser")
 
-
-
+const { pool } = require("./db")
 const { register, login, getUsers, addUsers, updateUser, deleteUser } = require("./controllers/User")
-const { getProducts, getProduct, addProduct, deleteProduct, getProductsNoPopulate, getCountProducts } = require("./controllers/Product")
+const {
+    getProducts,
+    getProduct,
+    addProduct,
+    updateProduct,
+    deleteProduct,
+    getProductsNoPopulate,
+    getCountProducts
+} = require("./controllers/Product")
 const { getBasket, addProductOnBasket, deleteProductOnBasket, putProductOnBasketSelectedCount } = require("./controllers/Basket")
-const { getCategories, addCategory, deleteCategory } = require("./controllers/Category")
-const { transformerProducts } = require("./transformers/transformer-products")
-const { transformerProduct } = require("./transformers/transformer-product")
+const { getCategories, addCategory, updateCategory, deleteCategory } = require("./controllers/Category")
 const authenticated = require("./middlewares/authenticated")
-const { error } = require("console")
-const { sanitizerUsers } = require("./transformers/sanitizer-users")
-const { sanitizerProducts } = require("./transformers/sanitizer-products")
-const { sanitizerCategories } = require("./transformers/sanitizer-categories")
-const hasRole  = require("./middlewares/hasRole")
+const hasRole = require("./middlewares/hasRole")
 const ROLES = require("./constants/roles")
 
 const port = 3000
@@ -246,11 +245,17 @@ server.delete("/admin/:model/:id", authenticated, hasRole([ROLES.ADMIN]), async 
     }
 })
 
-mongoose.connect("mongodb://user:mongopass@localhost:27017/").then(
-    () => {
-        console.log("Connect mongoDb")
+const start = async () => {
+    try {
+        await pool.query("SELECT 1")
+        console.log("Connect PostgreSQL")
         server.listen(port, () => {
             console.log(`Server started on port: ${port}`)
         })
+    } catch (e) {
+        console.error("PostgreSQL connection error:", e.message)
+        process.exit(1)
     }
-)
+}
+
+start()

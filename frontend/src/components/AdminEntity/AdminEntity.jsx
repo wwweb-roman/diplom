@@ -1,12 +1,8 @@
 import styled from "styled-components"
-import { Button } from "../Button/Button"
 import EditSVG from "../../assets/svg/edit.svg?react"
 import DeleteSVG from "../../assets/svg/delete.svg?react"
-import { useEffect, useState } from "react"
-import { sanitaizeProduct } from "../../utils"
 import IdSvg from "../../assets/svg/id.svg?react"
-import { useDispatch, useSelector } from "react-redux"
-import { selectorShowModalAdmin } from "../../selectors"
+import { useDispatch } from "react-redux"
 import { actionActiveEditableContent, actionAdminData, actionGlobalError, actionShowModalAdmin } from "../../actions"
 import { deleteAdminData } from "../../api"
 import { useNavigate } from "react-router"
@@ -30,11 +26,11 @@ const AdminEntityContainer = ({ className, data, type, index }) => {
             if (error) {
                 dispatch(actionGlobalError(error))
                 navigate("/errors")
+                return
             }
 
             dispatch(actionAdminData(data))
         })
-
     }
 
     return (

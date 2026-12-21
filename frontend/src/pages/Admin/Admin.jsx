@@ -1,25 +1,25 @@
 import styled from "styled-components"
 import { useState, useEffect } from "react"
 import { Loader, Search, ModalAdminEntity, AdminData } from "../../components"
-import { useDispatch, useSelector } from "react-redux"
-import { actionAdminData, actionGlobalError } from "../../actions"
-import { selectorAdminData, selectorShowModalAdmin } from "../../selectors"
-import { useNavigate } from "react-router"
+import { useSelector } from "react-redux"
+import { actionAdminData, actionCategories, actionGlobalError } from "../../actions"
+import { selectorCategories, selectorShowModalAdmin } from "../../selectors"
 import { useFetchData } from "../../hooks"
-import { getAdminData } from "../../api"
+import { getAdminData, getCategories } from "../../api"
 
 const AdminContainer = ({ className }) => {
 
     const [activeSection, setActiveSection] = useState("users")
-    const dispatch = useDispatch()
-    const navigate = useNavigate()
 
     const showModalAdmin = useSelector(selectorShowModalAdmin)
+    const categories = useSelector(selectorCategories)
     const { fetchData, isLoading } = useFetchData()
 
     useEffect(() => {
         fetchData(getAdminData, actionGlobalError, actionAdminData, [activeSection])
-
+        if (!categories.length) {
+            fetchData(getCategories, actionGlobalError, actionCategories)
+        }
     }, [activeSection])
 
     return (

@@ -1,0 +1,39 @@
+// Преобразование строк PostgreSQL в формат ответов API, который ожидает фронтенд
+
+const mapUser = (row) => row && ({
+    _id: row.id,
+    name: row.name,
+    login: row.login,
+    password: row.password_hash,
+    role: String(row.role)
+})
+
+// Товар с подтянутой категорией (для витрины, карточки товара и корзины)
+const mapProductWithCategory = (row) => ({
+    _id: row._id,
+    title: row.title,
+    price: row.price,
+    image_url: row.image_url,
+    count: row.count,
+    discount: row.discount,
+    category: row.category_id
+        ? { _id: row.category_id, title: row.category_title, name: row.category_name }
+        : null,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt
+})
+
+// Товар для админки: category — просто id категории
+const mapProductRow = (row) => ({
+    _id: row._id,
+    title: row.title,
+    price: row.price,
+    image_url: row.image_url,
+    count: row.count,
+    discount: row.discount,
+    category: row.category_id,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt
+})
+
+module.exports = { mapUser, mapProductWithCategory, mapProductRow }

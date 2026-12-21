@@ -1,10 +1,9 @@
 import styled from "styled-components"
-import { Button } from "../Button/Button"
 import { useDispatch, useSelector } from "react-redux"
-import { useEffect, useState } from "react"
-import { postAdminData, postProduct, putAdminData } from "../../api"
+import { useState } from "react"
+import { postAdminData, putAdminData } from "../../api"
 import { actionAdminData, actionShowModalAdmin } from "../../actions"
-import { selectorActiveEditableContent, selectorAdminData } from "../../selectors"
+import { selectorActiveEditableContent, selectorCategories } from "../../selectors"
 import { useForm } from "react-hook-form"
 import { yupResolver } from "@hookform/resolvers/yup"
 import * as yup from "yup"
@@ -107,16 +106,14 @@ const CategorySchema = yup.object().shape({
 
 const ModalAdminEntityContainer = ({ className, type }) => {
     const activeEditableContent = useSelector(selectorActiveEditableContent)
-    const [method, setMethod] = useState(null)
+    const categories = useSelector(selectorCategories)
+    // Модалка монтируется заново при каждом открытии, поэтому способ сохранения
+    // (создание или редактирование) можно определить один раз при инициализации
+    const [method] = useState(() =>
+        activeEditableContent.name || activeEditableContent.title ? "PUT" : "POST"
+    )
     const [loading, setLoading] = useState(false)
-
-    useEffect(() => {
-        if (activeEditableContent.name || activeEditableContent.title) {
-            setMethod("PUT")
-        } else {
-            setMethod("POST")
-        }
-    }, [])
+    const [serverError, setServerError] = useState("")
 
     const getValidationSchema = () => {
         if (type === "users") return UserSchema
@@ -141,23 +138,26 @@ const ModalAdminEntityContainer = ({ className, type }) => {
     }
 
     const handleClickFetch = async (data) => {
-
         setLoading(true)
+        setServerError("")
 
-        if (method == "POST") {
-            await postAdminData(type, data).then(loaded => {
-                const { error, data } = loaded
-                dispatch(actionAdminData(data))
+        try {
+            const loaded = method == "POST"
+                ? await postAdminData(type, data)
+                : await putAdminData(type, { ...data, _id: activeEditableContent._id })
+
+            if (loaded.error) {
+                setServerError(loaded.error)
+                return
             }
-            ).finally(() => setLoading(false))
-        } else if (method == "PUT") {
-            await putAdminData(type, { ...data, _id: activeEditableContent._id }).then(loaded => {
-                const { error, data } = loaded
-                dispatch(actionAdminData(data))
-            }).finally(() => setLoading(false))
-        }
 
-        dispatch(actionShowModalAdmin(false))
+            dispatch(actionAdminData(loaded.data))
+            dispatch(actionShowModalAdmin(false))
+        } catch (e) {
+            setServerError(e.message)
+        } finally {
+            setLoading(false)
+        }
     }
 
     return (
@@ -181,10 +181,10 @@ const ModalAdminEntityContainer = ({ className, type }) => {
                                     : keys == "category" ? <>
                                         <label>{keys}</label>
                                         <select {...register("category")}>
-                                            <option value="69ee4ec7ecbf13178cad6a16">Одежда</option>
-                                            <option value="69ee52e82c30ec2a57cdee76">Электроника</option>
-                                            <option value="69ee530d2c30ec2a57cdee77">Недвижимость</option>
-                                            <option value="69ee531a2c30ec2a57cdee78">Авто</option>
+                                            <option value="">Выберите категорию</option>
+                                            {categories.map(category => (
+                                                <option key={category._id} value={category._id}>{category.name}</option>
+                                            ))}
                                         </select>
                                     </> : keys == "_id" || keys == "createdAt" || keys == "updatedAt" ? <>
                                         <label>{keys}</label>
@@ -199,6 +199,8 @@ const ModalAdminEntityContainer = ({ className, type }) => {
 
                         ))}
                     </div>
+
+                    {serverError && <ErrorMessage errorMessage={serverError} />}
 
                     <div className="block-btn">
                         <button type="button" onClick={handleClickCancel}>Отмена</button>
