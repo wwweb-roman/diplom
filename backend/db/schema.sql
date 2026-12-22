@@ -93,3 +93,18 @@ CREATE TABLE IF NOT EXISTS order_items (
 );
 
 CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items (order_id);
+
+-- Отзывы и рейтинг: один отзыв на пользователя и товар
+CREATE TABLE IF NOT EXISTS reviews (
+    id          SERIAL PRIMARY KEY,
+    product_id  INTEGER      NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    user_id     INTEGER      REFERENCES users(id) ON DELETE SET NULL,
+    author_name VARCHAR(100) NOT NULL,
+    rating      SMALLINT     NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    text        TEXT         NOT NULL DEFAULT '',
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    updated_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    UNIQUE (product_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_reviews_product_id ON reviews (product_id);

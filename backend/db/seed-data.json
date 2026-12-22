@@ -1,7 +1,8 @@
 {
   "users": [
     { "name": "Admin", "login": "admin", "password": "admin123", "role": 0 },
-    { "name": "Демо", "login": "demo", "password": "demo123", "role": 2 }
+    { "name": "Демо", "login": "demo", "password": "demo123", "role": 2 },
+    { "name": "Анна", "login": "anna", "password": "anna123", "role": 2 }
   ],
   "categories": [
     { "title": "electronics", "name": "Электроника" },
@@ -214,5 +215,16 @@
         { "name": "Вес", "value": "340 г" }
       ]
     }
+  ],
+  "reviews": [
+    { "product": "Смартфон Nova", "user": "anna", "rating": 5, "text": "Пользуюсь неделю: экран отличный, батареи хватает на день с запасом." },
+    { "product": "Смартфон Nova", "user": "demo", "rating": 4, "text": "Хороший телефон за свои деньги, но в комплекте нет чехла." },
+    { "product": "Наушники Aurora Pro", "user": "anna", "rating": 5, "text": "Шумоподавление действительно работает, в метро почти тихо." },
+    { "product": "Наушники Aurora Pro", "user": "demo", "rating": 4, "text": "Звук чистый, амбушюры мягкие. Не хватает чехла в комплекте." },
+    { "product": "Капсульная кофемашина Brew One", "user": "demo", "rating": 5, "text": "Кофе готовит быстро, занимает мало места на кухне." },
+    { "product": "Кроссовки Urban Run", "user": "anna", "rating": 4, "text": "Лёгкие и удобные, но размер лучше брать на полразмера больше." },
+    { "product": "Кроссовки Urban Run", "user": "demo", "rating": 5, "text": "Отлично сидят, бегать в них комфортно." },
+    { "product": "Коврик для йоги Soft Grip", "user": "anna", "rating": 5, "text": "Не скользит даже на плитке, приятный на ощупь." },
+    { "product": "Бутылка для воды Aqua 750 мл", "user": "demo", "rating": 4, "text": "Держит холод почти сутки, крышка не протекает." }
   ]
 }

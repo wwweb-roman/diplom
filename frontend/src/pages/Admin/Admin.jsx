@@ -1,6 +1,6 @@
 import styled from "styled-components"
 import { useState, useEffect } from "react"
-import { Loader, ModalAdminEntity, AdminData, AdminOrders } from "../../components"
+import { Loader, ModalAdminEntity, AdminData, AdminOrders, AdminReviews } from "../../components"
 import { useDispatch, useSelector } from "react-redux"
 import { actionAdminData, actionCategories, actionGlobalError } from "../../actions"
 import { selectorCategories, selectorShowModalAdmin } from "../../selectors"
@@ -11,7 +11,8 @@ const SECTIONS = [
     { id: "users", label: "Пользователи" },
     { id: "products", label: "Товары" },
     { id: "categories", label: "Категории" },
-    { id: "orders", label: "Заказы" }
+    { id: "orders", label: "Заказы" },
+    { id: "reviews", label: "Отзывы" }
 ]
 
 const AdminContainer = ({ className }) => {
@@ -59,9 +60,11 @@ const AdminContainer = ({ className }) => {
             </div>
 
             {isLoading ? <Loader /> :
-                activeSection === "orders" ? <AdminOrders /> : <AdminData type={activeSection} />}
+                activeSection === "orders" ? <AdminOrders /> :
+                    activeSection === "reviews" ? <AdminReviews /> :
+                        <AdminData type={activeSection} />}
 
-            {showModalAdmin && activeSection !== "orders" && <ModalAdminEntity type={activeSection} />}
+            {showModalAdmin && activeSection !== "orders" && activeSection !== "reviews" && <ModalAdminEntity type={activeSection} />}
         </div>
     )
 }

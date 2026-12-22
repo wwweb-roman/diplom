@@ -3,10 +3,11 @@ import { useNavigate } from "react-router"
 import { useDispatch } from "react-redux"
 import { actionProduct } from "../../actions"
 import { discountCalculation, formatPrice } from "../../utils"
+import { RatingStars } from "../RatingStars/RatingStars"
 
 const ProductCardContainer = ({ className, product }) => {
 
-    const { _id, title, price, image_url, discount } = product
+    const { _id, title, price, image_url, discount, rating_average = 0, rating_count = 0 } = product
 
     const navigate = useNavigate()
     const dispatch = useDispatch()
@@ -26,6 +27,13 @@ const ProductCardContainer = ({ className, product }) => {
             </div>
             <div className="body">
                 <h3 title={title}>{title}</h3>
+                {rating_count > 0 && (
+                    <div className="rating-row">
+                        <RatingStars rating={rating_average} size={14} />
+                        <span className="rating-value">{Number(rating_average).toFixed(1)}</span>
+                        <span className="rating-count">({rating_count})</span>
+                    </div>
+                )}
                 <div className="price-row">
                     <span className="price">{formatPrice(finalPrice)}</span>
                     {discount > 0 && <s className="old-price">{formatPrice(price)}</s>}
@@ -96,6 +104,23 @@ export const ProductCard = styled(ProductCardContainer)`
         -webkit-box-orient: vertical;
         overflow: hidden;
         min-height: 2.7em;
+    }
+
+    .rating-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: -4px;
+        font-size: 13px;
+        line-height: 1;
+    }
+
+    .rating-value {
+        font-weight: 600;
+    }
+
+    .rating-count {
+        color: var(--muted);
     }
 
     .price-row {

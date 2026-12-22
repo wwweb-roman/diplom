@@ -14,6 +14,7 @@ const {
 } = require("./controllers/Product")
 const { getBasket, addProductOnBasket, deleteProductOnBasket, putProductOnBasketSelectedCount } = require("./controllers/Basket")
 const { createOrder, getOrders, getAllOrders, updateOrderStatus } = require("./controllers/Order")
+const { getReviewBundle, createReview, updateReview, deleteReview, getAllReviews, deleteReviewByAdmin } = require("./controllers/Review")
 const { getCategories, addCategory, updateCategory, deleteCategory } = require("./controllers/Category")
 const authenticated = require("./middlewares/authenticated")
 const hasRole = require("./middlewares/hasRole")
@@ -114,6 +115,54 @@ server.get("/product/:id", async (req, res) => {
     }
 })
 
+// Отзывы товара: читать могут все, оставлять и менять — только авторизованные
+server.get("/product/:id/reviews", async (req, res) => {
+    try {
+        const productId = Number(req.params.id)
+        if (!Number.isInteger(productId)) {
+            res.send({ error: "Товар не найден", data: null })
+            return
+        }
+        const data = await getReviewBundle(productId)
+        res.send({ error: null, data })
+    } catch (e) {
+        res.status(500).send({ error: "Не удалось загрузить отзывы", data: null })
+    }
+})
+
+const sendReviewResult = (res, data, status = 200) => res.status(status).send({ error: null, data })
+const sendReviewError = (res, e, fallback) => {
+    if (e.status) res.status(e.status).send({ error: e.message, data: null })
+    else res.status(500).send({ error: fallback, data: null })
+}
+
+server.post("/product/:id/reviews", authenticated, async (req, res) => {
+    try {
+        const data = await createReview(req.user, Number(req.params.id), req.body)
+        sendReviewResult(res, data, 201)
+    } catch (e) {
+        sendReviewError(res, e, "Не удалось сохранить отзыв")
+    }
+})
+
+server.put("/product/:id/reviews", authenticated, async (req, res) => {
+    try {
+        const data = await updateReview(req.user, Number(req.params.id), req.body)
+        sendReviewResult(res, data)
+    } catch (e) {
+        sendReviewError(res, e, "Не удалось сохранить отзыв")
+    }
+})
+
+server.delete("/product/:id/reviews/:reviewId", authenticated, async (req, res) => {
+    try {
+        const data = await deleteReview(req.user, Number(req.params.id), Number(req.params.reviewId))
+        sendReviewResult(res, data)
+    } catch (e) {
+        sendReviewError(res, e, "Не удалось удалить отзыв")
+    }
+})
+
 server.get("/basket/:userId", authenticated, isBasketOwner, async (req, res) => {
     try {
         const data = req.params
@@ -202,6 +251,9 @@ server.get("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, r
         } else if (model == "orders") {
             const orders = await getAllOrders()
             res.send({ error: null, data: orders })
+        } else if (model == "reviews") {
+            const reviews = await getAllReviews()
+            res.send({ error: null, data: reviews })
         } else {
             res.send({ error: "No data model", data: null })
         }
@@ -271,6 +323,9 @@ server.delete("/admin/:model/:id", authenticated, hasRole([ROLES.ADMIN]), async 
         } else if (model == "categories") {
             const categories = await deleteCategory(id)
             res.send({error: null, data: categories})
+        } else if (model == "reviews") {
+            const reviews = await deleteReviewByAdmin(id)
+            res.send({ error: null, data: reviews })
         } else {
             res.send({ error: "No data model", data: null })
         }

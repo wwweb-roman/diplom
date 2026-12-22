@@ -1,9 +1,15 @@
 const { query } = require("../db")
 const { mapProductWithCategory, mapProductRow } = require("../helpers/mappers")
 
+const RATING_COLUMNS = `
+    COALESCE((SELECT ROUND(AVG(r.rating)::numeric, 1) FROM reviews r WHERE r.product_id = p.id), 0)::float AS rating_average,
+    (SELECT COUNT(*)::int FROM reviews r WHERE r.product_id = p.id) AS rating_count
+`
+
 const PRODUCT_WITH_CATEGORY_SELECT = `
     SELECT p.id AS _id, p.title, p.price, p.image_url, p.count, p.discount,
            p.description, p.specs,
+           ${RATING_COLUMNS},
            p.created_at AS "createdAt", p.updated_at AS "updatedAt",
            c.id AS category_id, c.title AS category_title, c.name AS category_name
     FROM products p
@@ -11,10 +17,11 @@ const PRODUCT_WITH_CATEGORY_SELECT = `
 `
 
 const PRODUCT_ROW_SELECT = `
-    SELECT id AS _id, title, price, image_url, count, discount,
-           description, specs,
-           category_id, created_at AS "createdAt", updated_at AS "updatedAt"
-    FROM products
+    SELECT p.id AS _id, p.title, p.price, p.image_url, p.count, p.discount,
+           p.description, p.specs,
+           ${RATING_COLUMNS},
+           p.category_id, p.created_at AS "createdAt", p.updated_at AS "updatedAt"
+    FROM products p
 `
 
 // Возвращает страницу товаров и общее количество товаров под текущий фильтр
@@ -55,7 +62,7 @@ const getProducts = async (limit_page = 5, query_text = "", page = 1, price_find
 }
 
 const getProductsNoPopulate = async () => {
-    const { rows } = await query(`${PRODUCT_ROW_SELECT} ORDER BY id`)
+    const { rows } = await query(`${PRODUCT_ROW_SELECT} ORDER BY p.id`)
     return rows.map(mapProductRow)
 }
 
