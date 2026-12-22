@@ -5,7 +5,14 @@ import { Loader } from "../Loader/Loader"
 import { putAdminData } from "../../api"
 import { actionAdminData } from "../../actions"
 import { selectorAdminData } from "../../selectors"
-import { discountCalculation, formatPrice } from "../../utils"
+import { discountCalculation, formatPrice, PAYMENT_LABELS, PICKUP_ADDRESS } from "../../utils"
+
+const getDeliveryText = (order) => {
+    if (order.delivery_method === "courier") {
+        return `Курьер: ${order.city}, ${order.address}`
+    }
+    return `Самовывоз: ${PICKUP_ADDRESS}`
+}
 
 const STATUS_OPTIONS = [
     { value: "new", label: "Новый" },
@@ -93,6 +100,14 @@ const AdminOrdersContainer = ({ className }) => {
                                 </label>
                             </div>
 
+                            <div className="order-meta">
+                                <p><span>Получатель</span>{order.customer_name || "—"}</p>
+                                <p><span>Телефон</span>{order.phone || "—"}</p>
+                                <p><span>Доставка</span>{getDeliveryText(order)}</p>
+                                <p><span>Оплата</span>{PAYMENT_LABELS[order.payment_method] || "—"}</p>
+                                {order.comment && <p className="wide"><span>Комментарий</span>{order.comment}</p>}
+                            </div>
+
                             <div className="order-items">
                                 {order.items.map(item => (
                                     <div className="order-item" key={item._id}>
@@ -105,7 +120,20 @@ const AdminOrdersContainer = ({ className }) => {
                                 ))}
                             </div>
 
-                            <p className="order-total">Итого: {formatPrice(order.total)}</p>
+                            <div className="order-summary">
+                                <p className="summary-row">
+                                    <span>Товары</span>
+                                    <span>{formatPrice(order.items_total)}</span>
+                                </p>
+                                <p className="summary-row">
+                                    <span>Доставка</span>
+                                    <span>{order.delivery_cost > 0 ? formatPrice(order.delivery_cost) : "бесплатно"}</span>
+                                </p>
+                                <p className="order-total">
+                                    <span>Итого</span>
+                                    <span>{formatPrice(order.total)}</span>
+                                </p>
+                            </div>
                         </article>
                     ))}
                 </div>
@@ -215,6 +243,31 @@ export const AdminOrders = styled(AdminOrdersContainer)`
         cursor: default;
     }
 
+    .order-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 22px;
+        padding: 10px 14px;
+        border-radius: var(--radius-md);
+        background-color: var(--surface-muted);
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--ink);
+    }
+
+    .order-meta p {
+        margin: 0;
+    }
+
+    .order-meta p span {
+        margin-right: 6px;
+        color: var(--muted);
+    }
+
+    .order-meta .wide {
+        flex-basis: 100%;
+    }
+
     .order-items {
         display: flex;
         flex-direction: column;
@@ -249,8 +302,30 @@ export const AdminOrders = styled(AdminOrdersContainer)`
         white-space: nowrap;
     }
 
-    .order-total {
+    .order-summary {
         align-self: flex-end;
+        min-width: 240px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        font-size: 14px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .order-total {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 2px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
         font-size: 18px;
         font-weight: 700;
         font-variant-numeric: tabular-nums;
@@ -278,6 +353,11 @@ export const AdminOrders = styled(AdminOrdersContainer)`
 
         .item-total {
             margin-left: auto;
+        }
+
+        .order-summary {
+            align-self: stretch;
+            min-width: 0;
         }
     }
 `

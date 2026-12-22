@@ -53,5 +53,7 @@ npm run dev              # http://localhost:5173
 | `products` | товары: цена, остаток, скидка (0–100), описание, характеристики (`specs` — JSONB-массив `{ name, value }`), ссылка на категорию (`ON DELETE RESTRICT`) |
 | `baskets` | корзина, одна на пользователя (`user_id` уникален, `ON DELETE CASCADE`) |
 | `basket_items` | позиции корзины: уникальная пара (корзина, товар), количество ≥ 1 |
+| `orders` | заказы: статус, сумма с доставкой, контакты получателя (`customer_name`, `phone`), доставка (`delivery_method`: `pickup`/`courier`, `delivery_cost`, `city`, `address`), оплата (`payment_method`: `card`/`cash`), комментарий |
+| `order_items` | позиции заказа: снимок названия, цены и скидки на момент покупки, количество |
 
 Идентификаторы — целые числа (`SERIAL`). API возвращает их в поле `_id` для совместимости с фронтендом.

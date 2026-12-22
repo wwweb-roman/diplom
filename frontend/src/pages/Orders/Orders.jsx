@@ -6,7 +6,7 @@ import { getOrders } from "../../api"
 import { Loader } from "../../components"
 import { actionUser } from "../../actions"
 import { selectorUser } from "../../selectors"
-import { discountCalculation, formatPrice } from "../../utils"
+import { discountCalculation, formatPrice, PAYMENT_LABELS, PICKUP_ADDRESS } from "../../utils"
 
 const STATUS_LABELS = {
     new: "Новый",
@@ -22,6 +22,13 @@ const formatDate = (value) => new Date(value).toLocaleString("ru-RU", {
     hour: "2-digit",
     minute: "2-digit"
 })
+
+const getDeliveryText = (order) => {
+    if (order.delivery_method === "courier") {
+        return `Курьер: ${order.city}, ${order.address}`
+    }
+    return `Самовывоз: ${PICKUP_ADDRESS}`
+}
 
 const OrdersContainer = ({ className }) => {
     const dispatch = useDispatch()
@@ -95,6 +102,31 @@ const OrdersContainer = ({ className }) => {
                                         </p>
                                     </div>
 
+                                    <div className="order-meta">
+                                        <div>
+                                            <span className="meta-label">Получатель</span>
+                                            <span className="meta-value">{order.customer_name || "—"}</span>
+                                        </div>
+                                        <div>
+                                            <span className="meta-label">Телефон</span>
+                                            <span className="meta-value">{order.phone || "—"}</span>
+                                        </div>
+                                        <div>
+                                            <span className="meta-label">Доставка</span>
+                                            <span className="meta-value">{getDeliveryText(order)}</span>
+                                        </div>
+                                        <div>
+                                            <span className="meta-label">Оплата</span>
+                                            <span className="meta-value">{PAYMENT_LABELS[order.payment_method] || "—"}</span>
+                                        </div>
+                                        {order.comment && (
+                                            <div className="wide">
+                                                <span className="meta-label">Комментарий</span>
+                                                <span className="meta-value">{order.comment}</span>
+                                            </div>
+                                        )}
+                                    </div>
+
                                     <div className="order-items">
                                         {order.items.map(item => (
                                             <div className="order-item" key={item._id}>
@@ -107,7 +139,20 @@ const OrdersContainer = ({ className }) => {
                                         ))}
                                     </div>
 
-                                    <p className="order-total">Итого: {formatPrice(order.total)}</p>
+                                    <div className="order-summary">
+                                        <p className="summary-row">
+                                            <span>Товары</span>
+                                            <span>{formatPrice(order.items_total)}</span>
+                                        </p>
+                                        <p className="summary-row">
+                                            <span>Доставка</span>
+                                            <span>{order.delivery_cost > 0 ? formatPrice(order.delivery_cost) : "бесплатно"}</span>
+                                        </p>
+                                        <p className="order-total">
+                                            <span>Итого</span>
+                                            <span>{formatPrice(order.total)}</span>
+                                        </p>
+                                    </div>
                                 </article>
                             ))}
                         </div>
@@ -244,6 +289,32 @@ export const Orders = styled(OrdersContainer)`
         color: var(--danger);
     }
 
+    .order-meta {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 24px;
+        padding: 12px 14px;
+        border-radius: var(--radius-md);
+        background-color: var(--surface-muted);
+    }
+
+    .order-meta .wide {
+        grid-column: 1 / -1;
+    }
+
+    .meta-label {
+        display: block;
+        margin-bottom: 2px;
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+    .meta-value {
+        font-size: 14px;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+
     .order-items {
         display: flex;
         flex-direction: column;
@@ -278,8 +349,30 @@ export const Orders = styled(OrdersContainer)`
         white-space: nowrap;
     }
 
-    .order-total {
+    .order-summary {
         align-self: flex-end;
+        min-width: 240px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        font-size: 14px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .order-total {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 2px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
         font-size: 18px;
         font-weight: 700;
         font-variant-numeric: tabular-nums;
@@ -296,6 +389,11 @@ export const Orders = styled(OrdersContainer)`
             padding: 16px;
         }
 
+        .order-meta {
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+
         .order-item {
             flex-wrap: wrap;
             gap: 4px 12px;
@@ -307,6 +405,11 @@ export const Orders = styled(OrdersContainer)`
 
         .item-total {
             margin-left: auto;
+        }
+
+        .order-summary {
+            align-self: stretch;
+            min-width: 0;
         }
     }
 `

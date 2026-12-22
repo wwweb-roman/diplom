@@ -54,12 +54,30 @@ CREATE TABLE IF NOT EXISTS basket_items (
 
 -- Заказы: история покупок сохраняется независимо от изменения товаров и пользователей
 CREATE TABLE IF NOT EXISTS orders (
-    id         SERIAL PRIMARY KEY,
-    user_id    INTEGER     REFERENCES users(id) ON DELETE SET NULL,
-    status     VARCHAR(20) NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'processing', 'done', 'cancelled')),
-    total      INTEGER     NOT NULL CHECK (total >= 0),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    id              SERIAL PRIMARY KEY,
+    user_id         INTEGER      REFERENCES users(id) ON DELETE SET NULL,
+    status          VARCHAR(20)  NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'processing', 'done', 'cancelled')),
+    total           INTEGER      NOT NULL CHECK (total >= 0),
+    customer_name   VARCHAR(100) NOT NULL DEFAULT '',
+    phone           VARCHAR(30)  NOT NULL DEFAULT '',
+    delivery_method VARCHAR(20)  NOT NULL DEFAULT 'pickup',
+    delivery_cost   INTEGER      NOT NULL DEFAULT 0,
+    city            VARCHAR(100) NOT NULL DEFAULT '',
+    address         TEXT         NOT NULL DEFAULT '',
+    payment_method  VARCHAR(20)  NOT NULL DEFAULT 'card',
+    comment         TEXT         NOT NULL DEFAULT '',
+    created_at      TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
+
+-- Контакты и доставка для уже существующей базы
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_name VARCHAR(100) NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS phone VARCHAR(30) NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_method VARCHAR(20) NOT NULL DEFAULT 'pickup';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_cost INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS city VARCHAR(100) NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS address TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method VARCHAR(20) NOT NULL DEFAULT 'card';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS comment TEXT NOT NULL DEFAULT '';
 
 CREATE INDEX IF NOT EXISTS idx_orders_user_id ON orders (user_id);
 

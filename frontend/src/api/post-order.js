@@ -1,3 +1,3 @@
-import { request } from "./request"
+import { jsonRequest } from "./request"
 
-export const postOrder = () => request("/orders", { method: "POST" })
+export const postOrder = (data) => jsonRequest("/orders", "POST", data)

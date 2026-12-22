@@ -1,6 +1,12 @@
 const { query, withTransaction } = require("../db")
 
 const ORDER_STATUSES = ["new", "processing", "done", "cancelled"]
+const DELIVERY_METHODS = ["pickup", "courier"]
+const PAYMENT_METHODS = ["card", "cash"]
+
+// Доставка: самовывоз бесплатный, курьер стоит COURIER_COST и бесплатен от FREE_DELIVERY_FROM
+const COURIER_COST = 499
+const FREE_DELIVERY_FROM = 10000
 
 class OrderError extends Error {
     constructor(message, status) {
@@ -12,24 +18,90 @@ class OrderError extends Error {
 // Та же формула, что и на витрине: цена со скидкой, округление вниз
 const calculateUnitPrice = (price, discount) => Math.floor((price / 100) * (100 - discount))
 
-const formatOrder = (order, items) => ({
-    _id: order.id,
-    user: order.user_id,
-    user_name: order.user_name ?? null,
-    user_login: order.user_login ?? null,
-    status: order.status,
-    total: order.total,
-    createdAt: order.created_at,
-    items: items.map((item) => ({
-        _id: item.id,
-        product_id: item.product_id,
-        title: item.title,
-        price: item.price,
-        discount: item.discount,
-        quantity: item.quantity,
-        total: calculateUnitPrice(item.price, item.discount) * item.quantity
-    }))
-})
+const formatOrder = (order, items) => {
+    const itemsTotal = items.reduce(
+        (sum, item) => sum + calculateUnitPrice(item.price, item.discount) * item.quantity,
+        0
+    )
+
+    return {
+        _id: order.id,
+        user: order.user_id,
+        user_name: order.user_name ?? null,
+        user_login: order.user_login ?? null,
+        status: order.status,
+        total: order.total,
+        items_total: itemsTotal,
+        delivery_method: order.delivery_method,
+        delivery_cost: order.delivery_cost,
+        payment_method: order.payment_method,
+        customer_name: order.customer_name,
+        phone: order.phone,
+        city: order.city,
+        address: order.address,
+        comment: order.comment,
+        createdAt: order.created_at,
+        items: items.map((item) => ({
+            _id: item.id,
+            product_id: item.product_id,
+            title: item.title,
+            price: item.price,
+            discount: item.discount,
+            quantity: item.quantity,
+            total: calculateUnitPrice(item.price, item.discount) * item.quantity
+        }))
+    }
+}
+
+// Проверка контактных данных и способов доставки/оплаты
+const validateCheckout = (data = {}) => {
+    const customer_name = typeof data.customer_name === "string" ? data.customer_name.trim() : ""
+    const phone = typeof data.phone === "string" ? data.phone.trim() : ""
+    const delivery_method = data.delivery_method
+    const payment_method = data.payment_method
+    const city = typeof data.city === "string" ? data.city.trim() : ""
+    const address = typeof data.address === "string" ? data.address.trim() : ""
+    const comment = typeof data.comment === "string" ? data.comment.trim().slice(0, 500) : ""
+
+    if (customer_name.length < 2 || customer_name.length > 100) {
+        throw new OrderError("Укажите имя получателя", 400)
+    }
+
+    const phoneDigits = phone.replace(/\D/g, "")
+    const isPhoneValid = (phoneDigits.length === 11 && (phoneDigits[0] === "7" || phoneDigits[0] === "8")) || phoneDigits.length === 10
+    if (!isPhoneValid) {
+        throw new OrderError("Укажите корректный телефон", 400)
+    }
+
+    if (!DELIVERY_METHODS.includes(delivery_method)) {
+        throw new OrderError("Выберите способ доставки", 400)
+    }
+
+    if (!PAYMENT_METHODS.includes(payment_method)) {
+        throw new OrderError("Выберите способ оплаты", 400)
+    }
+
+    if (delivery_method === "courier" && (!city || !address)) {
+        throw new OrderError("Укажите город и адрес доставки", 400)
+    }
+
+    if (city.length > 100 || address.length > 300) {
+        throw new OrderError("Слишком длинный адрес доставки", 400)
+    }
+
+    return {
+        customer_name,
+        phone,
+        delivery_method,
+        payment_method,
+        city: delivery_method === "courier" ? city : "",
+        address: delivery_method === "courier" ? address : "",
+        comment
+    }
+}
+
+const getDeliveryCost = (deliveryMethod, itemsTotal) =>
+    deliveryMethod === "courier" && itemsTotal < FREE_DELIVERY_FROM ? COURIER_COST : 0
 
 // Позиции сразу для нескольких заказов: Map<order_id, items[]>
 const getItemsByOrder = async (orderIds) => {
@@ -46,7 +118,9 @@ const getItemsByOrder = async (orderIds) => {
 }
 
 // Оформление заказа из корзины пользователя
-const createOrder = async (userId) => {
+const createOrder = async (userId, checkoutData) => {
+    const checkout = validateCheckout(checkoutData)
+
     return withTransaction(async (client) => {
         const basketRes = await client.query("SELECT id FROM baskets WHERE user_id = $1", [userId])
         const basket = basketRes.rows[0]
@@ -75,14 +149,31 @@ const createOrder = async (userId) => {
             }
         }
 
-        const total = items.reduce(
+        const itemsTotal = items.reduce(
             (sum, item) => sum + calculateUnitPrice(item.price, item.discount) * item.selected_count,
             0
         )
+        const deliveryCost = getDeliveryCost(checkout.delivery_method, itemsTotal)
+        const total = itemsTotal + deliveryCost
 
         const orderRes = await client.query(
-            "INSERT INTO orders (user_id, status, total) VALUES ($1, 'new', $2) RETURNING *",
-            [userId, total]
+            `INSERT INTO orders
+                (user_id, status, total, customer_name, phone, delivery_method, delivery_cost,
+                 city, address, payment_method, comment)
+             VALUES ($1, 'new', $2, $3, $4, $5, $6, $7, $8, $9, $10)
+             RETURNING *`,
+            [
+                userId,
+                total,
+                checkout.customer_name,
+                checkout.phone,
+                checkout.delivery_method,
+                deliveryCost,
+                checkout.city,
+                checkout.address,
+                checkout.payment_method,
+                checkout.comment
+            ]
         )
         const order = orderRes.rows[0]
 

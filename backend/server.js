@@ -173,7 +173,8 @@ server.get("/orders", authenticated, async (req, res) => {
 
 server.post("/orders", authenticated, async (req, res) => {
     try {
-        const order = await createOrder(req.user._id)
+        // В теле запроса — контакты получателя, способ доставки, адрес и оплата
+        const order = await createOrder(req.user._id, req.body)
         res.status(201).send({ error: null, data: order })
     } catch (e) {
         if (e.status) {

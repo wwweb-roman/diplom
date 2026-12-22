@@ -1,56 +1,14 @@
 import styled from "styled-components"
-import { useState } from "react"
-import { useDispatch, useSelector } from "react-redux"
 import { useNavigate } from "react-router"
 import { selectPriceToBasket, getDiscount, formatPrice } from "../../utils"
-import { actionBasket, actionUser } from "../../actions"
-import { selectorBasket } from "../../selectors"
-import { postOrder } from "../../api"
 
 const BasketInfoContainer = ({ className, products }) => {
-    const dispatch = useDispatch()
     const navigate = useNavigate()
-    const basket = useSelector(selectorBasket)
 
     const { priceResult, priceDiscountResult } = selectPriceToBasket(products)
     const discount = getDiscount(priceResult, priceDiscountResult)
     const totalItems = products.reduce((sum, item) => sum + item.selected_count, 0)
     const savings = priceResult - priceDiscountResult
-
-    const [isSubmitting, setIsSubmitting] = useState(false)
-    const [orderError, setOrderError] = useState("")
-    const [successMessage, setSuccessMessage] = useState("")
-
-    const handleClickPrice = async () => {
-        if (!products.length || isSubmitting) return
-
-        setIsSubmitting(true)
-        setOrderError("")
-
-        try {
-            const result = await postOrder()
-
-            if (result.status === 401) {
-                localStorage.removeItem("user")
-                dispatch(actionUser(null))
-                navigate("/login")
-                return
-            }
-
-            if (result.error) {
-                setOrderError(result.error)
-                return
-            }
-
-            const order = result.data
-            dispatch(actionBasket({ ...basket, products: [] }))
-            setSuccessMessage(`Заказ №${order._id} оформлен на сумму ${formatPrice(order.total)}`)
-        } catch {
-            setOrderError("Не удалось оформить заказ. Попробуйте позже")
-        } finally {
-            setIsSubmitting(false)
-        }
-    }
 
     return (
         <aside className={className}>
@@ -69,23 +27,16 @@ const BasketInfoContainer = ({ className, products }) => {
                 </div>
             </div>
 
-            {orderError && <p className="order-error" role="alert">{orderError}</p>}
-            {successMessage && <p className="order-success" role="status">{successMessage}</p>}
+            <p className="delivery-note">Доставку и контакты укажете на следующем шаге</p>
 
             <button
                 type="button"
-                onClick={handleClickPrice}
+                onClick={() => navigate("/checkout")}
                 className="btn-order"
-                disabled={!products.length || isSubmitting}
+                disabled={!products.length}
             >
-                {isSubmitting ? "Оформляем…" : "Оформить заказ"}
+                Оформить заказ
             </button>
-
-            {successMessage && (
-                <button type="button" className="orders-link" onClick={() => navigate("/orders")}>
-                    Перейти к заказам
-                </button>
-            )}
         </aside>
     )
 }
@@ -136,23 +87,10 @@ export const BasketInfo = styled(BasketInfoContainer)`
         font-variant-numeric: tabular-nums;
     }
 
-    .order-error {
-        padding: 10px 12px;
-        border-radius: var(--radius-sm);
-        background-color: var(--danger-tint);
-        color: var(--danger);
-        font-size: 14px;
-        line-height: 1.4;
-    }
-
-    .order-success {
-        padding: 10px 12px;
-        border-radius: var(--radius-sm);
-        background-color: var(--accent-tint);
-        color: var(--accent);
-        font-size: 14px;
-        font-weight: 500;
-        line-height: 1.4;
+    .delivery-note {
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--muted);
     }
 
     .btn-order {
@@ -174,19 +112,6 @@ export const BasketInfo = styled(BasketInfoContainer)`
     .btn-order:disabled {
         opacity: 0.45;
         cursor: default;
-    }
-
-    .orders-link {
-        padding: 4px;
-        color: var(--accent);
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
-        text-align: center;
-    }
-
-    .orders-link:hover {
-        text-decoration: underline;
     }
 
     @media (max-width: 960px) {
