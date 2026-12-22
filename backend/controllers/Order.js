@@ -1,5 +1,11 @@
 const { query, withTransaction } = require("../db")
 const { getBasket } = require("./Basket")
+const {
+    normalizePromoCode,
+    findPromoForUpdate,
+    assertPromoUsable,
+    calculatePromoDiscount
+} = require("./PromoCode")
 
 const ORDER_STATUSES = ["new", "processing", "done", "cancelled"]
 const DELIVERY_METHODS = ["pickup", "courier"]
@@ -41,6 +47,8 @@ const formatOrder = (order, items) => {
         city: order.city,
         address: order.address,
         comment: order.comment,
+        promo_code: order.promo_code || "",
+        promo_discount: order.promo_discount || 0,
         createdAt: order.created_at,
         items: items.map((item) => ({
             _id: item.id,
@@ -121,6 +129,7 @@ const getItemsByOrder = async (orderIds) => {
 // Оформление заказа из корзины пользователя
 const createOrder = async (userId, checkoutData) => {
     const checkout = validateCheckout(checkoutData)
+    const promoCode = normalizePromoCode(checkoutData?.promo_code)
 
     return withTransaction(async (client) => {
         const basketRes = await client.query("SELECT id FROM baskets WHERE user_id = $1", [userId])
@@ -154,14 +163,25 @@ const createOrder = async (userId, checkoutData) => {
             (sum, item) => sum + calculateUnitPrice(item.price, item.discount) * item.selected_count,
             0
         )
+
+        // Промокод проверяем под блокировкой строки, чтобы не превысить лимит использований
+        let appliedPromo = null
+        let promoDiscount = 0
+        if (promoCode) {
+            appliedPromo = await findPromoForUpdate(client, promoCode)
+            assertPromoUsable(appliedPromo, itemsTotal)
+            promoDiscount = calculatePromoDiscount(appliedPromo, itemsTotal)
+        }
+
+        // Доставка считается по сумме товаров до промокода, скидка уменьшает только товары
         const deliveryCost = getDeliveryCost(checkout.delivery_method, itemsTotal)
-        const total = itemsTotal + deliveryCost
+        const total = itemsTotal - promoDiscount + deliveryCost
 
         const orderRes = await client.query(
             `INSERT INTO orders
                 (user_id, status, total, customer_name, phone, delivery_method, delivery_cost,
-                 city, address, payment_method, comment)
-             VALUES ($1, 'new', $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                 city, address, payment_method, comment, promo_code, promo_discount)
+             VALUES ($1, 'new', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
              RETURNING *`,
             [
                 userId,
@@ -173,7 +193,9 @@ const createOrder = async (userId, checkoutData) => {
                 checkout.city,
                 checkout.address,
                 checkout.payment_method,
-                checkout.comment
+                checkout.comment,
+                appliedPromo ? appliedPromo.code : "",
+                promoDiscount
             ]
         )
         const order = orderRes.rows[0]
@@ -191,6 +213,13 @@ const createOrder = async (userId, checkoutData) => {
                 [order.id, item.product_id, item.title, item.price, item.discount, item.selected_count]
             )
             createdItems.push(itemRes.rows[0])
+        }
+
+        if (appliedPromo) {
+            await client.query(
+                "UPDATE promo_codes SET used_count = used_count + 1, updated_at = now() WHERE id = $1",
+                [appliedPromo.id]
+            )
         }
 
         await client.query("DELETE FROM basket_items WHERE basket_id = $1", [basket.id])
@@ -339,6 +368,14 @@ const updateOrderStatus = async (orderId, status) => {
                 await client.query(
                     "UPDATE products SET count = count + $1, updated_at = now() WHERE id = $2",
                     [item.quantity, item.product_id]
+                )
+            }
+
+            // Отмена возвращает использование промокода (если сам промокод ещё существует)
+            if (order.promo_code) {
+                await client.query(
+                    "UPDATE promo_codes SET used_count = used_count - 1, updated_at = now() WHERE code = $1 AND used_count > 0",
+                    [order.promo_code]
                 )
             }
         }

@@ -198,6 +198,12 @@ const OrdersContainer = ({ className }) => {
                                                 <span>Товары</span>
                                                 <span>{formatPrice(order.items_total)}</span>
                                             </p>
+                                            {order.promo_discount > 0 && (
+                                                <p className="summary-row promo-row">
+                                                    <span>Промокод {order.promo_code}</span>
+                                                    <span>−{formatPrice(order.promo_discount)}</span>
+                                                </p>
+                                            )}
                                             <p className="summary-row">
                                                 <span>Доставка</span>
                                                 <span>{order.delivery_cost > 0 ? formatPrice(order.delivery_cost) : "бесплатно"}</span>
@@ -463,6 +469,11 @@ export const Orders = styled(OrdersContainer)`
         font-size: 14px;
         color: var(--muted);
         font-variant-numeric: tabular-nums;
+    }
+
+    .promo-row span:last-child {
+        color: var(--accent);
+        font-weight: 500;
     }
 
     .order-total {

@@ -1,0 +1,191 @@
+import { describe, it, expect, vi, beforeEach } from "vitest"
+import { screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { Route, Routes } from "react-router"
+import { Checkout } from "./Checkout"
+import { createTestStore, renderWithProviders } from "../../test/utils"
+
+vi.mock("../../api", async (importOriginal) => {
+    const actual = await importOriginal()
+    return {
+        ...actual,
+        getBasket: vi.fn(),
+        postOrder: vi.fn(),
+        postValidatePromo: vi.fn(),
+        postLogout: vi.fn()
+    }
+})
+
+import { getBasket, postOrder, postValidatePromo } from "../../api"
+
+const demoUser = { _id: 2, name: "Демо", login: "demo", role: "2" }
+const basket = {
+    _id: 1,
+    user: 2,
+    products: [
+        {
+            _id: 10,
+            selected_count: 1,
+            product: {
+                _id: 12,
+                title: "Бутылка для воды Aqua 750 мл",
+                price: 1290,
+                discount: 0,
+                count: 80
+            }
+        }
+    ]
+}
+
+const renderCheckout = () => {
+    const store = createTestStore({ user: demoUser, basket })
+    const utils = renderWithProviders(
+        <Routes>
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/basket" element={<div>Корзина товаров</div>} />
+            <Route path="/orders" element={<div>Мои заказы</div>} />
+            <Route path="/" element={<div>Каталог магазина</div>} />
+            <Route path="/login" element={<div>Авторизация</div>} />
+        </Routes>,
+        { store, route: "/checkout" }
+    )
+    return { store, ...utils }
+}
+
+const normalize = (value) => value.replace(/\s/g, " ")
+
+const promoResult = {
+    code: "SALE10",
+    discount_percent: 10,
+    min_order_total: 0,
+    discount_amount: 129,
+    items_total: 1290,
+    total: 1161
+}
+
+const placedOrder = (overrides = {}) => ({
+    _id: 5,
+    total: 1161,
+    phone: "+7 900 123-45-67",
+    delivery_method: "pickup",
+    city: "",
+    address: "",
+    payment_method: "card",
+    promo_code: "SALE10",
+    promo_discount: 129,
+    ...overrides
+})
+
+const fillPhone = async (user) => {
+    await user.type(screen.getByLabelText("Телефон"), "+7 900 123-45-67")
+}
+
+describe("Checkout page: promo codes", () => {
+    beforeEach(() => {
+        getBasket.mockReset()
+        postOrder.mockReset()
+        postValidatePromo.mockReset()
+        postValidatePromo.mockResolvedValue({ error: null, data: promoResult, status: 200 })
+    })
+
+    it("applies a promo code, recalculates the total and allows removing it", async () => {
+        const user = userEvent.setup()
+        const { container } = renderCheckout()
+
+        expect(normalize(container.querySelector(".total-row").textContent)).toContain("1 290 ₽")
+
+        await user.type(screen.getByLabelText("Промокод"), "sale10")
+        await user.click(screen.getByRole("button", { name: "Применить" }))
+
+        await waitFor(() => expect(postValidatePromo).toHaveBeenCalledWith({ code: "sale10", items_total: 1290 }))
+        expect(await screen.findByText("Промокод SALE10 (−10%)")).toBeInTheDocument()
+        expect(normalize(container.querySelector(".promo-row").textContent)).toContain("−129 ₽")
+        expect(normalize(container.querySelector(".total-row").textContent)).toContain("1 161 ₽")
+        expect(screen.getByText("Промокод SALE10 применён")).toBeInTheDocument()
+        expect(screen.queryByLabelText("Промокод")).not.toBeInTheDocument()
+
+        await user.click(screen.getByRole("button", { name: "Убрать" }))
+
+        expect(screen.queryByText("Промокод SALE10 применён")).not.toBeInTheDocument()
+        expect(screen.getByLabelText("Промокод")).toHaveValue("")
+        expect(normalize(container.querySelector(".total-row").textContent)).toContain("1 290 ₽")
+    })
+
+    it("shows validation and server errors without changing the total", async () => {
+        const user = userEvent.setup()
+        const { container } = renderCheckout()
+
+        await user.click(screen.getByRole("button", { name: "Применить" }))
+        expect(await screen.findByRole("alert")).toHaveTextContent("Введите промокод")
+        expect(postValidatePromo).not.toHaveBeenCalled()
+
+        postValidatePromo.mockResolvedValue({ error: "Промокод не найден", data: null, status: 404 })
+        await user.type(screen.getByLabelText("Промокод"), "NOPE")
+        await user.click(screen.getByRole("button", { name: "Применить" }))
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Промокод не найден")
+        expect(container.querySelector(".promo-row")).toBeNull()
+        expect(normalize(container.querySelector(".total-row").textContent)).toContain("1 290 ₽")
+    })
+
+    it("submits the order with the applied promo code and shows the discount on success", async () => {
+        const user = userEvent.setup()
+        postOrder.mockResolvedValue({ error: null, data: placedOrder(), status: 201 })
+        renderCheckout()
+
+        await user.type(screen.getByLabelText("Промокод"), "SALE10")
+        await user.click(screen.getByRole("button", { name: "Применить" }))
+        await screen.findByText("Промокод SALE10 применён")
+        await fillPhone(user)
+        await user.click(screen.getByRole("button", { name: "Подтвердить заказ" }))
+
+        await waitFor(() => expect(postOrder).toHaveBeenCalledWith(expect.objectContaining({
+            customer_name: "Демо",
+            phone: "+7 900 123-45-67",
+            delivery_method: "pickup",
+            payment_method: "card",
+            promo_code: "SALE10"
+        })))
+
+        expect(await screen.findByText("Заказ оформлен")).toBeInTheDocument()
+        expect(screen.getByText("Промокод SALE10")).toBeInTheDocument()
+        expect(screen.getAllByText("−129 ₽").length).toBeGreaterThan(0)
+        expect(screen.getAllByText("1 161 ₽").length).toBeGreaterThan(0)
+    })
+
+    it("submits an empty promo code when no promo is applied", async () => {
+        const user = userEvent.setup()
+        postOrder.mockResolvedValue({ error: null, data: placedOrder({ promo_code: "", promo_discount: 0, total: 1290 }), status: 201 })
+        renderCheckout()
+
+        await fillPhone(user)
+        await user.click(screen.getByRole("button", { name: "Подтвердить заказ" }))
+
+        await waitFor(() => expect(postOrder).toHaveBeenCalledWith(expect.objectContaining({ promo_code: "" })))
+        expect(await screen.findByText("Заказ оформлен")).toBeInTheDocument()
+        expect(screen.queryByText(/Промокод/)).not.toBeInTheDocument()
+    })
+
+    it("drops the discount when the server rejects the promo code on submit", async () => {
+        const user = userEvent.setup()
+        postOrder
+            .mockResolvedValueOnce({ error: "Промокод больше не действует: лимит использований исчерпан", data: null, status: 400 })
+            .mockResolvedValueOnce({ error: null, data: placedOrder({ promo_code: "", promo_discount: 0, total: 1290 }), status: 201 })
+        const { container } = renderCheckout()
+
+        await user.type(screen.getByLabelText("Промокод"), "SALE10")
+        await user.click(screen.getByRole("button", { name: "Применить" }))
+        await screen.findByText("Промокод SALE10 применён")
+        await fillPhone(user)
+        await user.click(screen.getByRole("button", { name: "Подтвердить заказ" }))
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Промокод больше не действует: лимит использований исчерпан")
+        expect(screen.queryByText("Промокод SALE10 применён")).not.toBeInTheDocument()
+        expect(screen.getByLabelText("Промокод")).toHaveValue("")
+        expect(normalize(container.querySelector(".total-row").textContent)).toContain("1 290 ₽")
+
+        await user.click(screen.getByRole("button", { name: "Подтвердить заказ" }))
+        await waitFor(() => expect(postOrder).toHaveBeenLastCalledWith(expect.objectContaining({ promo_code: "" })))
+        expect(await screen.findByText("Заказ оформлен")).toBeInTheDocument()
+    })
+})

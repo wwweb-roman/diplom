@@ -66,6 +66,8 @@ CREATE TABLE IF NOT EXISTS orders (
     address         TEXT         NOT NULL DEFAULT '',
     payment_method  VARCHAR(20)  NOT NULL DEFAULT 'card',
     comment         TEXT         NOT NULL DEFAULT '',
+    promo_code      VARCHAR(50)  NOT NULL DEFAULT '',
+    promo_discount  INTEGER      NOT NULL DEFAULT 0 CHECK (promo_discount >= 0),
     created_at      TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 
@@ -78,8 +80,24 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS city VARCHAR(100) NOT NULL DEFAULT '
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS address TEXT NOT NULL DEFAULT '';
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method VARCHAR(20) NOT NULL DEFAULT 'card';
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS comment TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS promo_code VARCHAR(50) NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS promo_discount INTEGER NOT NULL DEFAULT 0 CHECK (promo_discount >= 0);
 
 CREATE INDEX IF NOT EXISTS idx_orders_user_id ON orders (user_id);
+
+-- Промокоды: процент скидки на сумму товаров, лимит использований и срок действия
+CREATE TABLE IF NOT EXISTS promo_codes (
+    id               SERIAL PRIMARY KEY,
+    code             VARCHAR(50)  NOT NULL UNIQUE,
+    discount_percent SMALLINT     NOT NULL CHECK (discount_percent BETWEEN 1 AND 100),
+    min_order_total  INTEGER      NOT NULL DEFAULT 0 CHECK (min_order_total >= 0),
+    max_uses         INTEGER      CHECK (max_uses IS NULL OR max_uses >= 1),
+    used_count       INTEGER      NOT NULL DEFAULT 0 CHECK (used_count >= 0),
+    is_active        BOOLEAN      NOT NULL DEFAULT true,
+    expires_at       DATE,
+    created_at       TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    updated_at       TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
 
 -- Позиции заказа: название, цена и скидка фиксируются на момент покупки
 CREATE TABLE IF NOT EXISTS order_items (

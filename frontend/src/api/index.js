@@ -17,6 +17,7 @@ export * from "./post-product-review"
 export * from "./post-order"
 export * from "./post-repeat-order"
 export * from "./post-favorite"
+export * from "./post-validate-promo"
 
 export * from "./put-selected-count-product-on-basket"
 export * from "./put-product-review"

@@ -8,7 +8,7 @@ const seedData = JSON.parse(fs.readFileSync(path.join(__dirname, "seed-data.json
 const seed = async ({ silent = false } = {}) => {
     await withTransaction(async (client) => {
         await client.query(
-            "TRUNCATE favorites, reviews, order_items, orders, basket_items, baskets, products, categories, users RESTART IDENTITY CASCADE"
+            "TRUNCATE promo_codes, favorites, reviews, order_items, orders, basket_items, baskets, products, categories, users RESTART IDENTITY CASCADE"
         )
 
         const categoryIds = new Map()
@@ -80,6 +80,21 @@ const seed = async ({ silent = false } = {}) => {
                 [user.id, productId]
             )
         }
+
+        for (const promo of seedData.promoCodes ?? []) {
+            await client.query(
+                `INSERT INTO promo_codes (code, discount_percent, min_order_total, max_uses, is_active, expires_at)
+                 VALUES ($1, $2, $3, $4, $5, $6)`,
+                [
+                    promo.code,
+                    promo.discount_percent,
+                    promo.min_order_total ?? 0,
+                    promo.max_uses ?? null,
+                    promo.is_active ?? true,
+                    promo.expires_at ?? null
+                ]
+            )
+        }
     })
 
     if (!silent) {
@@ -87,7 +102,7 @@ const seed = async ({ silent = false } = {}) => {
         console.log(
             `Seeded: ${seedData.categories.length} categories, ${seedData.products.length} products, ` +
             `${seedData.users.length} users (${logins}), ${(seedData.reviews ?? []).length} reviews, ` +
-            `${(seedData.favorites ?? []).length} favorites`
+            `${(seedData.favorites ?? []).length} favorites, ${(seedData.promoCodes ?? []).length} promo codes`
         )
     }
 }

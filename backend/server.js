@@ -17,6 +17,13 @@ const { createOrder, getOrders, getAllOrders, updateOrderStatus, repeatOrder } =
 const { getReviewBundle, createReview, updateReview, deleteReview, getAllReviews, deleteReviewByAdmin } = require("./controllers/Review")
 const { getFavorites, addFavorite, removeFavorite } = require("./controllers/Favorite")
 const { getDashboard } = require("./controllers/Dashboard")
+const {
+    getPromoCodes,
+    addPromoCode,
+    updatePromoCode,
+    deletePromoCode,
+    validatePromoCode
+} = require("./controllers/PromoCode")
 const { getCategories, addCategory, updateCategory, deleteCategory } = require("./controllers/Category")
 const authenticated = require("./middlewares/authenticated")
 const hasRole = require("./middlewares/hasRole")
@@ -298,7 +305,24 @@ server.post("/orders/:id/repeat", authenticated, async (req, res) => {
     }
 })
 
+// Промокоды: предварительная проверка кода и суммы на странице оформления
+server.post("/promo-codes/validate", authenticated, async (req, res) => {
+    try {
+        const data = await validatePromoCode(req.body)
+        res.send({ error: null, data })
+    } catch (e) {
+        if (e.status) res.status(e.status).send({ error: e.message, data: null })
+        else res.status(500).send({ error: "Не удалось проверить промокод", data: null })
+    }
+})
+
 // page Admin
+
+// Ошибки админ-раздела: статус из ошибки (400/404/409), иначе 200 с текстом
+const sendAdminError = (res, e) => {
+    if (e.status) res.status(e.status).send({ error: e.message, data: null })
+    else res.send({ error: e.message || "Unknown error", data: null })
+}
 
 server.get("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, res) => {
     try {
@@ -321,11 +345,14 @@ server.get("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, r
         } else if (model == "overview") {
             const dashboard = await getDashboard()
             res.send({ error: null, data: dashboard })
+        } else if (model == "promo-codes") {
+            const promoCodes = await getPromoCodes()
+            res.send({ error: null, data: promoCodes })
         } else {
             res.send({ error: "No data model", data: null })
         }
     } catch(e) {
-        res.send({ error: e.message || "Unknown error", data: null })
+        sendAdminError(res, e)
     }
 })
 
@@ -343,11 +370,14 @@ server.post("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, 
         } else if (model == "categories") {
             const categories = await addCategory(data)
             res.send({error: null, data: categories})
+        } else if (model == "promo-codes") {
+            const promoCodes = await addPromoCode(data)
+            res.send({ error: null, data: promoCodes })
         } else {
             res.send({ error: "No data model", data: null })
         }
     } catch(e) {
-        res.send({ error: e.message || "Unknown error", data: null })
+        sendAdminError(res, e)
     }
 })
 
@@ -369,11 +399,14 @@ server.put("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, r
         } else if (model == "orders") {
             const orders = await updateOrderStatus(data._id, data.status)
             res.send({ error: null, data: orders })
+        } else if (model == "promo-codes") {
+            const promoCodes = await updatePromoCode(data)
+            res.send({ error: null, data: promoCodes })
         } else {
             res.send({ error: "No data model", data: null })
         }
     } catch(e) {
-        res.send({ error: e.message || "Unknown error", data: null })
+        sendAdminError(res, e)
     }
 })
 
@@ -393,11 +426,14 @@ server.delete("/admin/:model/:id", authenticated, hasRole([ROLES.ADMIN]), async 
         } else if (model == "reviews") {
             const reviews = await deleteReviewByAdmin(id)
             res.send({ error: null, data: reviews })
+        } else if (model == "promo-codes") {
+            const promoCodes = await deletePromoCode(id)
+            res.send({ error: null, data: promoCodes })
         } else {
             res.send({ error: "No data model", data: null })
         }
     } catch(e) {
-        res.send({ error: e.message || "Unknown error", data: null })
+        sendAdminError(res, e)
     }
 })
 

@@ -5,7 +5,7 @@ import { yupResolver } from "@hookform/resolvers/yup"
 import * as yup from "yup"
 import { useDispatch, useSelector } from "react-redux"
 import { useNavigate } from "react-router"
-import { getBasket, postOrder } from "../../api"
+import { getBasket, postOrder, postValidatePromo } from "../../api"
 import { Loader, ErrorMessage } from "../../components"
 import { actionBasket, actionGlobalError, actionUser } from "../../actions"
 import { selectorBasket, selectorUser } from "../../selectors"
@@ -79,6 +79,10 @@ const CheckoutContainer = ({ className }) => {
     const [placedOrder, setPlacedOrder] = useState(null)
     const [serverError, setServerError] = useState("")
     const [isSubmitting, setIsSubmitting] = useState(false)
+    const [promoInput, setPromoInput] = useState("")
+    const [appliedPromo, setAppliedPromo] = useState(null)
+    const [promoError, setPromoError] = useState("")
+    const [isApplyingPromo, setIsApplyingPromo] = useState(false)
 
     const {
         register,
@@ -116,8 +120,50 @@ const CheckoutContainer = ({ className }) => {
     const discount = getDiscount(priceResult, priceDiscountResult)
     const totalItems = products.reduce((sum, item) => sum + item.selected_count, 0)
     const savings = priceResult - priceDiscountResult
+    const promoDiscount = appliedPromo ? Math.floor((priceDiscountResult * appliedPromo.discount_percent) / 100) : 0
     const deliveryCost = getDeliveryCost(deliveryMethod, priceDiscountResult)
-    const total = priceDiscountResult + deliveryCost
+    const total = priceDiscountResult - promoDiscount + deliveryCost
+
+    const handleApplyPromo = async () => {
+        if (isApplyingPromo) return
+
+        const code = promoInput.trim()
+        if (!code) {
+            setPromoError("Введите промокод")
+            return
+        }
+
+        setIsApplyingPromo(true)
+        setPromoError("")
+
+        try {
+            const result = await postValidatePromo({ code, items_total: priceDiscountResult })
+
+            if (result.status === 401) {
+                localStorage.removeItem("user")
+                dispatch(actionUser(null))
+                navigate("/login")
+                return
+            }
+
+            if (result.error) {
+                setPromoError(result.error)
+                return
+            }
+
+            setAppliedPromo(result.data)
+            setPromoInput("")
+        } catch {
+            setPromoError("Не удалось проверить промокод. Попробуйте позже")
+        } finally {
+            setIsApplyingPromo(false)
+        }
+    }
+
+    const handleRemovePromo = () => {
+        setAppliedPromo(null)
+        setPromoError("")
+    }
 
     const onSubmit = async (data) => {
         if (!products.length || isSubmitting) return
@@ -126,7 +172,10 @@ const CheckoutContainer = ({ className }) => {
         setServerError("")
 
         try {
-            const result = await postOrder(data)
+            const result = await postOrder({
+                ...data,
+                promo_code: appliedPromo ? appliedPromo.code : ""
+            })
 
             if (result.status === 401) {
                 localStorage.removeItem("user")
@@ -137,6 +186,10 @@ const CheckoutContainer = ({ className }) => {
 
             if (result.error) {
                 setServerError(result.error)
+                // Промокод могли успеть исчерпать или отключить — снимаем скидку, чтобы пересчитать итог
+                if (appliedPromo && /промокод/i.test(result.error)) {
+                    setAppliedPromo(null)
+                }
                 return
             }
 
@@ -167,6 +220,12 @@ const CheckoutContainer = ({ className }) => {
                         Заказ №{placedOrder._id} принят. Мы свяжемся с вами по телефону {placedOrder.phone}, чтобы подтвердить детали.
                     </p>
                     <dl className="success-details">
+                        {placedOrder.promo_discount > 0 && (
+                            <div>
+                                <dt>Промокод {placedOrder.promo_code}</dt>
+                                <dd>−{formatPrice(placedOrder.promo_discount)}</dd>
+                            </div>
+                        )}
                         <div>
                             <dt>Сумма к оплате</dt>
                             <dd>{formatPrice(placedOrder.total)}</dd>
@@ -321,6 +380,12 @@ const CheckoutContainer = ({ className }) => {
                             <span>Скидка{products.length ? ` ${discount}%` : ""}</span>
                             <span>{savings > 0 ? `−${formatPrice(savings)}` : formatPrice(0)}</span>
                         </div>
+                        {appliedPromo && (
+                            <div className="row promo-row">
+                                <span>Промокод {appliedPromo.code} (−{appliedPromo.discount_percent}%)</span>
+                                <span>−{formatPrice(promoDiscount)}</span>
+                            </div>
+                        )}
                         <div className="row">
                             <span>Доставка</span>
                             <span>{deliveryCost > 0 ? formatPrice(deliveryCost) : "бесплатно"}</span>
@@ -329,6 +394,46 @@ const CheckoutContainer = ({ className }) => {
                             <span>К оплате</span>
                             <span>{formatPrice(total)}</span>
                         </div>
+                    </div>
+
+                    <div className="promo-block">
+                        {appliedPromo ? (
+                            <div className="promo-applied">
+                                <span>Промокод {appliedPromo.code} применён</span>
+                                <button type="button" className="promo-remove" onClick={handleRemovePromo}>Убрать</button>
+                            </div>
+                        ) : (
+                            <>
+                                <div className="promo-form">
+                                    <input
+                                        id="promo-code"
+                                        type="text"
+                                        className="promo-input"
+                                        placeholder="Промокод"
+                                        aria-label="Промокод"
+                                        autoComplete="off"
+                                        maxLength={30}
+                                        value={promoInput}
+                                        onChange={(event) => setPromoInput(event.target.value)}
+                                        onKeyDown={(event) => {
+                                            if (event.key === "Enter") {
+                                                event.preventDefault()
+                                                handleApplyPromo()
+                                            }
+                                        }}
+                                    />
+                                    <button
+                                        type="button"
+                                        className="promo-apply-btn"
+                                        onClick={handleApplyPromo}
+                                        disabled={isApplyingPromo}
+                                    >
+                                        {isApplyingPromo ? "Проверяем…" : "Применить"}
+                                    </button>
+                                </div>
+                                {promoError && <p className="promo-error" role="alert">{promoError}</p>}
+                            </>
+                        )}
                     </div>
 
                     {serverError && <p className="server-error" role="alert">{serverError}</p>}
@@ -584,9 +689,83 @@ export const Checkout = styled(CheckoutContainer)`
         font-variant-numeric: tabular-nums;
     }
 
-    .discount-row span:last-child {
+    .discount-row span:last-child,
+    .promo-row span:last-child {
         color: var(--accent);
         font-weight: 500;
+    }
+
+    .promo-block {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .promo-form {
+        display: flex;
+        gap: 8px;
+    }
+
+    .promo-input {
+        flex: 1;
+        min-width: 0;
+        text-transform: uppercase;
+    }
+
+    .promo-input::placeholder {
+        text-transform: none;
+    }
+
+    .promo-apply-btn {
+        height: 44px;
+        padding: 0 14px;
+        flex-shrink: 0;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        background-color: var(--surface);
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .promo-apply-btn:hover:not(:disabled) {
+        border-color: var(--ink);
+        background-color: var(--surface-muted);
+    }
+
+    .promo-apply-btn:disabled {
+        opacity: 0.55;
+        cursor: default;
+    }
+
+    .promo-applied {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        background-color: var(--accent-tint);
+        color: var(--accent);
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .promo-remove {
+        flex-shrink: 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--accent);
+        text-decoration: underline;
+        cursor: pointer;
+    }
+
+    .promo-error {
+        color: var(--danger);
+        font-size: 13px;
+        line-height: 1.4;
     }
 
     .total-row {
