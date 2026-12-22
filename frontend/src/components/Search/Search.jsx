@@ -3,9 +3,8 @@ import SearchSVG from "../../assets/svg/search.svg?react"
 import { useDispatch, useSelector } from "react-redux"
 import { selectorQueryText } from "../../selectors"
 import { actionQueryText } from "../../actions"
-import { useRef } from "react"
 
-const SearchContainer = ({ className, inputRef }) => {
+const SearchContainer = ({ className }) => {
 
     const dispatch = useDispatch()
     const queryText = useSelector(selectorQueryText)
@@ -15,7 +14,7 @@ const SearchContainer = ({ className, inputRef }) => {
 
     return (
         <div className={className}>
-            <input ref={inputRef} className="input-search" type="text" placeholder="Поиск товаров.." value={queryText} onChange={handleChange} />
+            <input className="input-search" type="text" placeholder="Поиск товаров.." value={queryText} onChange={handleChange} />
             <SearchSVG />
         </div>
     )

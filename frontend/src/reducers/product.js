@@ -13,7 +13,7 @@ const initialStateProduct = {
     limit_page: 4,
     query_text: "",
     page: 1,
-    count_products: 4,
+    count_products: 0,
     priceFind: "more", // cheaper
 
 }
@@ -22,9 +22,14 @@ export const product = (state = initialStateProduct, action) => {
     switch (action.type) {
         // cases
         case "CREATE_PRODUCTS": {
+            const { items, total } = action.payload
+            // Если после смены фильтра/удаления товаров текущей страницы больше нет — поднимаемся на последнюю
+            const totalPages = Math.max(1, Math.ceil(total / state.limit_page))
             return {
                 ...state,
-                listProducts: action.payload
+                listProducts: items,
+                count_products: total,
+                page: Math.min(state.page, totalPages)
             }
         }
 
@@ -68,7 +73,8 @@ export const product = (state = initialStateProduct, action) => {
         case "SET_SELECTED_CATEGORY": {
             return {
                 ...state,
-                selectedCategory: action.payload
+                selectedCategory: action.payload,
+                page: 1
             }
         }
 
@@ -103,7 +109,8 @@ export const product = (state = initialStateProduct, action) => {
         case "SET_QUERY_TEXT": {
             return {
                 ...state,
-                query_text: action.payload
+                query_text: action.payload,
+                page: 1
             }
         }
 
@@ -122,9 +129,10 @@ export const product = (state = initialStateProduct, action) => {
         }
 
         case "SET_PRICE_FIND": {
-            return  {
+            return {
                 ...state,
-                priceFind: action.payload
+                priceFind: action.payload,
+                page: 1
             }
         }
 

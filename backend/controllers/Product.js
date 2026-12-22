@@ -15,30 +15,41 @@ const PRODUCT_ROW_SELECT = `
     FROM products
 `
 
+// Возвращает страницу товаров и общее количество товаров под текущий фильтр
 const getProducts = async (limit_page = 5, query_text = "", page = 1, price_find, selected_category = "all") => {
     const limit = Math.min(Math.max(parseInt(limit_page, 10) || 5, 1), 100)
     const pageNumber = Math.max(parseInt(page, 10) || 1, 1)
 
     const conditions = ["p.title ILIKE $1"]
-    const params = [`%${query_text || ""}%`]
+    const filterParams = [`%${query_text || ""}%`]
 
     if (selected_category && selected_category !== "all") {
-        params.push(selected_category)
-        conditions.push(`(c.title = $${params.length} OR c.name = $${params.length})`)
+        filterParams.push(selected_category)
+        conditions.push(`(c.title = $${filterParams.length} OR c.name = $${filterParams.length})`)
     }
 
-    const order = price_find === "more" ? "DESC" : "ASC"
-    params.push(limit, (pageNumber - 1) * limit)
+    const where = conditions.join(" AND ")
 
+    const countResult = await query(
+        `SELECT COUNT(*)::int AS count
+         FROM products p
+         LEFT JOIN categories c ON c.id = p.category_id
+         WHERE ${where}`,
+        filterParams
+    )
+    const total = countResult.rows[0].count
+
+    const order = price_find === "more" ? "DESC" : "ASC"
+    const params = [...filterParams, limit, (pageNumber - 1) * limit]
     const { rows } = await query(
         `${PRODUCT_WITH_CATEGORY_SELECT}
-         WHERE ${conditions.join(" AND ")}
+         WHERE ${where}
          ORDER BY p.price ${order}, p.id ASC
-         LIMIT $${params.length - 1} OFFSET $${params.length}`,
+         LIMIT $${filterParams.length + 1} OFFSET $${filterParams.length + 2}`,
         params
     )
 
-    return rows.map(mapProductWithCategory)
+    return { items: rows.map(mapProductWithCategory), total }
 }
 
 const getProductsNoPopulate = async () => {

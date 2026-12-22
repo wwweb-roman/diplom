@@ -9,10 +9,22 @@ const SectionSortedContainer = ({ className }) => {
     const priceFind = useSelector(selectorPriceFind)
 
     return (
-        <div className={className} onClick={() => setShowOptions(!showOptions)}>
+        <div className={className}>
             <h2>Сортировка</h2>
-            <div className={priceFind == "more" ? "block-option active" : "block-option"} onClick={() => dispatch(actionPriceFind("more"))}>Дороже</div>
-            <div className={priceFind == "cheaper" ? "block-option active" : "block-option"} onClick={() => dispatch(actionPriceFind("cheaper"))}>Дешевле</div>
+            <button
+                type="button"
+                className={priceFind === "more" ? "block-option active" : "block-option"}
+                onClick={() => dispatch(actionPriceFind("more"))}
+            >
+                Дороже
+            </button>
+            <button
+                type="button"
+                className={priceFind === "cheaper" ? "block-option active" : "block-option"}
+                onClick={() => dispatch(actionPriceFind("cheaper"))}
+            >
+                Дешевле
+            </button>
         </div>
     )
 }
@@ -28,6 +40,10 @@ export const SectionSorted = styled(SectionSortedContainer)`
         background-color: #fff;
         padding: 10px 20px;
         border-radius: 15px;
+        border: 2px solid transparent;
+        font-family: inherit;
+        font-size: 16px;
+        color: inherit;
     }
 
     .block-option:hover {

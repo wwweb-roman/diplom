@@ -1,30 +1,36 @@
-import { useEffect } from "react"
 import styled from "styled-components"
-import { Loader } from "../Loader/Loader"
-import {useDispatch, useSelector} from "react-redux"
-import { getCountProducts } from "../../api"
-import { actionGlobalError, actionCountProducts, actionPage } from "../../actions"
+import { useDispatch, useSelector } from "react-redux"
+import { actionPage } from "../../actions"
 import { selectorCountProducts, selectorLimitPage, selectorPage } from "../../selectors"
-import { useFetchData } from "../../hooks"
 
 const PaginationContainer = ({ className }) => {
     const page = useSelector(selectorPage)
     const limit_page = useSelector(selectorLimitPage)
+    const count_products = useSelector(selectorCountProducts)
     const dispatch = useDispatch()
-    const count_products = Math.round(useSelector(selectorCountProducts) / limit_page)
-    const { fetchData, isLoading } = useFetchData()
-    const pageNumbers = Array.from({ length: count_products }, (_, i) => i + 1) || [];
 
-    useEffect(() => {
-        fetchData(getCountProducts, actionGlobalError, actionCountProducts )
-    }, [])
+    const totalPages = Math.ceil(count_products / limit_page)
+
+    if (totalPages <= 1) {
+        return null
+    }
+
+    const pageNumbers = Array.from({ length: totalPages }, (_, index) => index + 1)
 
     return (
         <div className={className}>
-            {isLoading ? <Loader/> : <div className="pagination-block">
-                {pageNumbers.map((element, index) => <p onClick={() => dispatch(actionPage(element))} className={page == element ? "active page" : "page"}>{element}</p>)}
-            </div>}
-            
+            <div className="pagination-block">
+                {pageNumbers.map(pageNumber => (
+                    <button
+                        type="button"
+                        key={pageNumber}
+                        onClick={() => dispatch(actionPage(pageNumber))}
+                        className={page === pageNumber ? "active page" : "page"}
+                    >
+                        {pageNumber}
+                    </button>
+                ))}
+            </div>
         </div>
     )
 }
@@ -47,10 +53,16 @@ export const Pagination = styled(PaginationContainer)`
         width: 30px;
         height: 30px;
         cursor: pointer;
+        border: 0;
+        padding: 0;
+        background: transparent;
+        font-family: inherit;
+        font-size: 16px;
+        color: inherit;
     }
 
     .active {
         border-bottom: 1px solid black;
+        font-weight: 600;
     }
-  
 `
