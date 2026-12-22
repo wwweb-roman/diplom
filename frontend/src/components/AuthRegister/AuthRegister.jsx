@@ -1,22 +1,28 @@
 import styled from "styled-components"
-import { useForm } from "react-hook-form"
-import { yupResolver } from "@hookform/resolvers/yup"
-import * as yup from "yup"
 import { useNavigate, useLocation } from "react-router"
 import { ErrorMessage } from "../ErrorMessage/ErrorMessage"
 import { getBasket, postAuth, postRegistr } from "../../api"
-import { useDispatch, useSelector } from "react-redux"
+import { useDispatch } from "react-redux"
 import { actionBasket, actionGlobalError, actionUser } from "../../actions"
 import { useState } from "react"
-import { selectorUser } from "../../selectors"
 
+const AUTH_ERROR_MESSAGES = {
+    "Invalid login or password": "Неверный логин или пароль",
+    "Login already exists": "Пользователь с таким логином уже зарегистрирован",
+    "Password is empty": "Введите пароль"
+}
+
+const getAuthErrorMessage = (error) => AUTH_ERROR_MESSAGES[error] || "Не удалось выполнить запрос. Попробуйте позже"
 
 const AuthRegisterContainer = ({ className, htmlInfo, formHook }) => {
     const navigate = useNavigate()
-    const location = useLocation();
+    const location = useLocation()
     const dispatch = useDispatch()
     const [isLoading, setIsLoading] = useState(false)
+    const [serverError, setServerError] = useState("")
     const { formTitle, btnTitle, pageToOtherForm, linkTitle } = htmlInfo
+
+    const isRegistration = location.pathname === "/registration"
 
     const {
         register,
@@ -25,99 +31,64 @@ const AuthRegisterContainer = ({ className, htmlInfo, formHook }) => {
     } = formHook
 
     const onSubmit = async (data) => {
-
         setIsLoading(true)
-        let user = ""
+        setServerError("")
 
-        if (location.pathname == "/registration") {
-            await postRegistr(data).then(async (loaded) => {
-                const { error, data } = loaded
-                if (error) {
-                    dispatch(actionGlobalError(error))
-                    setIsLoading(false)
-                    navigate("/errors")
-                } else {
-                    dispatch(actionUser(data))
-                    localStorage.setItem("user", JSON.stringify(data));
+        try {
+            const authRequest = isRegistration ? postRegistr : postAuth
+            const loaded = await authRequest(data)
 
-                    await getBasket(data._id).then(loaded => {
-                        const { error, data } = loaded
-                        setIsLoading(true)
-                        if (error) {
-                            dispatch(actionGlobalError(error))
-                            setIsLoading(false)
-                            navigate("/errors")
-                        } else {
-                            dispatch(actionBasket(data))
-                            setIsLoading(false)
-                        }
-                    })
+            if (loaded.error) {
+                setServerError(getAuthErrorMessage(loaded.error))
+                return
+            }
 
-                    setIsLoading(false)
-                    navigate('/')
-                }
-            })
-        } else {
-            await postAuth(data).then(async (loaded) => {
-                const { error, data } = loaded
-                if (error) {
-                    dispatch(actionGlobalError(error))
-                    setIsLoading(false)
-                    navigate("/errors")
-                } else {
-                    dispatch(actionUser(data))
-                    localStorage.setItem("user", JSON.stringify(data));
+            dispatch(actionUser(loaded.data))
+            localStorage.setItem("user", JSON.stringify(loaded.data))
 
-                    await getBasket(data._id).then(loaded => {
-                        const { error, data } = loaded
-                        setIsLoading(true)
-                        if (error) {
-                            dispatch(actionGlobalError(error))
-                            setIsLoading(false)
-                            navigate("/errors")
-                        } else {
-                            dispatch(actionBasket(data))
-                            setIsLoading(false)
-                        }
-                    })
+            const basketResponse = await getBasket(loaded.data._id)
+            if (basketResponse.error) {
+                dispatch(actionGlobalError(basketResponse.error))
+                navigate("/errors")
+                return
+            }
 
-                    setIsLoading(false)
-                    navigate("/")
-                }
-            })
+            dispatch(actionBasket(basketResponse.data))
+            navigate("/")
+        } catch {
+            setServerError("Не удалось выполнить запрос. Попробуйте позже")
+        } finally {
+            setIsLoading(false)
         }
-
-
-
-
     }
 
     return (
         <div className={className}>
-            <form className="form-login" onSubmit={handleSubmit(onSubmit)}>
+            <form className="form-login" onSubmit={handleSubmit(onSubmit)} noValidate>
                 <p className="form-title">{formTitle}</p>
 
-                {location.pathname == "/registration" && <div className="block-label-inp">
-                    <label>Имя</label>
-                    <input type="text" {...register("name")} />
+                {isRegistration && <div className="block-label-inp">
+                    <label htmlFor="auth-name">Имя</label>
+                    <input id="auth-name" type="text" autoComplete="name" {...register("name")} />
                     {errors.name && <ErrorMessage errorMessage={errors.name.message} />}
                 </div>}
 
-
                 <div className="block-label-inp">
-                    <label>Логин</label>
-                    <input type="text" {...register("login")} />
+                    <label htmlFor="auth-login">Логин</label>
+                    <input id="auth-login" type="text" autoComplete="username" {...register("login")} />
                     {errors.login && <ErrorMessage errorMessage={errors.login.message} />}
                 </div>
 
                 <div className="block-label-inp">
-                    <label>Пароль</label>
-                    <input type="password" {...register("password")} />
+                    <label htmlFor="auth-password">Пароль</label>
+                    <input id="auth-password" type="password" autoComplete={isRegistration ? "new-password" : "current-password"} {...register("password")} />
                     {errors.password && <ErrorMessage errorMessage={errors.password.message} />}
                 </div>
 
+                {serverError && <p className="server-error" role="alert">{serverError}</p>}
+
                 <div className="block-action">
-                    <button type="submit">{btnTitle}</button>
+                    <button type="submit" disabled={isLoading}>{btnTitle}</button>
                     <p onClick={() => navigate(`/${pageToOtherForm}`)} className="link-redirect">{linkTitle}</p>
                 </div>
             </form>
@@ -177,6 +148,16 @@ export const AuthRegister = styled(AuthRegisterContainer)`
         box-shadow: 1px 1px 10px #005bff;
     }
 
+    .server-error {
+        width: 100%;
+        padding: 8px 12px;
+        border-radius: 10px;
+        background-color: #fdecec;
+        color: #c62828;
+        font-size: 14px;
+        text-align: center;
+    }
+
     .block-action {
         padding: 0 10px;
         width: 100%;
@@ -195,6 +176,11 @@ export const AuthRegister = styled(AuthRegisterContainer)`
         border: 0;
         border-radius: 50px;
         cursor: pointer;
+    }
+
+    button:disabled {
+        opacity: 0.6;
+        cursor: default;
     }
 
     .link-redirect {

@@ -31,17 +31,23 @@ const register = async (req) => {
     })
 }
 
+const INVALID_CREDENTIALS = "Invalid login or password"
+
 const login = async (req) => {
     const { login, password } = req.body
+
+    if (!login || !password) throw new Error(INVALID_CREDENTIALS)
 
     const { rows } = await query("SELECT * FROM users WHERE login = $1", [login])
     const user = rows[0]
 
-    if (!user) throw new Error("User not defined")
+    // Одинаковый текст для «нет такого пользователя» и «неверный пароль»,
+    // чтобы нельзя было перебором узнать существующие логины
+    if (!user) throw new Error(INVALID_CREDENTIALS)
 
     const isPasswordMatch = await bcrypt.compare(password, user.password_hash)
 
-    if (!isPasswordMatch) throw new Error("Password invalid")
+    if (!isPasswordMatch) throw new Error(INVALID_CREDENTIALS)
 
     await query(
         "INSERT INTO baskets (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING",
