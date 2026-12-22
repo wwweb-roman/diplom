@@ -13,7 +13,7 @@ const {
     getProductsNoPopulate
 } = require("./controllers/Product")
 const { getBasket, addProductOnBasket, deleteProductOnBasket, putProductOnBasketSelectedCount } = require("./controllers/Basket")
-const { createOrder, getOrders, getAllOrders, updateOrderStatus } = require("./controllers/Order")
+const { createOrder, getOrders, getAllOrders, updateOrderStatus, repeatOrder } = require("./controllers/Order")
 const { getReviewBundle, createReview, updateReview, deleteReview, getAllReviews, deleteReviewByAdmin } = require("./controllers/Review")
 const { getFavorites, addFavorite, removeFavorite } = require("./controllers/Favorite")
 const { getCategories, addCategory, updateCategory, deleteCategory } = require("./controllers/Category")
@@ -283,6 +283,17 @@ server.post("/orders", authenticated, async (req, res) => {
         } else {
             res.status(500).send({ error: "Не удалось оформить заказ", data: null })
         }
+    }
+})
+
+// Повторить заказ: товары из заказа попадают в корзину
+server.post("/orders/:id/repeat", authenticated, async (req, res) => {
+    try {
+        const data = await repeatOrder(req.user._id, Number(req.params.id))
+        res.send({ error: null, data })
+    } catch (e) {
+        if (e.status) res.status(e.status).send({ error: e.message, data: null })
+        else res.status(500).send({ error: "Не удалось повторить заказ", data: null })
     }
 })
 

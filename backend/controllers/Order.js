@@ -1,4 +1,5 @@
 const { query, withTransaction } = require("../db")
+const { getBasket } = require("./Basket")
 
 const ORDER_STATUSES = ["new", "processing", "done", "cancelled"]
 const DELIVERY_METHODS = ["pickup", "courier"]
@@ -198,6 +199,86 @@ const createOrder = async (userId, checkoutData) => {
     })
 }
 
+// Повторить заказ: добавляет товары из заказа в корзину с учётом текущих остатков
+// и уже лежащих в корзине позиций. Удалённые и отсутствующие товары пропускаются.
+const repeatOrder = async (userId, orderId) => {
+    if (!Number.isInteger(orderId)) {
+        throw new OrderError("Заказ не найден", 404)
+    }
+
+    let result
+
+    await withTransaction(async (client) => {
+        const orderRes = await client.query(
+            "SELECT id FROM orders WHERE id = $1 AND user_id = $2",
+            [orderId, userId]
+        )
+        if (!orderRes.rows[0]) throw new OrderError("Заказ не найден", 404)
+
+        const basketRes = await client.query(
+            `INSERT INTO baskets (user_id) VALUES ($1)
+             ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id
+             RETURNING id`,
+            [userId]
+        )
+        const basketId = basketRes.rows[0].id
+
+        const itemsRes = await client.query(
+            `SELECT oi.product_id, oi.quantity, oi.title, p.count, p.title AS current_title
+             FROM order_items oi
+             LEFT JOIN products p ON p.id = oi.product_id
+             WHERE oi.order_id = $1
+             ORDER BY oi.id`,
+            [orderId]
+        )
+
+        const existingRes = await client.query(
+            "SELECT product_id, selected_count FROM basket_items WHERE basket_id = $1",
+            [basketId]
+        )
+        const existing = new Map(existingRes.rows.map((row) => [row.product_id, row.selected_count]))
+
+        const added = []
+        const adjusted = []
+        const skipped = []
+
+        for (const item of itemsRes.rows) {
+            const title = item.current_title || item.title
+
+            if (!item.product_id || item.count === null) {
+                skipped.push(title)
+                continue
+            }
+
+            const inBasket = existing.get(item.product_id) || 0
+            const available = item.count - inBasket
+            if (available <= 0) {
+                skipped.push(title)
+                continue
+            }
+
+            const toAdd = Math.min(item.quantity, available)
+            const newCount = inBasket + toAdd
+
+            await client.query(
+                `INSERT INTO basket_items (basket_id, product_id, selected_count)
+                 VALUES ($1, $2, $3)
+                 ON CONFLICT (basket_id, product_id)
+                 DO UPDATE SET selected_count = EXCLUDED.selected_count`,
+                [basketId, item.product_id, newCount]
+            )
+            existing.set(item.product_id, newCount)
+            added.push(title)
+            if (toAdd < item.quantity) adjusted.push(title)
+        }
+
+        result = { added, adjusted, skipped }
+    })
+
+    const basket = await getBasket({ userId })
+    return { basket, ...result }
+}
+
 // Заказы пользователя (новые сверху)
 const getOrders = async (userId) => {
     const ordersRes = await query(
@@ -268,4 +349,4 @@ const updateOrderStatus = async (orderId, status) => {
     return await getAllOrders()
 }
 
-module.exports = { createOrder, getOrders, getAllOrders, updateOrderStatus, OrderError }
+module.exports = { createOrder, getOrders, getAllOrders, updateOrderStatus, repeatOrder, OrderError }

@@ -2,9 +2,9 @@ import styled from "styled-components"
 import { useEffect, useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
 import { useNavigate } from "react-router"
-import { getOrders } from "../../api"
+import { getOrders, repeatOrder } from "../../api"
 import { Loader } from "../../components"
-import { actionUser } from "../../actions"
+import { actionBasket, actionUser } from "../../actions"
 import { selectorUser } from "../../selectors"
 import { discountCalculation, formatPrice, PAYMENT_LABELS, PICKUP_ADDRESS } from "../../utils"
 
@@ -38,6 +38,50 @@ const OrdersContainer = ({ className }) => {
     const [orders, setOrders] = useState([])
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState("")
+    const [repeatingId, setRepeatingId] = useState(null)
+    const [repeatError, setRepeatError] = useState({ orderId: null, text: "" })
+
+    const handleRepeat = async (order) => {
+        if (repeatingId) return
+
+        setRepeatingId(order._id)
+        setRepeatError({ orderId: null, text: "" })
+
+        try {
+            const result = await repeatOrder(order._id)
+
+            if (result.status === 401) {
+                localStorage.removeItem("user")
+                dispatch(actionUser(null))
+                navigate("/login")
+                return
+            }
+
+            if (result.error) {
+                setRepeatError({ orderId: order._id, text: result.error })
+                return
+            }
+
+            const { basket, added, adjusted, skipped } = result.data
+
+            if (added.length === 0) {
+                const details = skipped.length ? `: ${skipped.map(title => `«${title}»`).join(", ")}` : ""
+                setRepeatError({ orderId: order._id, text: `Не удалось добавить товары — их нет в наличии${details}` })
+                return
+            }
+
+            dispatch(actionBasket(basket))
+            navigate("/basket", {
+                state: {
+                    repeatNotice: { orderId: order._id, addedCount: added.length, adjusted, skipped }
+                }
+            })
+        } catch {
+            setRepeatError({ orderId: order._id, text: "Не удалось повторить заказ. Попробуйте позже" })
+        } finally {
+            setRepeatingId(null)
+        }
+    }
 
     useEffect(() => {
         if (!user) {
@@ -139,20 +183,35 @@ const OrdersContainer = ({ className }) => {
                                         ))}
                                     </div>
 
-                                    <div className="order-summary">
-                                        <p className="summary-row">
-                                            <span>Товары</span>
-                                            <span>{formatPrice(order.items_total)}</span>
-                                        </p>
-                                        <p className="summary-row">
-                                            <span>Доставка</span>
-                                            <span>{order.delivery_cost > 0 ? formatPrice(order.delivery_cost) : "бесплатно"}</span>
-                                        </p>
-                                        <p className="order-total">
-                                            <span>Итого</span>
-                                            <span>{formatPrice(order.total)}</span>
-                                        </p>
+                                    <div className="order-footer">
+                                        <button
+                                            type="button"
+                                            className="repeat-btn"
+                                            onClick={() => handleRepeat(order)}
+                                            disabled={repeatingId === order._id}
+                                        >
+                                            {repeatingId === order._id ? "Добавляем…" : "Повторить заказ"}
+                                        </button>
+
+                                        <div className="order-summary">
+                                            <p className="summary-row">
+                                                <span>Товары</span>
+                                                <span>{formatPrice(order.items_total)}</span>
+                                            </p>
+                                            <p className="summary-row">
+                                                <span>Доставка</span>
+                                                <span>{order.delivery_cost > 0 ? formatPrice(order.delivery_cost) : "бесплатно"}</span>
+                                            </p>
+                                            <p className="order-total">
+                                                <span>Итого</span>
+                                                <span>{formatPrice(order.total)}</span>
+                                            </p>
+                                        </div>
                                     </div>
+
+                                    {repeatError.orderId === order._id && (
+                                        <p className="repeat-error" role="alert">{repeatError.text}</p>
+                                    )}
                                 </article>
                             ))}
                         </div>
@@ -349,8 +408,48 @@ export const Orders = styled(OrdersContainer)`
         white-space: nowrap;
     }
 
+    .order-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .repeat-btn {
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 12px;
+        border: 1px solid var(--border-strong);
+        background-color: var(--surface);
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .repeat-btn:hover:not(:disabled) {
+        border-color: var(--ink);
+        background-color: var(--surface-muted);
+    }
+
+    .repeat-btn:disabled {
+        opacity: 0.55;
+        cursor: default;
+    }
+
+    .repeat-error {
+        align-self: flex-start;
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        background-color: var(--danger-tint);
+        color: var(--danger);
+        font-size: 14px;
+        line-height: 1.4;
+    }
+
     .order-summary {
-        align-self: flex-end;
         min-width: 240px;
         display: flex;
         flex-direction: column;
@@ -407,9 +506,17 @@ export const Orders = styled(OrdersContainer)`
             margin-left: auto;
         }
 
+        .order-footer {
+            align-items: stretch;
+        }
+
+        .repeat-btn {
+            width: 100%;
+        }
+
         .order-summary {
-            align-self: stretch;
             min-width: 0;
+            width: 100%;
         }
     }
 `

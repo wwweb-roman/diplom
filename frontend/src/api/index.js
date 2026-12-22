@@ -15,6 +15,7 @@ export * from "./post-logout"
 export * from "./post-product-on-basket"
 export * from "./post-product-review"
 export * from "./post-order"
+export * from "./post-repeat-order"
 export * from "./post-favorite"
 
 export * from "./put-selected-count-product-on-basket"

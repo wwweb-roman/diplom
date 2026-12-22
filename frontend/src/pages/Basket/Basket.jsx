@@ -5,13 +5,15 @@ import { Loader, BasketCard, BasketInfo } from "../../components"
 import { useSelector } from "react-redux"
 import { actionBasket, actionGlobalError } from "../../actions"
 import { selectorBasket, selectorUser } from "../../selectors"
-import { useNavigate } from "react-router"
+import { useNavigate, useLocation } from "react-router"
 import { useFetchData } from "../../hooks"
 
 const BasketContainer = ({ className }) => {
     const navigate = useNavigate()
+    const location = useLocation()
     const user = useSelector(selectorUser)
     const basket = useSelector(selectorBasket)
+    const repeatNotice = location.state?.repeatNotice || null
 
     const { fetchData, isLoading } = useFetchData()
 
@@ -30,6 +32,16 @@ const BasketContainer = ({ className }) => {
     return (
         <div className={className}>
             <h1>Корзина</h1>
+
+            {repeatNotice && (
+                <div className="repeat-notice" role="status">
+                    <p>
+                        Товары из заказа №{repeatNotice.orderId} добавлены в корзину.
+                        {repeatNotice.adjusted.length > 0 && ` Количество уменьшено по остаткам: ${repeatNotice.adjusted.map(title => `«${title}»`).join(", ")}.`}
+                        {repeatNotice.skipped.length > 0 && ` Нет в наличии: ${repeatNotice.skipped.map(title => `«${title}»`).join(", ")}.`}
+                    </p>
+                </div>
+            )}
 
             {isLoading || !Object.keys(basket).length ? <Loader /> :
                 <div className="block-products-info">
@@ -67,6 +79,16 @@ export const Basket = styled(BasketContainer)`
         font-weight: 800;
         letter-spacing: -0.02em;
         line-height: 1.1;
+    }
+
+    .repeat-notice {
+        padding: 12px 16px;
+        border-radius: var(--radius-md);
+        background-color: var(--accent-tint);
+        color: var(--accent);
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1.5;
     }
 
     .block-products-info {
