@@ -14,7 +14,7 @@ const {
     getCountProducts
 } = require("./controllers/Product")
 const { getBasket, addProductOnBasket, deleteProductOnBasket, putProductOnBasketSelectedCount } = require("./controllers/Basket")
-const { createOrder, getOrders } = require("./controllers/Order")
+const { createOrder, getOrders, getAllOrders, updateOrderStatus } = require("./controllers/Order")
 const { getCategories, addCategory, updateCategory, deleteCategory } = require("./controllers/Category")
 const authenticated = require("./middlewares/authenticated")
 const hasRole = require("./middlewares/hasRole")
@@ -210,6 +210,9 @@ server.get("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, r
             const categories = await getCategories()
             // const data = sanitizerCategories(categories)
             res.send({error: null, data: categories})
+        } else if (model == "orders") {
+            const orders = await getAllOrders()
+            res.send({ error: null, data: orders })
         } else {
             res.send({ error: "No data model", data: null })
         }
@@ -255,6 +258,9 @@ server.put("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, r
         } else if (model == "categories") {
             const categories = await updateCategory(data)
             res.send({error: null, data: categories})
+        } else if (model == "orders") {
+            const orders = await updateOrderStatus(data._id, data.status)
+            res.send({ error: null, data: orders })
         } else {
             res.send({ error: "No data model", data: null })
         }
