@@ -81,7 +81,6 @@ const ProductSchema = yup.object().shape({
         .string()
         .optional()
         .transform(() => undefined),
-
 })
 
 const CategorySchema = yup.object().shape({
@@ -106,6 +105,30 @@ const CategorySchema = yup.object().shape({
         .transform(() => undefined),
 })
 
+const ENTITY_TITLES = {
+    users: "Пользователь",
+    products: "Товар",
+    categories: "Категория"
+}
+
+const FIELD_LABELS = {
+    name: "Имя",
+    login: "Логин",
+    password: "Пароль",
+    role: "Роль",
+    title: "Название",
+    price: "Цена, ₽",
+    image_url: "Ссылка на изображение",
+    count: "Количество, шт.",
+    category: "Категория",
+    discount: "Скидка, %"
+}
+
+const HIDDEN_FIELDS = ["_id", "createdAt", "updatedAt", "__v"]
+const WIDE_FIELDS = ["title", "image_url"]
+const NUMERIC_FIELDS = ["price", "count", "discount"]
+const FIELD_ORDER = ["title", "name", "login", "password", "role", "price", "count", "category", "discount", "image_url"]
+
 const ModalAdminEntityContainer = ({ className, type }) => {
     const activeEditableContent = useSelector(selectorActiveEditableContent)
     const categories = useSelector(selectorCategories)
@@ -121,7 +144,7 @@ const ModalAdminEntityContainer = ({ className, type }) => {
         if (type === "users") return getUserSchema(method === "PUT")
         if (type === "products") return ProductSchema
         if (type === "categories") return CategorySchema
-        return yup.object().shape({}) // Схема по умолчанию
+        return yup.object().shape({})
     }
 
     const validationSchema = getValidationSchema()
@@ -162,114 +185,222 @@ const ModalAdminEntityContainer = ({ className, type }) => {
         }
     }
 
-    return (
-        <div className={className}>
-            {loading ? <Loader /> :
-                <form className="modal" onSubmit={handleSubmit(handleClickFetch)}>
-                    <h2>{type}</h2>
-                    <div className="items">
-                        {Object.keys(activeEditableContent).map((keys, index) => (
-                            <div className="block-label-input" key={index}>
-                                {keys == "role"
-                                    ?
-                                    <>
-                                        <label>{keys}</label>
-                                        <select {...register("role")}>
-                                            <option value="0">Admin</option>
-                                            <option value="1">Moderator</option>
-                                            <option value="2">Guest</option>
-                                        </select>
-                                    </>
-                                    : keys == "category" ? <>
-                                        <label>{keys}</label>
-                                        <select {...register("category")}>
-                                            <option value="">Выберите категорию</option>
-                                            {categories.map(category => (
-                                                <option key={category._id} value={category._id}>{category.name}</option>
-                                            ))}
-                                        </select>
-                                    </> : keys == "_id" || keys == "createdAt" || keys == "updatedAt" ? <>
-                                        <label>{keys}</label>
-                                        <input disabled type="text" {...register(keys)} />
-                                    </> : keys == "__v" ? <>
-                                    </> : <>
-                                        <label>{keys}</label>
-                                        <input type="text" {...register(keys)} />
-                                    </>}
-                                {errors[keys] && <ErrorMessage errorMessage={errors[keys].message} />}
-                            </div>
+    const entityTitle = ENTITY_TITLES[type] || type
+    const fieldKeys = Object.keys(activeEditableContent)
+        .filter(key => !HIDDEN_FIELDS.includes(key))
+        .sort((a, b) => {
+            const indexA = FIELD_ORDER.indexOf(a)
+            const indexB = FIELD_ORDER.indexOf(b)
+            return (indexA === -1 ? FIELD_ORDER.length : indexA) - (indexB === -1 ? FIELD_ORDER.length : indexB)
+        })
 
+    return (
+        <div className={className} role="dialog" aria-modal="true" aria-label={entityTitle}>
+            {loading ? <div className="modal"><Loader /></div> :
+                <form className="modal" onSubmit={handleSubmit(handleClickFetch)} noValidate>
+                    <div className="modal-head">
+                        <h2>{method === "PUT" ? `${entityTitle}: редактирование` : `Новый ${entityTitle.toLowerCase()}`}</h2>
+                        {method === "PUT" && activeEditableContent._id !== undefined &&
+                            <p className="modal-id">ID {activeEditableContent._id}</p>}
+                    </div>
+
+                    <div className="items">
+                        {fieldKeys.map((key) => (
+                            <div className={WIDE_FIELDS.includes(key) ? "block-label-input wide" : "block-label-input"} key={key}>
+                                <label htmlFor={`field-${key}`}>
+                                    {key === "password" && method === "PUT"
+                                        ? "Новый пароль (необязательно)"
+                                        : FIELD_LABELS[key] || key}
+                                </label>
+
+                                {key === "role" ? (
+                                    <select id={`field-${key}`} {...register(key)}>
+                                        <option value="0">Администратор</option>
+                                        <option value="1">Модератор</option>
+                                        <option value="2">Пользователь</option>
+                                    </select>
+                                ) : key === "category" ? (
+                                    <select id={`field-${key}`} {...register(key)}>
+                                        <option value="">Выберите категорию</option>
+                                        {categories.map(category => (
+                                            <option key={category._id} value={category._id}>{category.name}</option>
+                                        ))}
+                                    </select>
+                                ) : (
+                                    <input
+                                        id={`field-${key}`}
+                                        type={key === "password" ? "password" : "text"}
+                                        inputMode={NUMERIC_FIELDS.includes(key) ? "decimal" : undefined}
+                                        autoComplete={key === "password" ? "new-password" : "off"}
+                                        {...register(key)}
+                                    />
+                                )}
+
+                                {errors[key] && <ErrorMessage errorMessage={errors[key].message} />}
+                            </div>
                         ))}
                     </div>
 
-                    {serverError && <ErrorMessage errorMessage={serverError} />}
+                    {serverError && <p className="server-error" role="alert">{serverError}</p>}
 
                     <div className="block-btn">
-                        <button type="button" onClick={handleClickCancel}>Отмена</button>
-                        <button type="submit">Сохранить</button>
+                        <button type="button" className="cancel-btn" onClick={handleClickCancel}>Отмена</button>
+                        <button type="submit" className="save-btn">Сохранить</button>
                     </div>
-                </form>
-            }
+                </form>}
         </div>
     )
 }
 
 export const ModalAdminEntity = styled(ModalAdminEntityContainer)`
     position: fixed;
-    width: 100%;
-    height: 100vh;
-    background-color: #02020269;    
-    z-index: 20;    
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+    inset: 0;
+    z-index: 50;
     display: flex;
-    justify-content: center;
     align-items: center;
-    padding: 150px;
+    justify-content: center;
+    padding: 24px;
+    background-color: rgba(15, 23, 20, 0.45);
+    backdrop-filter: blur(4px);
 
     .modal {
-        height: 300px;
-        background-color: #fff;
-
-        padding: 20px;
-        border: 1px solid blue;
-        border-radius: 20px;
+        position: relative;
+        width: min(720px, 100%);
+        max-height: 90vh;
+        overflow-y: auto;
+        padding: 28px;
         display: flex;
         flex-direction: column;
+        gap: 20px;
+        background-color: var(--surface);
+        border-radius: 24px;
+        box-shadow: var(--shadow-pop);
+    }
+
+    .modal-head {
+        display: flex;
+        align-items: baseline;
         justify-content: space-between;
-        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .modal-head h2 {
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+    }
+
+    .modal-id {
+        font-size: 13px;
+        color: var(--muted);
     }
 
     .items {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 20px;
-
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
     }
 
     .block-label-input {
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 6px;
+        min-width: 0;
     }
 
-    input {
-        border: 2px solid black;
-        font-size: 16px;
-        padding: 3px 5px;
+    .block-label-input.wide {
+        grid-column: 1 / -1;
     }
 
+    label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink);
+    }
+
+    input,
     select {
-        border: 2px solid black;
-        font-size: 16px;
-        padding: 3px 5px;
+        width: 100%;
+        height: 44px;
+        padding: 0 12px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        background-color: #fff;
+        font-size: 15px;
+        color: var(--ink);
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus,
+    select:focus {
+        outline: 0;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(14, 92, 68, 0.14);
+    }
+
+    .server-error {
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        background-color: var(--danger-tint);
+        color: var(--danger);
+        font-size: 14px;
+        line-height: 1.4;
     }
 
     .block-btn {
-        width: 100%;
         display: flex;
-        gap: 20px;
-        // justify-content: space-between;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 4px;
+    }
+
+    .block-btn button {
+        height: 44px;
+        padding: 0 20px;
+        border-radius: 12px;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cancel-btn {
+        background-color: var(--surface);
+        border: 1px solid var(--border-strong);
+        color: var(--ink);
+    }
+
+    .cancel-btn:hover {
+        background-color: var(--surface-muted);
+    }
+
+    .save-btn {
+        background-color: var(--accent);
+        color: #fff;
+    }
+
+    .save-btn:hover {
+        background-color: var(--accent-hover);
+    }
+
+    @media (max-width: 640px) {
+        padding: 12px;
+
+        .modal {
+            padding: 20px;
+        }
+
+        .items {
+            grid-template-columns: 1fr;
+        }
+
+        .block-btn {
+            flex-direction: column-reverse;
+        }
+
+        .block-btn button {
+            width: 100%;
+        }
     }
 `

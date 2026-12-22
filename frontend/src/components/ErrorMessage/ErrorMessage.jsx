@@ -8,8 +8,9 @@ const ErrorMessageContainer = ({ className, errorMessage }) => {
 }
 
 export const ErrorMessage = styled(ErrorMessageContainer)`
-    color: red;
+    display: block;
+    margin-top: 2px;
     font-size: 12px;
-    margin-top: 5px;
-    margin-left: 10px;
+    line-height: 1.35;
+    color: var(--danger);
 `

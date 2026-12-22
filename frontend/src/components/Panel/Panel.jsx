@@ -1,24 +1,26 @@
 import styled from "styled-components"
+import { useNavigate } from "react-router"
+import { useSelector } from "react-redux"
 import { ButtonPanel } from "../ButtonPanel/ButtonPanel"
 import LoginSVG from "../../assets/svg/login.svg?react"
 import BasketSVG from "../../assets/svg/basket.svg?react"
 import LogoutSVG from "../../assets/svg/logout.svg?react"
 import OrdersSVG from "../../assets/svg/orders.svg?react"
-import { useNavigate } from "react-router"
 import { postLogout } from "../../api"
 import { Loader } from "../Loader/Loader"
-import { useSelector } from "react-redux"
 import { actionGlobalError, actionUser } from "../../actions"
-import { selectorUser } from "../../selectors"
+import { selectorBasket, selectorUser } from "../../selectors"
 import { useFetchData } from "../../hooks"
 
 const PanelContainer = ({ className }) => {
 
     const navigate = useNavigate()
-
     const user = useSelector(selectorUser)
+    const basket = useSelector(selectorBasket)
 
     const { fetchData, isLoading } = useFetchData()
+
+    const cartCount = (basket?.products || []).reduce((sum, item) => sum + item.selected_count, 0)
 
     const hadleClickLogout = async () => {
         localStorage.removeItem("user")
@@ -29,36 +31,111 @@ const PanelContainer = ({ className }) => {
     return (
         <div className={className}>
             {isLoading ? <Loader /> : <>
+                {user &&
+                    <div className="user-chip">
+                        <span className="avatar" aria-hidden="true">{user.name?.trim().charAt(0).toUpperCase()}</span>
+                        <span className="user-name">{user.name}</span>
+                    </div>}
+
+                {user && <ButtonPanel onClick={() => navigate("/orders")} icon={<OrdersSVG />} aria-label="Заказы">
+                    <span className="label">Заказы</span>
+                </ButtonPanel>}
+
+                <ButtonPanel onClick={() => navigate("/basket")} icon={<BasketSVG />} aria-label="Корзина">
+                    <span className="label">Корзина</span>
+                    {cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
+                </ButtonPanel>
+
                 {user
-                    ?
-                    <div className="block-logout">
-                        <p className="user-name">{user.name}</p>
-                        <ButtonPanel onClick={() => hadleClickLogout()} icon={<LogoutSVG />}>Выйти</ButtonPanel>
-                    </div>
-                    :
-                    <ButtonPanel onClick={() => navigate("/login")} icon={<LoginSVG />}>Войти</ButtonPanel>
-                }
-
-
-                {user && <ButtonPanel onClick={() => navigate("/orders")} icon={<OrdersSVG />}>Заказы</ButtonPanel>}
-
-                <ButtonPanel onClick={() => navigate("/basket")} icon={<BasketSVG />}>Корзина</ButtonPanel>
+                    ? <ButtonPanel onClick={hadleClickLogout} icon={<LogoutSVG />} aria-label="Выйти">
+                        <span className="label">Выйти</span>
+                    </ButtonPanel>
+                    : <ButtonPanel className="login-btn" onClick={() => navigate("/login")} icon={<LoginSVG />} aria-label="Войти">
+                        <span className="label">Войти</span>
+                    </ButtonPanel>}
             </>}
-
         </div>
     )
 }
 
 export const Panel = styled(PanelContainer)`
     display: flex;
-    gap: 20px;
+    align-items: center;
+    gap: 4px;
 
-    .block-logout {
+    .user-chip {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
+        margin-right: 6px;
+        padding: 4px 12px 4px 4px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--border);
     }
+
+    .avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--accent-tint);
+        color: var(--accent);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
     .user-name {
+        max-width: 130px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
         font-weight: 600;
+    }
+
+    .cart-badge {
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: var(--highlight);
+        color: var(--highlight-ink);
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .login-btn {
+        background-color: var(--accent);
+        color: #fff;
+    }
+
+    .login-btn:hover {
+        background-color: var(--accent-hover);
+    }
+
+    @media (max-width: 720px) {
+        gap: 0;
+
+        .label {
+            display: none;
+        }
+
+        .user-chip {
+            margin-right: 2px;
+            padding: 0;
+            border: 0;
+            background: transparent;
+        }
+
+        .user-name {
+            display: none;
+        }
     }
 `

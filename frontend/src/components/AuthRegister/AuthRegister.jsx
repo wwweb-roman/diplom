@@ -89,7 +89,9 @@ const AuthRegisterContainer = ({ className, htmlInfo, formHook }) => {
 
                 <div className="block-action">
                     <button type="submit" disabled={isLoading}>{btnTitle}</button>
-                    <p onClick={() => navigate(`/${pageToOtherForm}`)} className="link-redirect">{linkTitle}</p>
+                    <button type="button" onClick={() => navigate(`/${pageToOtherForm}`)} className="link-redirect">
+                        {linkTitle}
+                    </button>
                 </div>
             </form>
         </div>
@@ -97,94 +99,108 @@ const AuthRegisterContainer = ({ className, htmlInfo, formHook }) => {
 }
 
 export const AuthRegister = styled(AuthRegisterContainer)`
-
     width: 100%;
-    height: 80vh;
-    border-radius: 20px;
+    max-width: var(--container);
+    margin: 0 auto;
+    padding: 40px 24px 64px;
     display: flex;
     align-items: center;
     justify-content: center;
 
     form {
-        border-radius: 20px;
-        padding: 20px 40px;
+        width: 100%;
+        max-width: 420px;
+        padding: 32px;
         display: flex;
         flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        gap: 20px; 
-        width: 450px;
-        height: auto;
-        background-color: white;
+        gap: 18px;
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        box-shadow: var(--shadow-card);
     }
 
     .form-title {
-        font-size: 22px;
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+        text-align: center;
     }
 
     .block-label-inp {
-        width: 100%;
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 6px;
     }
-    
+
     label {
-        font-size: 18px;
+        font-size: 14px;
         font-weight: 600;
     }
-        
+
     input {
-        margin: 0px 10px;
-        font-size: 16px;
-        padding: 5px 17px;
-        border-radius: 10px;
-        border: 2px solid silver;
+        height: 46px;
+        padding: 0 14px;
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        background-color: #fff;
+        font-size: 15px;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     input:focus {
         outline: 0;
-        border: 2px solid white;
-        box-shadow: 1px 1px 10px #005bff;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(14, 92, 68, 0.14);
     }
 
     .server-error {
-        width: 100%;
-        padding: 8px 12px;
-        border-radius: 10px;
-        background-color: #fdecec;
-        color: #c62828;
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        background-color: var(--danger-tint);
+        color: var(--danger);
         font-size: 14px;
+        line-height: 1.4;
         text-align: center;
     }
 
     .block-action {
-        padding: 0 10px;
-        width: 100%;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
+        margin-top: 4px;
     }
 
-    button {
+    button[type="submit"] {
         width: 100%;
-        background-color: #005bff;
+        height: 46px;
+        border-radius: 12px;
+        background-color: var(--accent);
         color: #fff;
-        font-size: 18px;
-        padding: 5px;
-        border: 0;
-        border-radius: 50px;
+        font-size: 15px;
+        font-weight: 600;
         cursor: pointer;
+        transition: background-color 0.15s ease;
     }
 
-    button:disabled {
+    button[type="submit"]:hover:not(:disabled) {
+        background-color: var(--accent-hover);
+    }
+
+    button[type="submit"]:disabled {
         opacity: 0.6;
         cursor: default;
     }
 
     .link-redirect {
-        text-decoration: underline;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--accent);
         cursor: pointer;
+    }
+
+    .link-redirect:hover {
+        text-decoration: underline;
     }
 `

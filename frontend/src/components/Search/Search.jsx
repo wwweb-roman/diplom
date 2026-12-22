@@ -14,38 +14,55 @@ const SearchContainer = ({ className }) => {
 
     return (
         <div className={className}>
-            <input className="input-search" type="text" placeholder="Поиск товаров.." value={queryText} onChange={handleChange} />
-            <SearchSVG />
+            <input className="input-search" type="search" placeholder="Поиск товаров" aria-label="Поиск товаров" value={queryText} onChange={handleChange} />
+            <SearchSVG aria-hidden="true" />
         </div>
     )
 }
 
 export const Search = styled(SearchContainer)`
+    position: relative;
     display: flex;
-    width: 40%;
-    height: 40px;
-    margin: 0 auto;
+    width: 100%;
+    max-width: 420px;
+    min-width: 220px;
 
     .input-search {
-        width: 90%;
-        border-left: 2px solid #005bff;
-        border-bottom: 2px solid #005bff;
-        border-top: 2px solid #005bff;
-        border-right: 0;
-        padding: 5px 10px;
-        font-size: 18px;
+        width: 100%;
+        height: 46px;
+        padding: 0 52px 0 16px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background-color: var(--surface);
+        font-size: 15px;
+        color: var(--ink);
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-search::placeholder {
+        color: var(--muted);
+    }
+
+    .input-search::-webkit-search-cancel-button {
+        cursor: pointer;
     }
 
     .input-search:focus {
         outline: 0;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(14, 92, 68, 0.14);
     }
 
     svg {
-        width: 10%;
-        background-color: #005bff;
-        height: 40px;
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 34px;
+        height: 34px;
         padding: 7px;
-        border-radius: 0 10px 10px 0;
-        cursor: pointer;
+        border-radius: var(--radius-sm);
+        background-color: var(--accent);
+        fill: #fff;
+        pointer-events: none;
     }
 `

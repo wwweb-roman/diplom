@@ -1,31 +1,27 @@
 import styled, { keyframes } from "styled-components"
 
 const spin = keyframes`
-    0% {
-        transform: rotate(0deg);
-    }
-    100% {
+    to {
         transform: rotate(360deg);
     }
 `
 
 const LoaderContainer = ({ className }) => {
     return (
-        <div className={className}>
+        <div className={className} role="status" aria-label="Загрузка">
         </div>
     )
 }
 
 export const Loader = styled(LoaderContainer)`
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: 50px;
-        height: 50px;
-        border: 6px solid black;
-        border-right: 6px solid transparent; 
-        border-radius: 50%;
-        margin-top: 40px;
-        animation: ${spin} 1s linear infinite;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 40px;
+    height: 40px;
+    border: 4px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    animation: ${spin} 0.8s linear infinite;
 `

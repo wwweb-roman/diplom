@@ -5,7 +5,7 @@ import { Loader } from "../Loader/Loader"
 import { putAdminData } from "../../api"
 import { actionAdminData } from "../../actions"
 import { selectorAdminData } from "../../selectors"
-import { discountCalculation } from "../../utils"
+import { discountCalculation, formatPrice } from "../../utils"
 
 const STATUS_OPTIONS = [
     { value: "new", label: "Новый" },
@@ -57,23 +57,29 @@ const AdminOrdersContainer = ({ className }) => {
 
     return (
         <div className={className}>
-            <h2>Заказы</h2>
+            <div className="section-head">
+                <h2>Заказы</h2>
+            </div>
 
             {serverError && <p className="server-error" role="alert">{serverError}</p>}
 
-            {orders.length === 0 ? <p className="notes">Заказов пока нет.</p> :
+            {orders.length === 0 ? (
+                <div className="empty"><p>Заказов пока нет</p></div>
+            ) : (
                 <div className="orders-list">
                     {orders.map(order => (
-                        <div className="order-card" key={order._id}>
+                        <article className="order-card" key={order._id}>
                             <div className="order-header">
-                                <p className="order-number">Заказ №{order._id}</p>
-                                <p className="order-date">{formatDate(order.createdAt)}</p>
+                                <div>
+                                    <p className="order-number">Заказ №{order._id}</p>
+                                    <p className="order-date">{formatDate(order.createdAt)}</p>
+                                </div>
                                 <p className="order-user">
                                     {order.user_name ? `${order.user_name} (${order.user_login})` : "Пользователь удалён"}
                                 </p>
 
                                 <label className="status-label">
-                                    Статус:
+                                    <span>Статус</span>
                                     <select
                                         value={order.status}
                                         disabled={updatingId === order._id || order.status === "cancelled"}
@@ -92,17 +98,18 @@ const AdminOrdersContainer = ({ className }) => {
                                     <div className="order-item" key={item._id}>
                                         <p className="item-title">{item.title}</p>
                                         <p className="item-quantity">
-                                            {item.quantity} шт. × {discountCalculation(item.price, item.discount)} ₽
+                                            {item.quantity} шт. × {formatPrice(discountCalculation(item.price, item.discount))}
                                         </p>
-                                        <p className="item-total">{item.total} ₽</p>
+                                        <p className="item-total">{formatPrice(item.total)}</p>
                                     </div>
                                 ))}
                             </div>
 
-                            <p className="order-total">Итого: {order.total} ₽</p>
-                        </div>
+                            <p className="order-total">Итого: {formatPrice(order.total)}</p>
+                        </article>
                     ))}
-                </div>}
+                </div>
+            )}
         </div>
     )
 }
@@ -110,20 +117,31 @@ const AdminOrdersContainer = ({ className }) => {
 export const AdminOrders = styled(AdminOrdersContainer)`
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
+    position: relative;
 
-    .notes {
-        font-size: 18px;
-        color: #555;
+    .section-head h2 {
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
     }
 
     .server-error {
-        align-self: start;
-        padding: 8px 12px;
-        border-radius: 10px;
-        background-color: #fdecec;
-        color: #c62828;
+        align-self: flex-start;
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        background-color: var(--danger-tint);
+        color: var(--danger);
         font-size: 14px;
+    }
+
+    .empty {
+        padding: 28px 20px;
+        text-align: center;
+        background-color: var(--surface);
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-lg);
+        color: var(--muted);
     }
 
     .orders-list {
@@ -133,19 +151,20 @@ export const AdminOrders = styled(AdminOrdersContainer)`
     }
 
     .order-card {
-        background-color: #fff;
-        border-radius: 15px;
-        padding: 20px;
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 14px;
+        padding: 22px;
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
     }
 
     .order-header {
         display: flex;
         align-items: center;
-        gap: 20px;
         flex-wrap: wrap;
+        gap: 12px 20px;
     }
 
     .order-number {
@@ -154,44 +173,55 @@ export const AdminOrders = styled(AdminOrdersContainer)`
     }
 
     .order-date {
-        color: #777;
+        margin-top: 2px;
+        font-size: 13px;
+        color: var(--muted);
     }
 
     .order-user {
         font-weight: 600;
+        font-size: 14px;
     }
 
     .status-label {
         margin-left: auto;
         display: flex;
         align-items: center;
-        gap: 10px;
-        font-size: 14px;
-        color: #555;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--muted);
     }
 
     select {
-        padding: 6px 10px;
-        border-radius: 10px;
-        border: 1px solid #005bff;
+        height: 38px;
+        padding: 0 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
         background-color: #fff;
-        font-family: inherit;
         font-size: 14px;
+        font-weight: 500;
         cursor: pointer;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    select:focus {
+        outline: 0;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(14, 92, 68, 0.14);
     }
 
     select:disabled {
-        opacity: 0.6;
+        opacity: 0.55;
         cursor: default;
     }
 
     .order-items {
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        padding: 12px 0;
-        border-top: 1px solid #eee;
-        border-bottom: 1px solid #eee;
+        gap: 10px;
+        padding: 14px 0;
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
     }
 
     .order-item {
@@ -202,22 +232,52 @@ export const AdminOrders = styled(AdminOrdersContainer)`
 
     .item-title {
         flex: 1;
+        min-width: 0;
     }
 
     .item-quantity {
-        color: #666;
         font-size: 14px;
+        color: var(--muted);
+        white-space: nowrap;
     }
 
     .item-total {
-        min-width: 90px;
+        min-width: 96px;
         text-align: right;
         font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
     }
 
     .order-total {
         align-self: flex-end;
         font-size: 18px;
         font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 640px) {
+        .order-card {
+            padding: 16px;
+        }
+
+        .status-label {
+            margin-left: 0;
+            width: 100%;
+            justify-content: space-between;
+        }
+
+        .order-item {
+            flex-wrap: wrap;
+            gap: 4px 12px;
+        }
+
+        .item-title {
+            flex-basis: 100%;
+        }
+
+        .item-total {
+            margin-left: auto;
+        }
     }
 `

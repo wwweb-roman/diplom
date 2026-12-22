@@ -18,20 +18,22 @@ const PaginationContainer = ({ className }) => {
     const pageNumbers = Array.from({ length: totalPages }, (_, index) => index + 1)
 
     return (
-        <div className={className}>
+        <nav className={className} aria-label="Страницы каталога">
             <div className="pagination-block">
                 {pageNumbers.map(pageNumber => (
                     <button
                         type="button"
                         key={pageNumber}
                         onClick={() => dispatch(actionPage(pageNumber))}
-                        className={page === pageNumber ? "active page" : "page"}
+                        className="page"
+                        aria-label={`Страница ${pageNumber}`}
+                        aria-current={page === pageNumber ? "page" : undefined}
                     >
                         {pageNumber}
                     </button>
                 ))}
             </div>
-        </div>
+        </nav>
     )
 }
 
@@ -39,30 +41,38 @@ export const Pagination = styled(PaginationContainer)`
     width: 100%;
     display: flex;
     justify-content: center;
-    padding: 40px;
+    padding: 12px 0 8px;
 
     .pagination-block {
         display: flex;
-        gap: 10px;
+        gap: 8px;
     }
 
     .page {
-        display: flex;
+        min-width: 40px;
+        height: 40px;
+        padding: 0 10px;
+        display: inline-flex;
         justify-content: center;
         align-items: center;
-        width: 30px;
-        height: 30px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background-color: var(--surface);
+        color: var(--ink);
+        font-size: 15px;
+        font-weight: 500;
         cursor: pointer;
-        border: 0;
-        padding: 0;
-        background: transparent;
-        font-family: inherit;
-        font-size: 16px;
-        color: inherit;
+        transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
     }
 
-    .active {
-        border-bottom: 1px solid black;
+    .page:hover {
+        border-color: var(--ink);
+    }
+
+    .page[aria-current="page"] {
+        background-color: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
         font-weight: 600;
     }
 `

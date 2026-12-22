@@ -16,40 +16,51 @@ const NotFoundContainer = ({ className }) => {
 
 export const NotFound = styled(NotFoundContainer)`
     width: 100%;
-    min-height: 70vh;
+    max-width: var(--container);
+    min-height: 62vh;
+    margin: 0 auto;
+    padding: 48px 24px 64px;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    gap: 16px;
+    gap: 14px;
     text-align: center;
 
     .code {
-        font-size: 96px;
+        font-size: 104px;
         font-weight: 800;
         line-height: 1;
-        color: #005bff;
+        letter-spacing: -0.04em;
+        color: var(--accent);
+    }
+
+    h2 {
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
     }
 
     .description {
         max-width: 420px;
         font-size: 16px;
-        color: #555;
+        color: var(--muted);
     }
 
     button {
+        height: 46px;
         margin-top: 8px;
-        padding: 10px 20px;
-        font-size: 16px;
-        font-family: inherit;
-        background-color: #005bff;
+        padding: 0 22px;
+        border-radius: 12px;
+        background-color: var(--accent);
         color: #fff;
-        border: 0;
-        border-radius: 15px;
+        font-size: 15px;
+        font-weight: 600;
         cursor: pointer;
+        transition: background-color 0.15s ease;
     }
 
     button:hover {
-        opacity: 0.7;
+        background-color: var(--accent-hover);
     }
 `

@@ -3,9 +3,9 @@ import LogoSVG from "../../assets/svg/logo.svg?react"
 
 const LogoContainer = ({ className, onClick }) => {
     return (
-        <div className={className} onClick={onClick}>
+        <button type="button" className={className} onClick={onClick} aria-label="На главную">
             <LogoSVG />
-        </div>
+        </button>
     )
 }
 
@@ -13,4 +13,10 @@ export const Logo = styled(LogoContainer)`
     cursor: pointer;
     display: flex;
     align-items: center;
+    padding: 4px 0;
+
+    svg {
+        height: 30px;
+        width: auto;
+    }
 `

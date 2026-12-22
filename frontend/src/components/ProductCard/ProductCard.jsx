@@ -2,13 +2,16 @@ import styled from "styled-components"
 import { useNavigate } from "react-router"
 import { useDispatch } from "react-redux"
 import { actionProduct } from "../../actions"
+import { discountCalculation, formatPrice } from "../../utils"
 
 const ProductCardContainer = ({ className, product }) => {
 
-    const { _id, title, price, image_url } = product
+    const { _id, title, price, image_url, discount } = product
 
     const navigate = useNavigate()
     const dispatch = useDispatch()
+
+    const finalPrice = discountCalculation(price, discount)
 
     const handleClickProduct = () => {
         dispatch(actionProduct(product))
@@ -16,57 +19,118 @@ const ProductCardContainer = ({ className, product }) => {
     }
 
     return (
-        <div className={className}>
-            <img className="image" src={image_url} alt="" />
-            <div className="block-title-info">
-                <h3>{title}</h3>
-                <div className="info">
-                    <p>id товара: {_id}</p>
-                    <p>Стоимость: {price}</p>
-                </div>
+        <article className={className}>
+            <div className="media">
+                <img className="image" src={image_url} alt={title} loading="lazy" />
+                {discount > 0 && <span className="discount">−{discount}%</span>}
             </div>
-            <button className="btn-open-card" onClick={() => handleClickProduct()}>Открыть карточку</button>
-        </div>
+            <div className="body">
+                <h3 title={title}>{title}</h3>
+                <div className="price-row">
+                    <span className="price">{formatPrice(finalPrice)}</span>
+                    {discount > 0 && <s className="old-price">{formatPrice(price)}</s>}
+                </div>
+                <button type="button" className="btn-open-card" onClick={handleClickProduct}>Подробнее</button>
+            </div>
+        </article>
     )
 }
 
 export const ProductCard = styled(ProductCardContainer)`
-    width: 100%;
-    height: 200px;
-    background-color: #fff;
-    padding: 10px 20px;
-    border-radius: 15px;
-    padding: 25px;
-
     display: flex;
-    justify-content: space-between;
-    align-items: center;
+    flex-direction: column;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 
-    .image {
-        width: 150px;
-        height: 150px;
-        object-fit: cover;  /* ключевое свойство */
+    &:hover {
+        border-color: var(--border-strong);
+        box-shadow: var(--shadow-card);
+        transform: translateY(-2px);
     }
 
-    .block-title-info {
-        width: 60%;
-        height: 150px;
+    .media {
+        position: relative;
+        aspect-ratio: 4 / 3;
+        background-color: #fff;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .image {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        padding: 12px;
+    }
+
+    .discount {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background-color: var(--highlight);
+        color: var(--highlight-ink);
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+
+    .body {
         display: flex;
         flex-direction: column;
-        justify-content: space-around;
+        gap: 12px;
+        flex: 1;
+        padding: 16px 18px 18px;
+    }
+
+    h3 {
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.35;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        min-height: 2.7em;
+    }
+
+    .price-row {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin-top: auto;
+    }
+
+    .price {
+        font-size: 20px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.01em;
+    }
+
+    .old-price {
+        font-size: 14px;
+        color: var(--muted);
     }
 
     .btn-open-card {
-        padding: 10px 15px;
-        font-size: 16px;
-        background-color: #005bff;
+        width: 100%;
+        height: 42px;
+        margin-top: 4px;
+        border-radius: 12px;
+        background-color: var(--accent);
         color: #fff;
-        border: 0;
-        border-radius: 15px;
+        font-size: 15px;
+        font-weight: 600;
         cursor: pointer;
+        transition: background-color 0.15s ease;
     }
 
     .btn-open-card:hover {
-        opacity: 0.5;
+        background-color: var(--accent-hover);
     }
 `

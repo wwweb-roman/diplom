@@ -7,19 +7,38 @@ const HeaderContainer = ({ className }) => {
     const navigate = useNavigate()
 
     return (
-        <div className={className}>
-            <Logo onClick={() => navigate("/")} />            
-            <Panel />
-        </div>
+        <header className={className}>
+            <div className="header-inner">
+                <Logo onClick={() => navigate("/")} />
+                <Panel />
+            </div>
+        </header>
     )
 }
 
 export const Header = styled(HeaderContainer)`
-    padding: 10px 20px;
-    border-radius: 0 0 10px 10px; 
-    width: 100%;    
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background-color: #fff;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    width: 100%;
+    background: rgba(244, 246, 243, 0.86);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+
+    .header-inner {
+        width: 100%;
+        max-width: var(--container);
+        margin: 0 auto;
+        padding: 12px 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+    }
+
+    @media (max-width: 640px) {
+        .header-inner {
+            padding: 10px 16px;
+        }
+    }
 `

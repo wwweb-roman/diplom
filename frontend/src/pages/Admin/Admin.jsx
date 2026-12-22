@@ -1,11 +1,18 @@
 import styled from "styled-components"
 import { useState, useEffect } from "react"
-import { Loader, Search, ModalAdminEntity, AdminData, AdminOrders } from "../../components"
+import { Loader, ModalAdminEntity, AdminData, AdminOrders } from "../../components"
 import { useDispatch, useSelector } from "react-redux"
 import { actionAdminData, actionCategories, actionGlobalError } from "../../actions"
 import { selectorCategories, selectorShowModalAdmin } from "../../selectors"
 import { useFetchData } from "../../hooks"
 import { getAdminData, getCategories } from "../../api"
+
+const SECTIONS = [
+    { id: "users", label: "Пользователи" },
+    { id: "products", label: "Товары" },
+    { id: "categories", label: "Категории" },
+    { id: "orders", label: "Заказы" }
+]
 
 const AdminContainer = ({ className }) => {
 
@@ -35,51 +42,92 @@ const AdminContainer = ({ className }) => {
 
     return (
         <div className={className}>
+            <h1>Администрирование</h1>
 
-            <Search />
-
-            <div className="section-data">
-                <button onClick={() => handleSelectSection("users")} className={activeSection == "users" ? "btn-active link-section" : "link-section"}>Пользователи</button>
-                <button onClick={() => handleSelectSection("products")} className={activeSection == "products" ? "btn-active link-section" : "link-section"}>Продукты</button>
-                <button onClick={() => handleSelectSection("categories")} className={activeSection == "categories" ? "btn-active link-section" : "link-section"}>Категории</button>
-                <button onClick={() => handleSelectSection("orders")} className={activeSection == "orders" ? "btn-active link-section" : "link-section"}>Заказы</button>
+            <div className="section-data" role="group" aria-label="Разделы администрирования">
+                {SECTIONS.map(section => (
+                    <button
+                        key={section.id}
+                        type="button"
+                        onClick={() => handleSelectSection(section.id)}
+                        className={activeSection === section.id ? "btn-active link-section" : "link-section"}
+                        aria-pressed={activeSection === section.id}
+                    >
+                        {section.label}
+                    </button>
+                ))}
             </div>
 
             {isLoading ? <Loader /> :
                 activeSection === "orders" ? <AdminOrders /> : <AdminData type={activeSection} />}
 
             {showModalAdmin && activeSection !== "orders" && <ModalAdminEntity type={activeSection} />}
-
         </div>
     )
 }
 
 export const Admin = styled(AdminContainer)`
 
+    width: 100%;
+    max-width: var(--container);
+    margin: 0 auto;
+    padding: 28px 24px 64px;
+    position: relative;
+    min-height: 60vh;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 18px;
+
+    h1 {
+        font-size: 34px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+    }
 
     .section-data {
-        display: flex;
-        gap: 20px;
+        display: inline-flex;
+        align-self: flex-start;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 4px;
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
     }
-    button {
-        padding: 10px 15px;
-        font-size: 16px;
-        background-color: #ffffff;
-        color: black;
-        border: 1px solid #005bff;
-        border-radius: 15px;
+
+    .link-section {
+        padding: 8px 16px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1.3;
+        color: var(--muted);
         cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease;
     }
 
-    .btn-active {
-        background-color: #005bff;
+    .link-section:hover {
+        color: var(--ink);
+        background-color: var(--surface-muted);
+    }
+
+    .btn-active,
+    .btn-active:hover {
+        background-color: var(--accent);
         color: #fff;
+        font-weight: 600;
     }
 
-    button:hover {
-        opacity: 0.5;
+    @media (max-width: 640px) {
+        padding: 20px 16px 48px;
+
+        h1 {
+            font-size: 28px;
+        }
+
+        .link-section {
+            padding: 8px 12px;
+        }
     }
 `

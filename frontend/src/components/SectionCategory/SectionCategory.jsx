@@ -2,18 +2,18 @@ import styled from "styled-components"
 import { useEffect } from "react"
 import { useSelector, useDispatch } from "react-redux"
 import { CategoryCard } from "../CategoryCard/CategoryCard"
-import { Loader } from "../Loader/Loader"
 import { Button } from "../Button/Button"
 import { getCategories } from "../../api"
-import { actionCategories, actionGlobalError, actionResetFilter } from "../../actions"
-import { selectorCategories } from "../../selectors"
+import { actionCategories, actionGlobalError, actionResetFilter, actionSelectedCategory } from "../../actions"
+import { selectorCategories, selectorSelectedCategory } from "../../selectors"
 import { useFetchData } from "../../hooks"
 
 const SectionCategoryContainer = ({ className }) => {
     const dispatch = useDispatch()
 
-    const { fetchData, isLoading } = useFetchData()
+    const { fetchData } = useFetchData()
     const categories = useSelector(selectorCategories)
+    const selectedCategory = useSelector(selectorSelectedCategory)
 
     useEffect(() => {
         if (!categories.length) {
@@ -25,32 +25,72 @@ const SectionCategoryContainer = ({ className }) => {
         dispatch(actionResetFilter())
     }
 
-
     return (
         <div className={className}>
-            <h2>Категории</h2>
-            {isLoading || !Object.keys(categories).length ? <Loader /> : <div className="block-categories">
+            <div className="chips" role="group" aria-label="Категории товаров">
+                <button
+                    type="button"
+                    className="chip"
+                    aria-pressed={selectedCategory === "all"}
+                    onClick={() => dispatch(actionSelectedCategory("all"))}
+                >
+                    Все
+                </button>
                 {categories.map(category => <CategoryCard key={category._id} category={category} />)}
-            </div>}
-            <Button onClick={handleClickResetFilter}>Сбросить фильтр</Button>
+            </div>
+            <Button className="reset-btn" onClick={handleClickResetFilter}>Сбросить фильтр</Button>
         </div>
     )
 }
 
 export const SectionCategory = styled(SectionCategoryContainer)`
-    width: 18%;
     display: flex;
-    align-self: start;
-    flex-direction: column;
-    gap: 20px;
-    background-color: #fff;
-    padding: 10px 20px;
-    border-radius: 15px;
-    position: relative;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
 
-    .block-categories {
+    .chips {
         display: flex;
-        flex-direction: column;
-        gap: 10px;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .chip {
+        padding: 8px 16px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background-color: var(--surface);
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1.3;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+
+        &:hover {
+            border-color: var(--ink);
+        }
+
+        &[aria-pressed="true"] {
+            background-color: var(--ink);
+            border-color: var(--ink);
+            color: #fff;
+        }
+    }
+
+    .reset-btn {
+        padding: 6px 10px;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 500;
+    }
+
+    .reset-btn:hover {
+        opacity: 1;
+        color: var(--accent);
+        background: transparent;
     }
 `

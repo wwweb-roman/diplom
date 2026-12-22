@@ -8,30 +8,38 @@ const CategoryCardContainer = ({ className, category }) => {
     const dispatch = useDispatch()
     const { name, title } = category
     const selectedCategory = useSelector(selectorSelectedCategory)
-    
-    const handleClickSelectedCategory = () => {
-        dispatch(actionSelectedCategory(category.title))
-    }
 
     return (
-        <div className={className}>
-            <input 
-                className="checkbox" 
-                type="checkbox"
-                checked={selectedCategory == title}
-                onChange={handleClickSelectedCategory} 
-                onClick={(e) => e.stopPropagation()}
-            />
-            <p className="category">{name}</p>
-        </div>
+        <button
+            type="button"
+            className={className}
+            aria-pressed={selectedCategory === title}
+            onClick={() => dispatch(actionSelectedCategory(category.title))}
+        >
+            {name}
+        </button>
     )
 }
 
 export const CategoryCard = styled(CategoryCardContainer)`
-    display: flex;
-    gap: 7px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.3;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 
-    .checkbox {
-        cursor: pointer;
+    &:hover {
+        border-color: var(--ink);
+    }
+
+    &[aria-pressed="true"] {
+        background-color: var(--ink);
+        border-color: var(--ink);
+        color: #fff;
     }
 `

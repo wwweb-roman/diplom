@@ -10,17 +10,19 @@ const SectionSortedContainer = ({ className }) => {
 
     return (
         <div className={className}>
-            <h2>Сортировка</h2>
+            <span className="label">Сортировка</span>
             <button
                 type="button"
-                className={priceFind === "more" ? "block-option active" : "block-option"}
+                className="block-option"
+                aria-pressed={priceFind === "more"}
                 onClick={() => dispatch(actionPriceFind("more"))}
             >
                 Дороже
             </button>
             <button
                 type="button"
-                className={priceFind === "cheaper" ? "block-option active" : "block-option"}
+                className="block-option"
+                aria-pressed={priceFind === "cheaper"}
                 onClick={() => dispatch(actionPriceFind("cheaper"))}
             >
                 Дешевле
@@ -32,25 +34,36 @@ const SectionSortedContainer = ({ className }) => {
 export const SectionSorted = styled(SectionSortedContainer)`
     display: flex;
     align-items: center;
-    gap: 20px;
-    align-self: start;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    .label {
+        margin-right: 6px;
+        font-size: 14px;
+        color: var(--muted);
+    }
 
     .block-option {
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        background-color: transparent;
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1.3;
         cursor: pointer;
-        background-color: #fff;
-        padding: 10px 20px;
-        border-radius: 15px;
-        border: 2px solid transparent;
-        font-family: inherit;
-        font-size: 16px;
-        color: inherit;
-    }
+        transition: background-color 0.15s ease, color 0.15s ease;
 
-    .block-option:hover {
-        opacity: 0.5;
-    }
+        &:hover {
+            color: var(--ink);
+            background-color: var(--surface-muted);
+        }
 
-    .active {
-        border: 2px solid #005bff;
+        &[aria-pressed="true"] {
+            background-color: var(--accent-tint);
+            color: var(--accent);
+            font-weight: 600;
+        }
     }
 `

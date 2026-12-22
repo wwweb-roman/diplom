@@ -7,6 +7,7 @@ import { getProduct, postProductOnBasket, deleteProductOnBasket, getBasket } fro
 import { useParams, useNavigate } from "react-router"
 import { actionProduct, actionGlobalError, actionBasket } from "../../actions"
 import { useFetchData } from "../../hooks"
+import { discountCalculation, formatPrice } from "../../utils"
 
 const ProductContainer = ({ className }) => {
     const navigate = useNavigate()
@@ -30,7 +31,10 @@ const ProductContainer = ({ className }) => {
 
     }, [user, basket, product, id, fetchMultiplyData, navigate])
 
-    const { _id, category, image_url, title, count, price } = product
+    const { _id, category, image_url, title, count = 0, price = 0, discount = 0 } = product
+
+    const finalPrice = discountCalculation(price, discount)
+    const inBasket = (basket.products || []).some(item => String(item.product?._id) === String(_id))
 
     const handleClickAddProductOnBasket = () => {
         if (!user) {
@@ -52,26 +56,49 @@ const ProductContainer = ({ className }) => {
         <div className={className}>
             {isLoading || !Object.keys(product).length || !Object.keys(basket).length ? <Loader /> : <>
                 <Search />
-                <SectionPathToProduct _id={_id} category={category.title} />
+                <SectionPathToProduct _id={_id} category={category?.name || category?.title} />
+
                 <div className="product">
-                    <div className="block-image-info">
-                        <img className="image" src={image_url} alt="" />
-                        <div className="block-info-title">
-                            <h2>{title}</h2>
-                            <div className="info">
-                                <p>Количество: {count}</p>
-                                <p>Стоимость: {price}</p>
-                            </div>
-                        </div>
+                    <div className="media">
+                        <img className="image" src={image_url} alt={title} />
                     </div>
-                    <div className="block-btn-id">
-                        {basket.products.some(product => product.product._id == _id)
-                            ? <button onClick={handleClickDeleteProductOnBasket} className="btn-unbuy-product">Удалить товар с корзины</button>
-                            : <button onClick={handleClickAddProductOnBasket} className="btn-buy-product">Добавить в корзину</button>}
-                        <p className="id-product">{_id}</p>
+
+                    <div className="info">
+                        <h1>{title}</h1>
+
+                        <div className="price-block">
+                            <span className="price">{formatPrice(finalPrice)}</span>
+                            {discount > 0 && <>
+                                <s className="old-price">{formatPrice(price)}</s>
+                                <span className="discount">−{discount}%</span>
+                            </>}
+                        </div>
+
+                        <p className={count > 0 ? "stock" : "stock out"}>
+                            {count > 0 ? `В наличии: ${count} шт.` : "Нет в наличии"}
+                        </p>
+
+                        <div className="actions">
+                            {inBasket ? (
+                                <>
+                                    <button type="button" onClick={handleClickDeleteProductOnBasket} className="btn secondary">Убрать из корзины</button>
+                                    <button type="button" onClick={() => navigate("/basket")} className="link-btn">Перейти в корзину</button>
+                                </>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={handleClickAddProductOnBasket}
+                                    className="btn primary"
+                                    disabled={count === 0}
+                                >
+                                    Добавить в корзину
+                                </button>
+                            )}
+                        </div>
+
+                        <p className="article">Артикул: {_id}</p>
                     </div>
                 </div>
-
             </>}
         </div>
     )
@@ -79,73 +106,183 @@ const ProductContainer = ({ className }) => {
 
 export const Product = styled(ProductContainer)`
     width: 100%;
+    max-width: var(--container);
+    margin: 0 auto;
+    padding: 28px 24px 64px;
+    position: relative;
+    min-height: 60vh;
     display: flex;
     flex-direction: column;
     gap: 20px;
 
     .product {
-        display: flex;
-        justify-content: space-between;
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        gap: 28px;
+        align-items: start;
     }
 
-    .block-image-info {
+    .media {
         display: flex;
-        gap: 20px;
+        align-items: center;
+        justify-content: center;
+        aspect-ratio: 4 / 3;
+        padding: 20px;
+        background-color: #fff;
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        overflow: hidden;
     }
 
     .image {
-        width: 500px;
-        height: 500px;
-        object-fit: cover;  /* ключевое свойство */
-    }
-
-    .block-info-title {
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
     }
 
     .info {
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 18px;
+        padding: 8px 0;
     }
 
-    .block-btn-id {
+    h1 {
+        font-size: 30px;
+        font-weight: 800;
+        line-height: 1.2;
+        letter-spacing: -0.015em;
+    }
+
+    .price-block {
         display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        align-items: end;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
     }
 
-    .btn-buy-product {
-        padding: 10px 15px;
-        font-size: 16px;
-        background-color: #005bff;
+    .price {
+        font-size: 34px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .old-price {
+        font-size: 18px;
+        color: var(--muted);
+    }
+
+    .discount {
+        padding: 4px 10px;
+        border-radius: 999px;
+        background-color: var(--highlight);
+        color: var(--highlight-ink);
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .stock {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        align-self: flex-start;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background-color: var(--accent-tint);
+        color: var(--accent);
+        font-size: 14px;
+        font-weight: 500;
+    }
+
+    .stock::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: currentColor;
+    }
+
+    .stock.out {
+        background-color: var(--danger-tint);
+        color: var(--danger);
+    }
+
+    .actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 4px;
+    }
+
+    .btn {
+        height: 48px;
+        padding: 0 22px;
+        border-radius: var(--radius-md);
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn.primary {
+        background-color: var(--accent);
         color: #fff;
-        border: 0;
-        border-radius: 15px;
+    }
+
+    .btn.primary:hover:not(:disabled) {
+        background-color: var(--accent-hover);
+    }
+
+    .btn.primary:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+
+    .btn.secondary {
+        background-color: var(--surface);
+        border: 1px solid var(--ink);
+        color: var(--ink);
+    }
+
+    .btn.secondary:hover {
+        background-color: var(--surface-muted);
+    }
+
+    .link-btn {
+        color: var(--accent);
+        font-size: 14px;
+        font-weight: 600;
         cursor: pointer;
     }
 
-    .btn-buy-product:hover {
-        opacity: 0.5;
+    .link-btn:hover {
+        text-decoration: underline;
     }
 
-    .btn-unbuy-product {
-        padding: 10px 15px;
-        font-size: 16px;
-        background-color: #ffffff;
-        color: black;
-        border: 1px solid #005bff;
-        border-radius: 15px;
-        cursor: pointer;
+    .article {
+        margin-top: 8px;
+        font-size: 13px;
+        color: var(--muted);
     }
 
-    .btn-unbuy-product:hover {
-        opacity: 0.5;
+    @media (max-width: 860px) {
+        .product {
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        h1 {
+            font-size: 24px;
+        }
+
+        .price {
+            font-size: 28px;
+        }
     }
 
-    .id-product {
+    @media (max-width: 640px) {
+        padding: 20px 16px 48px;
     }
 `
