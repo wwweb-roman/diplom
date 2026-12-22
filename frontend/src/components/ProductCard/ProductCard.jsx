@@ -1,12 +1,7 @@
 import styled from "styled-components"
-import { product } from "../../reducers"
 import { useNavigate } from "react-router"
-import { useDispatch, useSelector } from "react-redux"
-import { selectorProducts } from "../../selectors"
+import { useDispatch } from "react-redux"
 import { actionProduct } from "../../actions"
-
-
-import { mokiCreateCategory, mokiCreateProduct } from "../../api/moki"
 
 const ProductCardContainer = ({ className, product }) => {
 

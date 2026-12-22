@@ -20,15 +20,15 @@ const ProductContainer = ({ className }) => {
     useEffect(() => {
 
         if (user) {
-            if (!Object.keys(product).length || !Object.keys(basket).length) {
-                // fetchData(getProduct, actionGlobalError, actionProduct, [id])
+            const isAnotherProduct = String(product?._id) !== String(id)
+            if (!Object.keys(product).length || !Object.keys(basket).length || isAnotherProduct) {
                 fetchMultiplyData([getProduct, getBasket], actionGlobalError, [actionProduct, actionBasket], [[id], [user._id]])
             }
         } else {
             navigate("/login")
         }
 
-    }, [user, basket])
+    }, [user, basket, product, id, fetchMultiplyData, navigate])
 
     const { _id, category, image_url, title, count, price } = product
 

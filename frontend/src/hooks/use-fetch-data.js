@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useCallback, useState } from "react"
 import { useDispatch } from "react-redux"
 import { useNavigate } from "react-router"
 import { actionUser } from "../actions"
@@ -11,13 +11,13 @@ export const useFetchData = () => {
     const [isLoading, setIsLoading] = useState(false)
 
     // Сессия недействительна (протухла/устарела): сбрасываем пользователя и идём на вход
-    const handleUnauthorized = () => {
+    const handleUnauthorized = useCallback(() => {
         localStorage.removeItem("user")
         dispatch(actionUser(null))
         navigate("/login")
-    }
+    }, [dispatch, navigate])
 
-    const fetchData = async (request, actionError, actionData, requestArguments = []) => {
+    const fetchData = useCallback(async (request, actionError, actionData, requestArguments = []) => {
         setIsLoading(true)
 
         try {
@@ -36,9 +36,9 @@ export const useFetchData = () => {
         } finally {
             setIsLoading(false)
         }
-    }
+    }, [dispatch, navigate, handleUnauthorized])
 
-    const fetchMultiplyData = async (requestsArray, actionError, actionsArray = [], requestArguments = []) => {
+    const fetchMultiplyData = useCallback(async (requestsArray, actionError, actionsArray = [], requestArguments = []) => {
         setIsLoading(true)
 
         try {
@@ -70,7 +70,7 @@ export const useFetchData = () => {
         } finally {
             setIsLoading(false)
         }
-    }
+    }, [dispatch, navigate, handleUnauthorized])
 
     return { fetchData, fetchMultiplyData, isLoading }
 }

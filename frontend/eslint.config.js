@@ -18,4 +18,12 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  {
+    // В проекте компонент и его styled-обёртка экспортируются из одного файла (styled-components).
+    // Для таких файлов правило Fast Refresh про «только компоненты» не применяется.
+    files: ['src/components/**/*.jsx', 'src/pages/**/*.jsx'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
 ])

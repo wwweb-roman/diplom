@@ -102,17 +102,11 @@ const deleteProduct = async (id) => {
     return await getProductsNoPopulate()
 }
 
-const getCountProducts = async () => {
-    const { rows } = await query("SELECT COUNT(*)::int AS count FROM products")
-    return rows[0].count
-}
-
 module.exports = {
     getProducts,
     getProduct,
     addProduct,
     updateProduct,
     deleteProduct,
-    getProductsNoPopulate,
-    getCountProducts
+    getProductsNoPopulate
 }

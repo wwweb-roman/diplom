@@ -1,28 +1,25 @@
 import styled from "styled-components"
-import { CategoryCard } from "../CategoryCard/CategoryCard"
-import { useEffect, useState } from "react"
-import { getCategories } from "../../api"
-import { actionCategories, actionGlobalError } from "../../actions"
-import { Loader } from "../../components"
+import { useEffect } from "react"
 import { useSelector, useDispatch } from "react-redux"
+import { CategoryCard } from "../CategoryCard/CategoryCard"
+import { Loader } from "../Loader/Loader"
+import { Button } from "../Button/Button"
+import { getCategories } from "../../api"
+import { actionCategories, actionGlobalError, actionResetFilter } from "../../actions"
 import { selectorCategories } from "../../selectors"
-import { useNavigate } from "react-router"
 import { useFetchData } from "../../hooks"
-import { Button } from "../../components"
-import { actionResetFilter } from "../../actions"
 
 const SectionCategoryContainer = ({ className }) => {
-    const navigate = useNavigate()
     const dispatch = useDispatch()
 
-    const { fetchData, isLoading, setIsLoading } = useFetchData()
+    const { fetchData, isLoading } = useFetchData()
     const categories = useSelector(selectorCategories)
-    
+
     useEffect(() => {
         if (!categories.length) {
             fetchData(getCategories, actionGlobalError, actionCategories)
         }
-    }, [])
+    }, [categories.length, fetchData])
 
     const handleClickResetFilter = () => {
         dispatch(actionResetFilter())

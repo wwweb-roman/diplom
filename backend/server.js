@@ -10,8 +10,7 @@ const {
     addProduct,
     updateProduct,
     deleteProduct,
-    getProductsNoPopulate,
-    getCountProducts
+    getProductsNoPopulate
 } = require("./controllers/Product")
 const { getBasket, addProductOnBasket, deleteProductOnBasket, putProductOnBasketSelectedCount } = require("./controllers/Basket")
 const { createOrder, getOrders, getAllOrders, updateOrderStatus } = require("./controllers/Order")
@@ -97,15 +96,6 @@ server.get("/categories", async (req, res) => {
         res.send({ error: null, data: categories })
 
     } catch (e) {
-        res.send({ error: e.message || "Unknown error", data: null })
-    }
-})
-
-server.get("/count_products", async (req, res) => {
-    try {
-        const count_products = await getCountProducts()
-        res.send({ error: null, data: count_products })
-    } catch(e) {
         res.send({ error: e.message || "Unknown error", data: null })
     }
 })
@@ -200,15 +190,12 @@ server.get("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, r
         const { model } = req.params
         if (model == "users") {
             const users = await getUsers()
-            // const data = sanitizerUsers(users)
             res.send({error: null, data: users })
         } else if (model == "products") {
             const products = await getProductsNoPopulate()
-            // const data = sanitizerProducts(products)
             res.send({error: null, data: products})
         } else if (model == "categories") {
             const categories = await getCategories()
-            // const data = sanitizerCategories(categories)
             res.send({error: null, data: categories})
         } else if (model == "orders") {
             const orders = await getAllOrders()

@@ -23,7 +23,7 @@ const BasketContainer = ({ className }) => {
         } else {
             navigate("/login")
         }
-    }, [user, basket])
+    }, [user, basket, fetchData, navigate])
 
     return (
         <div className={className}>

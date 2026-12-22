@@ -1,6 +1,6 @@
 import './App.css'
 import { Basket, Orders, Products, Product, Login, Registration, Admin, NotFound, ErrorPage } from './pages'
-import { Routes, Route } from "react-router-dom"
+import { Routes, Route } from "react-router"
 import { Header, Loader } from './components'
 import { useDispatch } from 'react-redux'
 import { useEffect, useState } from 'react'

@@ -31,7 +31,7 @@ const ProductsContainer = ({ className }) => {
         }, delay)
 
         return () => clearTimeout(timer)
-    }, [query_text, page, limit_page, priceFind, selectedCategory])
+    }, [query_text, page, limit_page, priceFind, selectedCategory, fetchData])
 
     return (
         <div className={className}>

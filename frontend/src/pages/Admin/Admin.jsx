@@ -18,10 +18,13 @@ const AdminContainer = ({ className }) => {
 
     useEffect(() => {
         fetchData(getAdminData, actionGlobalError, actionAdminData, [activeSection])
+    }, [activeSection, fetchData])
+
+    useEffect(() => {
         if (!categories.length) {
             fetchData(getCategories, actionGlobalError, actionCategories)
         }
-    }, [activeSection])
+    }, [categories.length, fetchData])
 
     const handleSelectSection = (section) => {
         if (section === activeSection) return
