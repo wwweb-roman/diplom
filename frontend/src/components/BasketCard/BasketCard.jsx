@@ -13,12 +13,16 @@ const BasketCardContainer = ({ className, product }) => {
     const user = useSelector(selectorUser)
     const { fetchData } = useFetchData()
 
-    const handleClickPlusCountProductOnBasket = (product) => {
-        fetchData(putSelectedCountProductOnBasket, actionGlobalError, actionBasket, [user._id, _id, product.selected_count + 1])
-    }   
+    const handleClickPlusCountProductOnBasket = (basketItem) => {
+        // Не даём выбрать больше, чем есть на складе
+        if (basketItem.selected_count >= count) return
+        fetchData(putSelectedCountProductOnBasket, actionGlobalError, actionBasket, [user._id, _id, basketItem.selected_count + 1])
+    }
 
-    const handleClickMinusCountProductOnBasket = () => {
-        fetchData(putSelectedCountProductOnBasket, actionGlobalError, actionBasket, [user._id, _id, product.selected_count - 1])
+    const handleClickMinusCountProductOnBasket = (basketItem) => {
+        // Минимальное количество — 1 (ниже сервер не пропустит)
+        if (basketItem.selected_count <= 1) return
+        fetchData(putSelectedCountProductOnBasket, actionGlobalError, actionBasket, [user._id, _id, basketItem.selected_count - 1])
     }
 
     const handleClickDeleteProductOnBasket = () => {

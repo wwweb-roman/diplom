@@ -1,5 +1,6 @@
 export * from "./Admin/Admin"
 export * from "./Basket/Basket"
+export * from "./Orders/Orders"
 export * from "./Login/Login"
 export * from "./Product/Product"
 export * from "./Products/Products"

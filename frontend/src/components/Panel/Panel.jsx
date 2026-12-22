@@ -3,6 +3,7 @@ import { ButtonPanel } from "../ButtonPanel/ButtonPanel"
 import LoginSVG from "../../assets/svg/login.svg?react"
 import BasketSVG from "../../assets/svg/basket.svg?react"
 import LogoutSVG from "../../assets/svg/logout.svg?react"
+import OrdersSVG from "../../assets/svg/orders.svg?react"
 import { useNavigate } from "react-router"
 import { postLogout } from "../../api"
 import { Loader } from "../Loader/Loader"
@@ -39,7 +40,9 @@ const PanelContainer = ({ className }) => {
                 }
 
 
-                <ButtonPanel onClick={() => navigate("/basket")} icon={<BasketSVG />}>Корзина</ButtonPanel> {/* edit 123 - userId */}
+                {user && <ButtonPanel onClick={() => navigate("/orders")} icon={<OrdersSVG />}>Заказы</ButtonPanel>}
+
+                <ButtonPanel onClick={() => navigate("/basket")} icon={<BasketSVG />}>Корзина</ButtonPanel>
             </>}
 
         </div>

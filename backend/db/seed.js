@@ -29,7 +29,7 @@ const seed = async () => {
 
     await withTransaction(async (client) => {
         await client.query(
-            "TRUNCATE basket_items, baskets, products, categories, users RESTART IDENTITY CASCADE"
+            "TRUNCATE order_items, orders, basket_items, baskets, products, categories, users RESTART IDENTITY CASCADE"
         )
 
         const categoryIds = new Map()

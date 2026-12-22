@@ -14,6 +14,7 @@ const {
     getCountProducts
 } = require("./controllers/Product")
 const { getBasket, addProductOnBasket, deleteProductOnBasket, putProductOnBasketSelectedCount } = require("./controllers/Basket")
+const { createOrder, getOrders } = require("./controllers/Order")
 const { getCategories, addCategory, updateCategory, deleteCategory } = require("./controllers/Category")
 const authenticated = require("./middlewares/authenticated")
 const hasRole = require("./middlewares/hasRole")
@@ -165,6 +166,30 @@ server.put("/basket/:userId/:productId/selected_count", authenticated, isBasketO
         res.send({ error: null, data: basket })
     } catch (e) {
         res.send({ error: e.message || "Unknown error", data: null })
+    }
+})
+
+// page Orders
+
+server.get("/orders", authenticated, async (req, res) => {
+    try {
+        const orders = await getOrders(req.user._id)
+        res.send({ error: null, data: orders })
+    } catch (e) {
+        res.status(500).send({ error: "Не удалось загрузить заказы", data: null })
+    }
+})
+
+server.post("/orders", authenticated, async (req, res) => {
+    try {
+        const order = await createOrder(req.user._id)
+        res.status(201).send({ error: null, data: order })
+    } catch (e) {
+        if (e.status) {
+            res.status(e.status).send({ error: e.message, data: null })
+        } else {
+            res.status(500).send({ error: "Не удалось оформить заказ", data: null })
+        }
     }
 })
 

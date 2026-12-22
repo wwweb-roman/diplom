@@ -46,3 +46,27 @@ CREATE TABLE IF NOT EXISTS basket_items (
     selected_count INTEGER NOT NULL DEFAULT 1 CHECK (selected_count >= 1),
     UNIQUE (basket_id, product_id)
 );
+
+-- Заказы: история покупок сохраняется независимо от изменения товаров и пользователей
+CREATE TABLE IF NOT EXISTS orders (
+    id         SERIAL PRIMARY KEY,
+    user_id    INTEGER     REFERENCES users(id) ON DELETE SET NULL,
+    status     VARCHAR(20) NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'processing', 'done', 'cancelled')),
+    total      INTEGER     NOT NULL CHECK (total >= 0),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_orders_user_id ON orders (user_id);
+
+-- Позиции заказа: название, цена и скидка фиксируются на момент покупки
+CREATE TABLE IF NOT EXISTS order_items (
+    id         SERIAL PRIMARY KEY,
+    order_id   INTEGER      NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    product_id INTEGER      REFERENCES products(id) ON DELETE SET NULL,
+    title      VARCHAR(200) NOT NULL,
+    price      INTEGER      NOT NULL CHECK (price >= 0),
+    discount   SMALLINT     NOT NULL DEFAULT 0 CHECK (discount BETWEEN 0 AND 100),
+    quantity   INTEGER      NOT NULL CHECK (quantity >= 1)
+);
+
+CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items (order_id);
