@@ -5,7 +5,7 @@ import { Loader } from "../Loader/Loader"
 import { putAdminData } from "../../api"
 import { actionAdminData } from "../../actions"
 import { selectorAdminData } from "../../selectors"
-import { discountCalculation, formatPrice, PAYMENT_LABELS, PICKUP_ADDRESS } from "../../utils"
+import { discountCalculation, formatPrice, PAYMENT_LABELS, PAYMENT_STATUS_LABELS, PICKUP_ADDRESS } from "../../utils"
 
 const getDeliveryText = (order) => {
     if (order.delivery_method === "courier") {
@@ -104,7 +104,12 @@ const AdminOrdersContainer = ({ className }) => {
                                 <p><span>Получатель</span>{order.customer_name || "—"}</p>
                                 <p><span>Телефон</span>{order.phone || "—"}</p>
                                 <p><span>Доставка</span>{getDeliveryText(order)}</p>
-                                <p><span>Оплата</span>{PAYMENT_LABELS[order.payment_method] || "—"}</p>
+                                <p>
+                                    <span>Оплата</span>
+                                    {PAYMENT_LABELS[order.payment_method] || "—"}
+                                    {order.payment_method === "online" && ` · ${PAYMENT_STATUS_LABELS[order.payment_status] || order.payment_status}`}
+                                </p>
+                                {order.paid_at && <p><span>Оплачен</span>{formatDate(order.paid_at)}</p>}
                                 {order.comment && <p className="wide"><span>Комментарий</span>{order.comment}</p>}
                             </div>
 

@@ -8,7 +8,8 @@ import {
     COURIER_COST,
     FREE_DELIVERY_FROM,
     DELIVERY_LABELS,
-    PAYMENT_LABELS
+    PAYMENT_LABELS,
+    PAYMENT_STATUS_LABELS
 } from "./index"
 
 const normalizeSpaces = (value) => value.replace(/\s/g, " ")
@@ -74,8 +75,15 @@ describe("delivery", () => {
         expect(FREE_DELIVERY_FROM).toBe(10000)
         expect(DELIVERY_LABELS).toEqual({ pickup: "Самовывоз", courier: "Курьер" })
         expect(PAYMENT_LABELS).toEqual({
+            online: "Онлайн-оплата картой",
             card: "Картой при получении",
             cash: "Наличными при получении"
+        })
+        expect(PAYMENT_STATUS_LABELS).toEqual({
+            unpaid: "Не оплачен",
+            pending: "Ожидает оплаты",
+            paid: "Оплачен",
+            refunded: "Возврат"
         })
     })
 

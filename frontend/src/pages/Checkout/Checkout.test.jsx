@@ -44,6 +44,7 @@ const renderCheckout = () => {
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/basket" element={<div>Корзина товаров</div>} />
             <Route path="/orders" element={<div>Мои заказы</div>} />
+            <Route path="/pay/:paymentId" element={<div>Страница оплаты</div>} />
             <Route path="/" element={<div>Каталог магазина</div>} />
             <Route path="/login" element={<div>Авторизация</div>} />
         </Routes>,
@@ -78,6 +79,10 @@ const placedOrder = (overrides = {}) => ({
 
 const fillPhone = async (user) => {
     await user.type(screen.getByLabelText("Телефон"), "+7 900 123-45-67")
+}
+
+const chooseOfflinePayment = async (user) => {
+    await user.click(screen.getByRole("radio", { name: /Картой при получении/ }))
 }
 
 describe("Checkout page: promo codes", () => {
@@ -136,6 +141,7 @@ describe("Checkout page: promo codes", () => {
         await user.type(screen.getByLabelText("Промокод"), "SALE10")
         await user.click(screen.getByRole("button", { name: "Применить" }))
         await screen.findByText("Промокод SALE10 применён")
+        await chooseOfflinePayment(user)
         await fillPhone(user)
         await user.click(screen.getByRole("button", { name: "Подтвердить заказ" }))
 
@@ -158,12 +164,43 @@ describe("Checkout page: promo codes", () => {
         postOrder.mockResolvedValue({ error: null, data: placedOrder({ promo_code: "", promo_discount: 0, total: 1290 }), status: 201 })
         renderCheckout()
 
+        await chooseOfflinePayment(user)
         await fillPhone(user)
         await user.click(screen.getByRole("button", { name: "Подтвердить заказ" }))
 
-        await waitFor(() => expect(postOrder).toHaveBeenCalledWith(expect.objectContaining({ promo_code: "" })))
+        await waitFor(() => expect(postOrder).toHaveBeenCalledWith(expect.objectContaining({ promo_code: "", payment_method: "card" })))
         expect(await screen.findByText("Заказ оформлен")).toBeInTheDocument()
         expect(screen.queryByText(/Промокод/)).not.toBeInTheDocument()
+    })
+
+    it("redirects online orders to the payment page after checkout", async () => {
+        const user = userEvent.setup()
+        postOrder.mockResolvedValue({
+            error: null,
+            data: placedOrder({
+                payment_method: "online",
+                payment_status: "pending",
+                paid_at: null,
+                promo_code: "",
+                promo_discount: 0,
+                total: 1290,
+                payment: { _id: 7, order: 5, amount: 1290, status: "pending" }
+            }),
+            status: 201
+        })
+        const { store } = renderCheckout()
+
+        expect(screen.getByRole("radio", { name: /Онлайн-оплата картой/ })).toBeChecked()
+        expect(screen.getByRole("radio", { name: /Картой при получении/ })).not.toBeChecked()
+        expect(screen.getByRole("radio", { name: /Наличными при получении/ })).not.toBeChecked()
+
+        await fillPhone(user)
+        await user.click(screen.getByRole("button", { name: "Подтвердить заказ" }))
+
+        await waitFor(() => expect(postOrder).toHaveBeenCalledWith(expect.objectContaining({ payment_method: "online", promo_code: "" })))
+        expect(await screen.findByText("Страница оплаты")).toBeInTheDocument()
+        expect(screen.queryByText("Заказ оформлен")).not.toBeInTheDocument()
+        expect(store.getState().product.basket.products).toEqual([])
     })
 
     it("drops the discount when the server rejects the promo code on submit", async () => {
@@ -176,6 +213,7 @@ describe("Checkout page: promo codes", () => {
         await user.type(screen.getByLabelText("Промокод"), "SALE10")
         await user.click(screen.getByRole("button", { name: "Применить" }))
         await screen.findByText("Промокод SALE10 применён")
+        await chooseOfflinePayment(user)
         await fillPhone(user)
         await user.click(screen.getByRole("button", { name: "Подтвердить заказ" }))
 

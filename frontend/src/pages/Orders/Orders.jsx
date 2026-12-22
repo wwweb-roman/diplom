@@ -2,11 +2,11 @@ import styled from "styled-components"
 import { useEffect, useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
 import { useNavigate } from "react-router"
-import { getOrders, repeatOrder } from "../../api"
+import { getOrders, repeatOrder, createPayment } from "../../api"
 import { Loader } from "../../components"
 import { actionBasket, actionUser } from "../../actions"
 import { selectorUser } from "../../selectors"
-import { discountCalculation, formatPrice, PAYMENT_LABELS, PICKUP_ADDRESS } from "../../utils"
+import { discountCalculation, formatPrice, PAYMENT_LABELS, PAYMENT_STATUS_LABELS, PICKUP_ADDRESS } from "../../utils"
 
 const STATUS_LABELS = {
     new: "Новый",
@@ -39,13 +39,14 @@ const OrdersContainer = ({ className }) => {
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState("")
     const [repeatingId, setRepeatingId] = useState(null)
-    const [repeatError, setRepeatError] = useState({ orderId: null, text: "" })
+    const [payingId, setPayingId] = useState(null)
+    const [actionError, setActionError] = useState({ orderId: null, text: "" })
 
     const handleRepeat = async (order) => {
         if (repeatingId) return
 
         setRepeatingId(order._id)
-        setRepeatError({ orderId: null, text: "" })
+        setActionError({ orderId: null, text: "" })
 
         try {
             const result = await repeatOrder(order._id)
@@ -58,7 +59,7 @@ const OrdersContainer = ({ className }) => {
             }
 
             if (result.error) {
-                setRepeatError({ orderId: order._id, text: result.error })
+                setActionError({ orderId: order._id, text: result.error })
                 return
             }
 
@@ -66,7 +67,7 @@ const OrdersContainer = ({ className }) => {
 
             if (added.length === 0) {
                 const details = skipped.length ? `: ${skipped.map(title => `«${title}»`).join(", ")}` : ""
-                setRepeatError({ orderId: order._id, text: `Не удалось добавить товары — их нет в наличии${details}` })
+                setActionError({ orderId: order._id, text: `Не удалось добавить товары — их нет в наличии${details}` })
                 return
             }
 
@@ -77,9 +78,38 @@ const OrdersContainer = ({ className }) => {
                 }
             })
         } catch {
-            setRepeatError({ orderId: order._id, text: "Не удалось повторить заказ. Попробуйте позже" })
+            setActionError({ orderId: order._id, text: "Не удалось повторить заказ. Попробуйте позже" })
         } finally {
             setRepeatingId(null)
+        }
+    }
+
+    const handlePay = async (order) => {
+        if (payingId) return
+
+        setPayingId(order._id)
+        setActionError({ orderId: null, text: "" })
+
+        try {
+            const result = await createPayment(order._id)
+
+            if (result.status === 401) {
+                localStorage.removeItem("user")
+                dispatch(actionUser(null))
+                navigate("/login")
+                return
+            }
+
+            if (result.error) {
+                setActionError({ orderId: order._id, text: result.error })
+                return
+            }
+
+            navigate(`/pay/${result.data._id}`)
+        } catch {
+            setActionError({ orderId: order._id, text: "Не удалось перейти к оплате. Попробуйте позже" })
+        } finally {
+            setPayingId(null)
         }
     }
 
@@ -141,9 +171,16 @@ const OrdersContainer = ({ className }) => {
                                             <p className="order-number">Заказ №{order._id}</p>
                                             <p className="order-date">{formatDate(order.createdAt)}</p>
                                         </div>
-                                        <p className={`order-status status-${order.status}`}>
-                                            {STATUS_LABELS[order.status] || order.status}
-                                        </p>
+                                        <div className="order-badges">
+                                            <p className={`order-status status-${order.status}`}>
+                                                {STATUS_LABELS[order.status] || order.status}
+                                            </p>
+                                            {(order.payment_method === "online" || order.payment_status === "paid" || order.payment_status === "refunded") && (
+                                                <p className={`payment-status payment-${order.payment_status}`}>
+                                                    {PAYMENT_STATUS_LABELS[order.payment_status] || order.payment_status}
+                                                </p>
+                                            )}
+                                        </div>
                                     </div>
 
                                     <div className="order-meta">
@@ -163,6 +200,12 @@ const OrdersContainer = ({ className }) => {
                                             <span className="meta-label">Оплата</span>
                                             <span className="meta-value">{PAYMENT_LABELS[order.payment_method] || "—"}</span>
                                         </div>
+                                        {order.paid_at && (
+                                            <div>
+                                                <span className="meta-label">Оплачено</span>
+                                                <span className="meta-value">{formatDate(order.paid_at)}</span>
+                                            </div>
+                                        )}
                                         {order.comment && (
                                             <div className="wide">
                                                 <span className="meta-label">Комментарий</span>
@@ -184,14 +227,26 @@ const OrdersContainer = ({ className }) => {
                                     </div>
 
                                     <div className="order-footer">
-                                        <button
-                                            type="button"
-                                            className="repeat-btn"
-                                            onClick={() => handleRepeat(order)}
-                                            disabled={repeatingId === order._id}
-                                        >
-                                            {repeatingId === order._id ? "Добавляем…" : "Повторить заказ"}
-                                        </button>
+                                        <div className="order-actions">
+                                            {order.payment_method === "online" && order.payment_status === "pending" && order.status !== "cancelled" && (
+                                                <button
+                                                    type="button"
+                                                    className="pay-btn"
+                                                    onClick={() => handlePay(order)}
+                                                    disabled={payingId === order._id}
+                                                >
+                                                    {payingId === order._id ? "Переходим…" : "Оплатить заказ"}
+                                                </button>
+                                            )}
+                                            <button
+                                                type="button"
+                                                className="repeat-btn"
+                                                onClick={() => handleRepeat(order)}
+                                                disabled={repeatingId === order._id}
+                                            >
+                                                {repeatingId === order._id ? "Добавляем…" : "Повторить заказ"}
+                                            </button>
+                                        </div>
 
                                         <div className="order-summary">
                                             <p className="summary-row">
@@ -215,8 +270,8 @@ const OrdersContainer = ({ className }) => {
                                         </div>
                                     </div>
 
-                                    {repeatError.orderId === order._id && (
-                                        <p className="repeat-error" role="alert">{repeatError.text}</p>
+                                    {actionError.orderId === order._id && (
+                                        <p className="order-action-error" role="alert">{actionError.text}</p>
                                     )}
                                 </article>
                             ))}
@@ -354,6 +409,38 @@ export const Orders = styled(OrdersContainer)`
         color: var(--danger);
     }
 
+    .order-badges {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .payment-status {
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.5;
+        background-color: var(--surface-muted);
+        color: var(--muted);
+    }
+
+    .payment-pending {
+        background-color: #fff3c4;
+        color: #6b5300;
+    }
+
+    .payment-paid {
+        background-color: #e4f3e7;
+        color: #1e6b3a;
+    }
+
+    .payment-refunded {
+        background-color: var(--danger-tint);
+        color: var(--danger);
+    }
+
     .order-meta {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -422,17 +509,39 @@ export const Orders = styled(OrdersContainer)`
         flex-wrap: wrap;
     }
 
+    .order-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .pay-btn,
     .repeat-btn {
         height: 40px;
         padding: 0 16px;
         border-radius: 12px;
-        border: 1px solid var(--border-strong);
-        background-color: var(--surface);
-        color: var(--ink);
         font-size: 14px;
         font-weight: 600;
         cursor: pointer;
         transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .pay-btn {
+        border: 1px solid var(--accent);
+        background-color: var(--accent);
+        color: #fff;
+    }
+
+    .pay-btn:hover:not(:disabled) {
+        background-color: var(--accent-hover);
+        border-color: var(--accent-hover);
+    }
+
+    .repeat-btn {
+        border: 1px solid var(--border-strong);
+        background-color: var(--surface);
+        color: var(--ink);
     }
 
     .repeat-btn:hover:not(:disabled) {
@@ -440,12 +549,13 @@ export const Orders = styled(OrdersContainer)`
         background-color: var(--surface-muted);
     }
 
+    .pay-btn:disabled,
     .repeat-btn:disabled {
         opacity: 0.55;
         cursor: default;
     }
 
-    .repeat-error {
+    .order-action-error {
         align-self: flex-start;
         padding: 10px 12px;
         border-radius: var(--radius-sm);
@@ -521,8 +631,12 @@ export const Orders = styled(OrdersContainer)`
             align-items: stretch;
         }
 
-        .repeat-btn {
+        .order-actions {
             width: 100%;
+        }
+
+        .order-actions button {
+            flex: 1 1 auto;
         }
 
         .order-summary {

@@ -61,7 +61,7 @@ const checkoutSchema = yup.object().shape({
         }),
     payment_method: yup
         .string()
-        .oneOf(["card", "cash"], "Выберите способ оплаты")
+        .oneOf(["online", "card", "cash"], "Выберите способ оплаты")
         .required("Выберите способ оплаты"),
     comment: yup
         .string()
@@ -96,7 +96,7 @@ const CheckoutContainer = ({ className }) => {
             delivery_method: "pickup",
             city: "",
             address: "",
-            payment_method: "card",
+            payment_method: "online",
             comment: ""
         },
         resolver: yupResolver(checkoutSchema)
@@ -195,6 +195,11 @@ const CheckoutContainer = ({ className }) => {
 
             setPlacedOrder(result.data)
             dispatch(actionBasket({ ...basket, products: [] }))
+
+            // Онлайн-оплата: переходим на страницу эмулятора платёжного шлюза
+            if (result.data.payment_method === "online" && result.data.payment) {
+                navigate(`/pay/${result.data.payment._id}`)
+            }
         } catch {
             setServerError("Не удалось оформить заказ. Попробуйте позже")
         } finally {
@@ -327,6 +332,13 @@ const CheckoutContainer = ({ className }) => {
                     <section className="form-section">
                         <h2>Оплата</h2>
                         <div className="options">
+                            <label className={paymentMethod === "online" ? "option option-online selected" : "option option-online"}>
+                                <input type="radio" value="online" {...register("payment_method")} />
+                                <span>
+                                    <span className="option-title">Онлайн-оплата картой</span>
+                                    <span className="option-note">После подтверждения заказа вы перейдёте на защищённую страницу оплаты</span>
+                                </span>
+                            </label>
                             <label className={paymentMethod === "card" ? "option selected" : "option"}>
                                 <input type="radio" value="card" {...register("payment_method")} />
                                 <span>
@@ -599,6 +611,10 @@ export const Checkout = styled(CheckoutContainer)`
     .option.selected {
         border-color: var(--accent);
         background-color: #f3f9f6;
+    }
+
+    .option-online {
+        grid-column: 1 / -1;
     }
 
     .option input[type="radio"] {

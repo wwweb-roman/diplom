@@ -8,8 +8,16 @@ export const DELIVERY_LABELS = {
 }
 
 export const PAYMENT_LABELS = {
+    online: "Онлайн-оплата картой",
     card: "Картой при получении",
     cash: "Наличными при получении"
+}
+
+export const PAYMENT_STATUS_LABELS = {
+    unpaid: "Не оплачен",
+    pending: "Ожидает оплаты",
+    paid: "Оплачен",
+    refunded: "Возврат"
 }
 
 // Курьер стоит COURIER_COST и бесплатен от FREE_DELIVERY_FROM, самовывоз бесплатный
