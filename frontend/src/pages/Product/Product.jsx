@@ -2,7 +2,7 @@ import styled from "styled-components"
 import { Loader, Search, SectionPathToProduct } from "../../components"
 import { useSelector } from "react-redux"
 import { selectorBasket, selectorProduct, selectorUser } from "../../selectors"
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { getProduct, postProductOnBasket, deleteProductOnBasket, getBasket } from "../../api"
 import { useParams, useNavigate } from "react-router"
 import { actionProduct, actionGlobalError, actionBasket } from "../../actions"
@@ -16,22 +16,43 @@ const ProductContainer = ({ className }) => {
     const user = useSelector(selectorUser)
     const basket = useSelector(selectorBasket)
     const product = useSelector(selectorProduct)
-    const { fetchData, fetchMultiplyData, isLoading } = useFetchData()
+    const { fetchData, isLoading } = useFetchData()
+    const requestedId = useRef(null)
+
+    // Карточка товара доступна всем: гостю показываем товар, а корзину грузим только для авторизованных
+    useEffect(() => {
+        if (String(product?._id) === String(id) || requestedId.current === String(id)) return
+        requestedId.current = String(id)
+        fetchData(getProduct, actionGlobalError, actionProduct, [id])
+    }, [id, product, fetchData])
 
     useEffect(() => {
-
-        if (user) {
-            const isAnotherProduct = String(product?._id) !== String(id)
-            if (!Object.keys(product).length || !Object.keys(basket).length || isAnotherProduct) {
-                fetchMultiplyData([getProduct, getBasket], actionGlobalError, [actionProduct, actionBasket], [[id], [user._id]])
-            }
-        } else {
-            navigate("/login")
+        if (user && !Object.keys(basket).length) {
+            fetchData(getBasket, actionGlobalError, actionBasket, [user._id])
         }
+    }, [user, basket, fetchData])
 
-    }, [user, basket, product, id, fetchMultiplyData, navigate])
+    const isBasketReady = !user || Object.keys(basket).length > 0
+    const isProductLoading = product !== null && !Object.keys(product).length
 
-    const { _id, category, image_url, title, count = 0, price = 0, discount = 0 } = product
+    if (isLoading || isProductLoading || !isBasketReady) {
+        return <div className={className}><Loader /></div>
+    }
+
+    if (product === null) {
+        return (
+            <div className={className}>
+                <Search />
+                <div className="not-found">
+                    <h1>Товар не найден</h1>
+                    <p>Возможно, он был снят с продажи или ссылка устарела.</p>
+                    <button type="button" className="btn primary" onClick={() => navigate("/")}>Перейти в каталог</button>
+                </div>
+            </div>
+        )
+    }
+
+    const { _id, category, image_url, title, count = 0, price = 0, discount = 0, description = "", specs = [] } = product
 
     const finalPrice = discountCalculation(price, discount)
     const inBasket = (basket.products || []).some(item => String(item.product?._id) === String(_id))
@@ -54,52 +75,71 @@ const ProductContainer = ({ className }) => {
 
     return (
         <div className={className}>
-            {isLoading || !Object.keys(product).length || !Object.keys(basket).length ? <Loader /> : <>
-                <Search />
-                <SectionPathToProduct _id={_id} category={category?.name || category?.title} />
+            <Search />
+            <SectionPathToProduct _id={_id} category={category?.name || category?.title} />
 
-                <div className="product">
-                    <div className="media">
-                        <img className="image" src={image_url} alt={title} />
-                    </div>
-
-                    <div className="info">
-                        <h1>{title}</h1>
-
-                        <div className="price-block">
-                            <span className="price">{formatPrice(finalPrice)}</span>
-                            {discount > 0 && <>
-                                <s className="old-price">{formatPrice(price)}</s>
-                                <span className="discount">−{discount}%</span>
-                            </>}
-                        </div>
-
-                        <p className={count > 0 ? "stock" : "stock out"}>
-                            {count > 0 ? `В наличии: ${count} шт.` : "Нет в наличии"}
-                        </p>
-
-                        <div className="actions">
-                            {inBasket ? (
-                                <>
-                                    <button type="button" onClick={handleClickDeleteProductOnBasket} className="btn secondary">Убрать из корзины</button>
-                                    <button type="button" onClick={() => navigate("/basket")} className="link-btn">Перейти в корзину</button>
-                                </>
-                            ) : (
-                                <button
-                                    type="button"
-                                    onClick={handleClickAddProductOnBasket}
-                                    className="btn primary"
-                                    disabled={count === 0}
-                                >
-                                    Добавить в корзину
-                                </button>
-                            )}
-                        </div>
-
-                        <p className="article">Артикул: {_id}</p>
-                    </div>
+            <div className="product">
+                <div className="media">
+                    <img className="image" src={image_url} alt={title} />
                 </div>
-            </>}
+
+                <div className="info">
+                    <h1>{title}</h1>
+
+                    <div className="price-block">
+                        <span className="price">{formatPrice(finalPrice)}</span>
+                        {discount > 0 && <>
+                            <s className="old-price">{formatPrice(price)}</s>
+                            <span className="discount">−{discount}%</span>
+                        </>}
+                    </div>
+
+                    <p className={count > 0 ? "stock" : "stock out"}>
+                        {count > 0 ? `В наличии: ${count} шт.` : "Нет в наличии"}
+                    </p>
+
+                    <div className="actions">
+                        {inBasket ? (
+                            <>
+                                <button type="button" onClick={handleClickDeleteProductOnBasket} className="btn secondary">Убрать из корзины</button>
+                                <button type="button" onClick={() => navigate("/basket")} className="link-btn">Перейти в корзину</button>
+                            </>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={handleClickAddProductOnBasket}
+                                className="btn primary"
+                                disabled={count === 0}
+                            >
+                                Добавить в корзину
+                            </button>
+                        )}
+                    </div>
+
+                    {description && (
+                        <section className="details">
+                            <h2>Описание</h2>
+                            <p className="description-text">{description}</p>
+                        </section>
+                    )}
+
+                    {specs.length > 0 && (
+                        <section className="details">
+                            <h2>Характеристики</h2>
+                            <dl className="specs">
+                                {specs.map((spec, index) => (
+                                    <div className="spec-row" key={`${spec.name}-${index}`}>
+                                        <dt>{spec.name}</dt>
+                                        <dd>{spec.value}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        </section>
+                    )}
+
+                    <p className="article">Артикул: {_id}</p>
+                </div>
+            </div>
         </div>
     )
 }
@@ -123,6 +163,8 @@ export const Product = styled(ProductContainer)`
     }
 
     .media {
+        position: sticky;
+        top: 88px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -143,7 +185,7 @@ export const Product = styled(ProductContainer)`
     .info {
         display: flex;
         flex-direction: column;
-        gap: 18px;
+        gap: 16px;
         padding: 8px 0;
     }
 
@@ -213,7 +255,7 @@ export const Product = styled(ProductContainer)`
         align-items: center;
         flex-wrap: wrap;
         gap: 14px;
-        margin-top: 4px;
+        margin-top: 2px;
     }
 
     .btn {
@@ -261,9 +303,78 @@ export const Product = styled(ProductContainer)`
         text-decoration: underline;
     }
 
+    .details {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+    }
+
+    .details h2 {
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.005em;
+    }
+
+    .description-text {
+        font-size: 15px;
+        line-height: 1.6;
+    }
+
+    .specs {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .spec-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        padding: 8px 0;
+        border-bottom: 1px dashed var(--border);
+        font-size: 14px;
+        line-height: 1.45;
+    }
+
+    .spec-row:last-child {
+        padding-bottom: 0;
+        border-bottom: 0;
+    }
+
+    .spec-row dt {
+        flex-shrink: 0;
+        color: var(--muted);
+    }
+
+    .spec-row dd {
+        text-align: right;
+        font-weight: 500;
+    }
+
     .article {
-        margin-top: 8px;
+        margin-top: 2px;
         font-size: 13px;
+        color: var(--muted);
+    }
+
+    .not-found {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 40px;
+        background-color: var(--surface);
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-lg);
+    }
+
+    .not-found h1 {
+        font-size: 26px;
+    }
+
+    .not-found p {
         color: var(--muted);
     }
 
@@ -271,6 +382,10 @@ export const Product = styled(ProductContainer)`
         .product {
             grid-template-columns: 1fr;
             gap: 20px;
+        }
+
+        .media {
+            position: static;
         }
 
         h1 {
@@ -284,5 +399,18 @@ export const Product = styled(ProductContainer)`
 
     @media (max-width: 640px) {
         padding: 20px 16px 48px;
+
+        .spec-row {
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .spec-row dd {
+            text-align: left;
+        }
+
+        .not-found {
+            padding: 24px 16px;
+        }
     }
 `

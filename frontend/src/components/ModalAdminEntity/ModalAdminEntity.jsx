@@ -77,6 +77,25 @@ const ProductSchema = yup.object().shape({
         .required("Заполните скидку")
         .min(0, "Неверная скидка. Допускается минимум 0")
         .max(100, "Неверная скидка. Допускается максимум 100"),
+    description: yup
+        .string()
+        .max(2000, "Описание не длиннее 2000 символов")
+        .optional(),
+    specs: yup
+        .string()
+        .optional()
+        .test(
+            "specs-format",
+            "Каждая строка должна быть в формате «Название: значение»",
+            (value) => !value || value
+                .split("\n")
+                .map((line) => line.trim())
+                .filter(Boolean)
+                .every((line) => {
+                    const separator = line.indexOf(":")
+                    return separator > 0 && line.slice(separator + 1).trim().length > 0
+                })
+        ),
     __v: yup
         .string()
         .optional()
@@ -121,13 +140,32 @@ const FIELD_LABELS = {
     image_url: "Ссылка на изображение",
     count: "Количество, шт.",
     category: "Категория",
-    discount: "Скидка, %"
+    discount: "Скидка, %",
+    description: "Описание",
+    specs: "Характеристики (каждая строка: Название: значение)"
 }
 
 const HIDDEN_FIELDS = ["_id", "createdAt", "updatedAt", "__v"]
-const WIDE_FIELDS = ["title", "image_url"]
+const WIDE_FIELDS = ["title", "description", "specs", "image_url"]
+const TEXTAREA_FIELDS = ["description", "specs"]
 const NUMERIC_FIELDS = ["price", "count", "discount"]
-const FIELD_ORDER = ["title", "name", "login", "password", "role", "price", "count", "category", "discount", "image_url"]
+const FIELD_ORDER = ["title", "name", "login", "password", "role", "price", "count", "category", "discount", "description", "specs", "image_url"]
+
+const specsToText = (specs) => Array.isArray(specs)
+    ? specs.map((spec) => `${spec.name}: ${spec.value}`).join("\n")
+    : ""
+
+const textToSpecs = (text) => (text || "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+        const separator = line.indexOf(":")
+        return { name: line.slice(0, separator).trim(), value: line.slice(separator + 1).trim() }
+    })
+
+// Характеристики хранятся массивом, а в форме редактируются как многострочный текст
+const toFormValues = (content) => ({ ...content, specs: specsToText(content.specs) })
 
 const ModalAdminEntityContainer = ({ className, type }) => {
     const activeEditableContent = useSelector(selectorActiveEditableContent)
@@ -152,7 +190,7 @@ const ModalAdminEntityContainer = ({ className, type }) => {
     const { register,
         handleSubmit,
         formState: { errors } } = useForm({
-            defaultValues: activeEditableContent,
+            defaultValues: toFormValues(activeEditableContent),
             resolver: yupResolver(validationSchema)
         })
 
@@ -167,9 +205,14 @@ const ModalAdminEntityContainer = ({ className, type }) => {
         setServerError("")
 
         try {
+            // Характеристики из текста превращаем в массив { name, value }
+            const preparedData = type === "products"
+                ? { ...data, specs: textToSpecs(data.specs), description: data.description || "" }
+                : data
+
             const loaded = method == "POST"
-                ? await postAdminData(type, data)
-                : await putAdminData(type, { ...data, _id: activeEditableContent._id })
+                ? await postAdminData(type, preparedData)
+                : await putAdminData(type, { ...preparedData, _id: activeEditableContent._id })
 
             if (loaded.error) {
                 setServerError(loaded.error)
@@ -226,6 +269,13 @@ const ModalAdminEntityContainer = ({ className, type }) => {
                                             <option key={category._id} value={category._id}>{category.name}</option>
                                         ))}
                                     </select>
+                                ) : TEXTAREA_FIELDS.includes(key) ? (
+                                    <textarea
+                                        id={`field-${key}`}
+                                        rows={key === "description" ? 3 : 4}
+                                        placeholder={key === "specs" ? "Экран: 6.5″ OLED\nПамять: 256 ГБ" : undefined}
+                                        {...register(key)}
+                                    />
                                 ) : (
                                     <input
                                         id={`field-${key}`}
@@ -320,9 +370,9 @@ export const ModalAdminEntity = styled(ModalAdminEntityContainer)`
     }
 
     input,
-    select {
+    select,
+    textarea {
         width: 100%;
-        height: 44px;
         padding: 0 12px;
         border: 1px solid var(--border-strong);
         border-radius: var(--radius-sm);
@@ -332,8 +382,26 @@ export const ModalAdminEntity = styled(ModalAdminEntityContainer)`
         transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
+    input,
+    select {
+        height: 44px;
+    }
+
+    textarea {
+        padding: 10px 12px;
+        line-height: 1.5;
+        resize: vertical;
+        min-height: 84px;
+    }
+
+    textarea::placeholder {
+        color: var(--muted);
+        opacity: 0.75;
+    }
+
     input:focus,
-    select:focus {
+    select:focus,
+    textarea:focus {
         outline: 0;
         border-color: var(--accent);
         box-shadow: 0 0 0 3px rgba(14, 92, 68, 0.14);

@@ -10,17 +10,209 @@
     { "title": "sport", "name": "Спорт и отдых" }
   ],
   "products": [
-    { "title": "Смартфон Nova", "price": 54990, "image_url": "/products/smartphone-nova.svg", "count": 24, "category": "electronics", "discount": 10 },
-    { "title": "Наушники Aurora Pro", "price": 12490, "image_url": "/products/headphones-aurora.svg", "count": 40, "category": "electronics", "discount": 15 },
-    { "title": "Умные часы Pulse S2", "price": 18990, "image_url": "/products/smartwatch-pulse.svg", "count": 18, "category": "electronics", "discount": 12 },
-    { "title": "Капсульная кофемашина Brew One", "price": 23990, "image_url": "/products/coffee-machine-brew.svg", "count": 12, "category": "home", "discount": 20 },
-    { "title": "Настольная лампа Lumen", "price": 3490, "image_url": "/products/lamp-lumen.svg", "count": 35, "category": "home", "discount": 10 },
-    { "title": "Аэрогриль Crisp 5 л", "price": 9990, "image_url": "/products/airfryer-crisp.svg", "count": 16, "category": "home", "discount": 25 },
-    { "title": "Кроссовки Urban Run", "price": 7490, "image_url": "/products/sneakers-urban.svg", "count": 42, "category": "clothes", "discount": 15 },
-    { "title": "Худи Oversize Basic", "price": 3990, "image_url": "/products/hoodie-basic.svg", "count": 60, "category": "clothes", "discount": 10 },
-    { "title": "Рюкзак City Pack 20 л", "price": 4590, "image_url": "/products/backpack-city.svg", "count": 28, "category": "clothes", "discount": 0 },
-    { "title": "Коврик для йоги Soft Grip", "price": 2490, "image_url": "/products/yoga-mat.svg", "count": 50, "category": "sport", "discount": 10 },
-    { "title": "Гантели разборные 20 кг", "price": 6990, "image_url": "/products/dumbbells-set.svg", "count": 14, "category": "sport", "discount": 15 },
-    { "title": "Бутылка для воды Aqua 750 мл", "price": 1290, "image_url": "/products/bottle-aqua.svg", "count": 80, "category": "sport", "discount": 0 }
+    {
+      "title": "Смартфон Nova",
+      "price": 54990,
+      "image_url": "/products/smartphone-nova.svg",
+      "count": 24,
+      "category": "electronics",
+      "discount": 10,
+      "description": "Флагманский смартфон с ярким OLED-экраном 120 Гц и быстрой зарядкой. Корпус из матового стекла, защита от влаги IP68 и тройная камера с оптической стабилизацией.",
+      "specs": [
+        { "name": "Экран", "value": "6.5″ OLED, 120 Гц" },
+        { "name": "Память", "value": "256 ГБ" },
+        { "name": "Процессор", "value": "Nova X1, 8 ядер" },
+        { "name": "Аккумулятор", "value": "5000 мА·ч" },
+        { "name": "Камера", "value": "50 Мп + 12 Мп + 8 Мп" },
+        { "name": "Вес", "value": "189 г" }
+      ]
+    },
+    {
+      "title": "Наушники Aurora Pro",
+      "price": 12490,
+      "image_url": "/products/headphones-aurora.svg",
+      "count": 40,
+      "category": "electronics",
+      "discount": 15,
+      "description": "Полноразмерные беспроводные наушники с активным шумоподавлением и мягкими амбушюрами из экокожи. До 40 часов работы без подзарядки и режим прозрачности.",
+      "specs": [
+        { "name": "Тип", "value": "накладные, закрытые" },
+        { "name": "Подключение", "value": "Bluetooth 5.3" },
+        { "name": "Время работы", "value": "до 40 часов" },
+        { "name": "Шумоподавление", "value": "активное, до −35 дБ" },
+        { "name": "Зарядка", "value": "USB-C, 10 минут = 5 часов" },
+        { "name": "Вес", "value": "268 г" }
+      ]
+    },
+    {
+      "title": "Умные часы Pulse S2",
+      "price": 18990,
+      "image_url": "/products/smartwatch-pulse.svg",
+      "count": 18,
+      "category": "electronics",
+      "discount": 12,
+      "description": "Круглый AMOLED-дисплей, круглосуточный мониторинг пульса и сна, встроенный GPS и больше 100 спортивных режимов. Защита от воды 5 ATM и до 14 дней автономной работы.",
+      "specs": [
+        { "name": "Дисплей", "value": "1.43″ AMOLED" },
+        { "name": "Корпус", "value": "алюминий" },
+        { "name": "Ремешок", "value": "силикон" },
+        { "name": "Защита", "value": "5 ATM" },
+        { "name": "Автономность", "value": "до 14 дней" },
+        { "name": "Датчики", "value": "пульс, SpO2, GPS" }
+      ]
+    },
+    {
+      "title": "Капсульная кофемашина Brew One",
+      "price": 23990,
+      "image_url": "/products/coffee-machine-brew.svg",
+      "count": 12,
+      "category": "home",
+      "discount": 20,
+      "description": "Компактная кофемашина для капсул: готовит эспрессо и лунго за 25 секунд. Автоматическая очистка и резервуар для воды на один литр.",
+      "specs": [
+        { "name": "Давление", "value": "19 бар" },
+        { "name": "Резервуар для воды", "value": "1 л" },
+        { "name": "Нагрев", "value": "термоблок, 25 секунд" },
+        { "name": "Мощность", "value": "1260 Вт" },
+        { "name": "Ширина", "value": "12 см" },
+        { "name": "Гарантия", "value": "24 месяца" }
+      ]
+    },
+    {
+      "title": "Настольная лампа Lumen",
+      "price": 3490,
+      "image_url": "/products/lamp-lumen.svg",
+      "count": 35,
+      "category": "home",
+      "discount": 10,
+      "description": "Минималистичная лампа с регулируемой яркостью и тёплым светом 2700–4000 K. Сенсорная кнопка и плавная регулировка по высоте.",
+      "specs": [
+        { "name": "Источник света", "value": "LED, 8 Вт" },
+        { "name": "Цветовая температура", "value": "2700–4000 K" },
+        { "name": "Яркость", "value": "5 уровней" },
+        { "name": "Питание", "value": "USB-C" },
+        { "name": "Высота", "value": "до 42 см" },
+        { "name": "Материал", "value": "металл" }
+      ]
+    },
+    {
+      "title": "Аэрогриль Crisp 5 л",
+      "price": 9990,
+      "image_url": "/products/airfryer-crisp.svg",
+      "count": 16,
+      "category": "home",
+      "discount": 25,
+      "description": "Аэрогриль с цифровым управлением и восемью автоматическими программами. Готовит почти без масла, а корзина с антипригарным покрытием легко моется.",
+      "specs": [
+        { "name": "Объём", "value": "5 л" },
+        { "name": "Мощность", "value": "1500 Вт" },
+        { "name": "Программы", "value": "8 автоматических" },
+        { "name": "Управление", "value": "сенсорное" },
+        { "name": "Таймер", "value": "до 60 минут" },
+        { "name": "Покрытие корзины", "value": "антипригарное" }
+      ]
+    },
+    {
+      "title": "Кроссовки Urban Run",
+      "price": 7490,
+      "image_url": "/products/sneakers-urban.svg",
+      "count": 42,
+      "category": "clothes",
+      "discount": 15,
+      "description": "Лёгкие кроссовки для бега и города: дышащий верх из сетки, упругая амортизирующая подошва и усиленный пяточный узел.",
+      "specs": [
+        { "name": "Верх", "value": "текстиль, сетка" },
+        { "name": "Подошва", "value": "EVA с резиновыми вставками" },
+        { "name": "Размеры", "value": "36–45" },
+        { "name": "Вес", "value": "245 г (42 размер)" },
+        { "name": "Сезон", "value": "весна–осень" },
+        { "name": "Уход", "value": "ручная стирка" }
+      ]
+    },
+    {
+      "title": "Худи Oversize Basic",
+      "price": 3990,
+      "image_url": "/products/hoodie-basic.svg",
+      "count": 60,
+      "category": "clothes",
+      "discount": 10,
+      "description": "Уютное худи свободного кроя из плотного футера с начёсом. Капюшон на кулиске, вместительный карман-кенгуру и мягкие манжеты.",
+      "specs": [
+        { "name": "Материал", "value": "хлопок 80%, полиэстер 20%" },
+        { "name": "Плотность", "value": "320 г/м²" },
+        { "name": "Размеры", "value": "S–XXL" },
+        { "name": "Крой", "value": "oversize" },
+        { "name": "Цвет", "value": "оливковый" },
+        { "name": "Уход", "value": "машинная стирка при 30°" }
+      ]
+    },
+    {
+      "title": "Рюкзак City Pack 20 л",
+      "price": 4590,
+      "image_url": "/products/backpack-city.svg",
+      "count": 28,
+      "category": "clothes",
+      "discount": 0,
+      "description": "Городской рюкзак с отделением для ноутбука 15.6″ и водоотталкивающей тканью. Потайной карман для документов и вентилируемая спинка.",
+      "specs": [
+        { "name": "Объём", "value": "20 л" },
+        { "name": "Ноутбук", "value": "до 15.6″" },
+        { "name": "Материал", "value": "водоотталкивающий полиэстер" },
+        { "name": "Размеры", "value": "45 × 30 × 15 см" },
+        { "name": "Вес", "value": "720 г" },
+        { "name": "Гарантия", "value": "12 месяцев" }
+      ]
+    },
+    {
+      "title": "Коврик для йоги Soft Grip",
+      "price": 2490,
+      "image_url": "/products/yoga-mat.svg",
+      "count": 50,
+      "category": "sport",
+      "discount": 10,
+      "description": "Нескользящий коврик с приятной на ощупь текстурой и ремнём для переноски. Подходит для йоги, пилатеса и растяжки.",
+      "specs": [
+        { "name": "Размер", "value": "183 × 61 см" },
+        { "name": "Толщина", "value": "6 мм" },
+        { "name": "Материал", "value": "TPE без запаха" },
+        { "name": "Вес", "value": "1.1 кг" },
+        { "name": "Ремень", "value": "в комплекте" },
+        { "name": "Уход", "value": "влажная протирка" }
+      ]
+    },
+    {
+      "title": "Гантели разборные 20 кг",
+      "price": 6990,
+      "image_url": "/products/dumbbells-set.svg",
+      "count": 14,
+      "category": "sport",
+      "discount": 15,
+      "description": "Комплект из двух разборных гантелей с хромированными грифами и замками. Диски можно менять под нужную нагрузку — от 2 до 10 кг на гантель.",
+      "specs": [
+        { "name": "Вес комплекта", "value": "20 кг" },
+        { "name": "Вес одной гантели", "value": "до 10 кг" },
+        { "name": "Диски", "value": "4 × 2.5 кг, 4 × 1.25 кг, 4 × 0.5 кг" },
+        { "name": "Гриф", "value": "хром, 35 см" },
+        { "name": "Замки", "value": "резьбовые" },
+        { "name": "Материал", "value": "чугун с покрытием" }
+      ]
+    },
+    {
+      "title": "Бутылка для воды Aqua 750 мл",
+      "price": 1290,
+      "image_url": "/products/bottle-aqua.svg",
+      "count": 80,
+      "category": "sport",
+      "discount": 0,
+      "description": "Двустенная вакуумная бутылка из нержавеющей стали: держит холод 24 часа и тепло 12 часов. Герметичная крышка и широкое горлышко для льда.",
+      "specs": [
+        { "name": "Объём", "value": "750 мл" },
+        { "name": "Материал", "value": "нержавеющая сталь 18/8" },
+        { "name": "Холод", "value": "до 24 часов" },
+        { "name": "Тепло", "value": "до 12 часов" },
+        { "name": "Горлышко", "value": "широкое, 5 см" },
+        { "name": "Вес", "value": "340 г" }
+      ]
+    }
   ]
 }

@@ -26,9 +26,18 @@ const seed = async () => {
                 throw new Error(`Unknown category "${product.category}" for product "${product.title}"`)
             }
             await client.query(
-                `INSERT INTO products (title, price, image_url, count, category_id, discount)
-                 VALUES ($1, $2, $3, $4, $5, $6)`,
-                [product.title, product.price, product.image_url, product.count, categoryId, product.discount ?? 0]
+                `INSERT INTO products (title, price, image_url, count, category_id, discount, description, specs)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                [
+                    product.title,
+                    product.price,
+                    product.image_url,
+                    product.count,
+                    categoryId,
+                    product.discount ?? 0,
+                    product.description ?? "",
+                    JSON.stringify(product.specs ?? [])
+                ]
             )
         }
 

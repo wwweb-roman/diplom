@@ -102,7 +102,8 @@ server.get("/categories", async (req, res) => {
 
 // page Product
 
-server.get("/product/:id", authenticated, async (req, res) => {
+// Карточка товара доступна всем, в том числе гостям
+server.get("/product/:id", async (req, res) => {
     try {
         const data = req.params
         const product = await getProduct(data)

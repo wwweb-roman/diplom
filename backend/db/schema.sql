@@ -28,6 +28,11 @@ CREATE TABLE IF NOT EXISTS products (
     updated_at  TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 
+-- Описание и характеристики товара (массив объектов { name, value }).
+-- ALTER добавляет колонки и в уже существующую базу.
+ALTER TABLE products ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '';
+ALTER TABLE products ADD COLUMN IF NOT EXISTS specs JSONB NOT NULL DEFAULT '[]'::jsonb;
+
 CREATE INDEX IF NOT EXISTS idx_products_category_id ON products (category_id);
 CREATE INDEX IF NOT EXISTS idx_products_price ON products (price);
 

@@ -3,6 +3,7 @@ const { mapProductWithCategory, mapProductRow } = require("../helpers/mappers")
 
 const PRODUCT_WITH_CATEGORY_SELECT = `
     SELECT p.id AS _id, p.title, p.price, p.image_url, p.count, p.discount,
+           p.description, p.specs,
            p.created_at AS "createdAt", p.updated_at AS "updatedAt",
            c.id AS category_id, c.title AS category_title, c.name AS category_name
     FROM products p
@@ -11,6 +12,7 @@ const PRODUCT_WITH_CATEGORY_SELECT = `
 
 const PRODUCT_ROW_SELECT = `
     SELECT id AS _id, title, price, image_url, count, discount,
+           description, specs,
            category_id, created_at AS "createdAt", updated_at AS "updatedAt"
     FROM products
 `
@@ -20,7 +22,7 @@ const getProducts = async (limit_page = 5, query_text = "", page = 1, price_find
     const limit = Math.min(Math.max(parseInt(limit_page, 10) || 5, 1), 100)
     const pageNumber = Math.max(parseInt(page, 10) || 1, 1)
 
-    const conditions = ["p.title ILIKE $1"]
+    const conditions = ["(p.title ILIKE $1 OR p.description ILIKE $1)"]
     const filterParams = [`%${query_text || ""}%`]
 
     if (selected_category && selected_category !== "all") {
@@ -65,33 +67,45 @@ const getProduct = async (data) => {
     return rows[0] ? mapProductWithCategory(rows[0]) : null
 }
 
+const normalizeSpecs = (specs) => {
+    if (!Array.isArray(specs)) return []
+    return specs
+        .filter((spec) => spec && typeof spec.name === "string" && typeof spec.value === "string")
+        .map((spec) => ({ name: spec.name.trim(), value: spec.value.trim() }))
+        .filter((spec) => spec.name && spec.value)
+        .slice(0, 30)
+}
+
 const normalizeProductInput = (data) => ({
     title: data.title,
     price: data.price,
     image_url: data.image_url,
     count: data.count ?? 0,
     category: data.category === "" || data.category === undefined ? null : data.category,
-    discount: data.discount ?? 0
+    discount: data.discount ?? 0,
+    description: typeof data.description === "string" ? data.description.trim().slice(0, 5000) : "",
+    specs: normalizeSpecs(data.specs)
 })
 
 const addProduct = async (data) => {
-    const { title, price, image_url, count, category, discount } = normalizeProductInput(data)
+    const { title, price, image_url, count, category, discount, description, specs } = normalizeProductInput(data)
     await query(
-        `INSERT INTO products (title, price, image_url, count, category_id, discount)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [title, price, image_url, count, category, discount]
+        `INSERT INTO products (title, price, image_url, count, category_id, discount, description, specs)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [title, price, image_url, count, category, discount, description, JSON.stringify(specs)]
     )
     return await getProductsNoPopulate()
 }
 
 const updateProduct = async (data) => {
-    const { title, price, image_url, count, category, discount } = normalizeProductInput(data)
+    const { title, price, image_url, count, category, discount, description, specs } = normalizeProductInput(data)
     await query(
         `UPDATE products
          SET title = $1, price = $2, image_url = $3, count = $4,
-             category_id = $5, discount = $6, updated_at = now()
-         WHERE id = $7`,
-        [title, price, image_url, count, category, discount, data._id]
+             category_id = $5, discount = $6, description = $7, specs = $8,
+             updated_at = now()
+         WHERE id = $9`,
+        [title, price, image_url, count, category, discount, description, JSON.stringify(specs), data._id]
     )
     return await getProductsNoPopulate()
 }

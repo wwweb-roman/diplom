@@ -16,6 +16,8 @@ const mapProductWithCategory = (row) => ({
     image_url: row.image_url,
     count: row.count,
     discount: row.discount,
+    description: row.description || "",
+    specs: Array.isArray(row.specs) ? row.specs : [],
     category: row.category_id
         ? { _id: row.category_id, title: row.category_title, name: row.category_name }
         : null,
@@ -31,6 +33,8 @@ const mapProductRow = (row) => ({
     image_url: row.image_url,
     count: row.count,
     discount: row.discount,
+    description: row.description || "",
+    specs: Array.isArray(row.specs) ? row.specs : [],
     category: row.category_id,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt
