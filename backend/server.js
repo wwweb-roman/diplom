@@ -16,6 +16,7 @@ const { getBasket, addProductOnBasket, deleteProductOnBasket, putProductOnBasket
 const { createOrder, getOrders, getAllOrders, updateOrderStatus, repeatOrder } = require("./controllers/Order")
 const { getReviewBundle, createReview, updateReview, deleteReview, getAllReviews, deleteReviewByAdmin } = require("./controllers/Review")
 const { getFavorites, addFavorite, removeFavorite } = require("./controllers/Favorite")
+const { getDashboard } = require("./controllers/Dashboard")
 const { getCategories, addCategory, updateCategory, deleteCategory } = require("./controllers/Category")
 const authenticated = require("./middlewares/authenticated")
 const hasRole = require("./middlewares/hasRole")
@@ -317,6 +318,9 @@ server.get("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, r
         } else if (model == "reviews") {
             const reviews = await getAllReviews()
             res.send({ error: null, data: reviews })
+        } else if (model == "overview") {
+            const dashboard = await getDashboard()
+            res.send({ error: null, data: dashboard })
         } else {
             res.send({ error: "No data model", data: null })
         }

@@ -1,6 +1,6 @@
 import styled from "styled-components"
 import { useState, useEffect } from "react"
-import { Loader, ModalAdminEntity, AdminData, AdminOrders, AdminReviews } from "../../components"
+import { Loader, ModalAdminEntity, AdminData, AdminOrders, AdminReviews, AdminDashboard } from "../../components"
 import { useDispatch, useSelector } from "react-redux"
 import { actionAdminData, actionCategories, actionGlobalError } from "../../actions"
 import { selectorCategories, selectorShowModalAdmin } from "../../selectors"
@@ -8,6 +8,7 @@ import { useFetchData } from "../../hooks"
 import { getAdminData, getCategories } from "../../api"
 
 const SECTIONS = [
+    { id: "overview", label: "Обзор" },
     { id: "users", label: "Пользователи" },
     { id: "products", label: "Товары" },
     { id: "categories", label: "Категории" },
@@ -17,7 +18,7 @@ const SECTIONS = [
 
 const AdminContainer = ({ className }) => {
 
-    const [activeSection, setActiveSection] = useState("users")
+    const [activeSection, setActiveSection] = useState("overview")
     const dispatch = useDispatch()
 
     const showModalAdmin = useSelector(selectorShowModalAdmin)
@@ -60,11 +61,14 @@ const AdminContainer = ({ className }) => {
             </div>
 
             {isLoading ? <Loader /> :
-                activeSection === "orders" ? <AdminOrders /> :
-                    activeSection === "reviews" ? <AdminReviews /> :
-                        <AdminData type={activeSection} />}
+                activeSection === "overview" ? <AdminDashboard onOpenSection={handleSelectSection} /> :
+                    activeSection === "orders" ? <AdminOrders /> :
+                        activeSection === "reviews" ? <AdminReviews /> :
+                            <AdminData type={activeSection} />}
 
-            {showModalAdmin && activeSection !== "orders" && activeSection !== "reviews" && <ModalAdminEntity type={activeSection} />}
+            {showModalAdmin && ["users", "products", "categories"].includes(activeSection) && (
+                <ModalAdminEntity type={activeSection} />
+            )}
         </div>
     )
 }
