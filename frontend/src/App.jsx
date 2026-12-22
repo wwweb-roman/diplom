@@ -1,5 +1,5 @@
 import './App.css'
-import { Basket, Checkout, Orders, Favorites, Products, Product, Login, Registration, Admin, NotFound, ErrorPage } from './pages'
+import { Basket, Checkout, Orders, Favorites, Profile, Products, Product, Login, Registration, Admin, NotFound, ErrorPage } from './pages'
 import { Routes, Route } from "react-router"
 import { Header, Loader } from './components'
 import { useDispatch } from 'react-redux'
@@ -54,6 +54,7 @@ function App() {
         <Route path='/checkout' element={<Checkout />} />
         <Route path='/orders' element={<Orders />} />
         <Route path='/favorites' element={<Favorites />} />
+        <Route path='/profile' element={<Profile />} />
         <Route path='/login' element={<Login />} />
         <Route path='/registration' element={<Registration />} />
         <Route path='/admin' element={<Admin />} />

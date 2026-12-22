@@ -5,7 +5,8 @@ const mapUser = (row) => row && ({
     _id: row.id,
     name: row.name,
     login: row.login,
-    role: String(row.role)
+    role: String(row.role),
+    createdAt: row.created_at ?? null
 })
 
 // Товар с подтянутой категорией (для витрины, карточки товара и корзины)

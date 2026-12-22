@@ -3,7 +3,7 @@ const cors = require("cors")
 const cookieParser = require("cookie-parser")
 
 const { pool } = require("./db")
-const { register, login, getUsers, addUsers, updateUser, deleteUser } = require("./controllers/User")
+const { register, login, getUsers, addUsers, updateUser, deleteUser, updateProfile, changePassword } = require("./controllers/User")
 const {
     getProducts,
     getProduct,
@@ -66,6 +66,27 @@ server.post("/logout", (req, res) => {
 // Текущий пользователь по cookie (проверка сессии при загрузке приложения)
 server.get("/me", authenticated, (req, res) => {
     res.send({ error: null, data: req.user })
+})
+
+// Профиль: смена имени и пароля
+server.put("/profile", authenticated, async (req, res) => {
+    try {
+        const user = await updateProfile(req.user._id, req.body)
+        res.send({ error: null, data: user })
+    } catch (e) {
+        if (e.status) res.status(e.status).send({ error: e.message, data: null })
+        else res.status(500).send({ error: "Не удалось сохранить профиль", data: null })
+    }
+})
+
+server.put("/profile/password", authenticated, async (req, res) => {
+    try {
+        await changePassword(req.user._id, req.body)
+        res.send({ error: null, data: null })
+    } catch (e) {
+        if (e.status) res.status(e.status).send({ error: e.message, data: null })
+        else res.status(500).send({ error: "Не удалось изменить пароль", data: null })
+    }
 })
 
 // Корзина доступна только её владельцу

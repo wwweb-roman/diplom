@@ -19,6 +19,8 @@ export * from "./post-favorite"
 
 export * from "./put-selected-count-product-on-basket"
 export * from "./put-product-review"
+export * from "./put-profile"
+export * from "./put-profile-password"
 
 export * from "./delete-product-on-basket"
 export * from "./delete-product-review"

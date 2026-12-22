@@ -34,10 +34,10 @@ const PanelContainer = ({ className }) => {
         <div className={className}>
             {isLoading ? <Loader /> : <>
                 {user &&
-                    <div className="user-chip">
+                    <button type="button" className="user-chip" onClick={() => navigate("/profile")} aria-label="Профиль" title="Профиль">
                         <span className="avatar" aria-hidden="true">{user.name?.trim().charAt(0).toUpperCase()}</span>
                         <span className="user-name">{user.name}</span>
-                    </div>}
+                    </button>}
 
                 {user && <ButtonPanel onClick={() => navigate("/orders")} icon={<OrdersSVG />} aria-label="Заказы">
                     <span className="label">Заказы</span>
@@ -79,6 +79,12 @@ export const Panel = styled(PanelContainer)`
         border-radius: 999px;
         background: var(--surface);
         border: 1px solid var(--border);
+        cursor: pointer;
+        transition: border-color 0.15s ease;
+    }
+
+    .user-chip:hover {
+        border-color: var(--ink);
     }
 
     .avatar {
