@@ -22,7 +22,7 @@ const authenticated = require("./middlewares/authenticated")
 const hasRole = require("./middlewares/hasRole")
 const ROLES = require("./constants/roles")
 
-const port = 3000
+const port = Number(process.env.PORT) || 3000
 
 const server = express()
 
@@ -401,17 +401,25 @@ server.delete("/admin/:model/:id", authenticated, hasRole([ROLES.ADMIN]), async 
     }
 })
 
-const start = async () => {
-    try {
-        await pool.query("SELECT 1")
-        console.log("Connect PostgreSQL")
-        server.listen(port, () => {
-            console.log(`Server started on port: ${port}`)
-        })
-    } catch (e) {
-        console.error("PostgreSQL connection error:", e.message)
-        process.exit(1)
-    }
+// Запускает HTTP-сервер на указанном порту (0 — любой свободный, используется в тестах)
+const start = async (listenPort = port) => {
+    await pool.query("SELECT 1")
+    return new Promise((resolve, reject) => {
+        const httpServer = server.listen(listenPort, () => resolve(httpServer))
+        httpServer.once("error", reject)
+    })
 }
 
-start()
+if (require.main === module) {
+    start()
+        .then((httpServer) => {
+            console.log("Connect PostgreSQL")
+            console.log(`Server started on port: ${httpServer.address().port}`)
+        })
+        .catch((e) => {
+            console.error("PostgreSQL connection error:", e.message)
+            process.exit(1)
+        })
+}
+
+module.exports = { server, start, pool }

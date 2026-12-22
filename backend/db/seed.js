@@ -5,7 +5,7 @@ const { pool, withTransaction } = require("./index")
 
 const seedData = JSON.parse(fs.readFileSync(path.join(__dirname, "seed-data.json"), "utf8"))
 
-const seed = async () => {
+const seed = async ({ silent = false } = {}) => {
     await withTransaction(async (client) => {
         await client.query(
             "TRUNCATE favorites, reviews, order_items, orders, basket_items, baskets, products, categories, users RESTART IDENTITY CASCADE"
@@ -82,17 +82,23 @@ const seed = async () => {
         }
     })
 
-    const logins = seedData.users.map((user) => `${user.login} / ${user.password}`).join(", ")
-    console.log(
-        `Seeded: ${seedData.categories.length} categories, ${seedData.products.length} products, ` +
-        `${seedData.users.length} users (${logins}), ${(seedData.reviews ?? []).length} reviews, ` +
-        `${(seedData.favorites ?? []).length} favorites`
-    )
+    if (!silent) {
+        const logins = seedData.users.map((user) => `${user.login} / ${user.password}`).join(", ")
+        console.log(
+            `Seeded: ${seedData.categories.length} categories, ${seedData.products.length} products, ` +
+            `${seedData.users.length} users (${logins}), ${(seedData.reviews ?? []).length} reviews, ` +
+            `${(seedData.favorites ?? []).length} favorites`
+        )
+    }
 }
 
-seed()
-    .catch((e) => {
-        console.error("Failed to seed database:", e)
-        process.exitCode = 1
-    })
-    .finally(() => pool.end())
+if (require.main === module) {
+    seed()
+        .catch((e) => {
+            console.error("Failed to seed database:", e)
+            process.exitCode = 1
+        })
+        .finally(() => pool.end())
+}
+
+module.exports = { seed }

@@ -25,7 +25,8 @@ const deleteCategory = async (id) => {
     try {
         await query("DELETE FROM categories WHERE id = $1", [id])
     } catch (e) {
-        if (e.code === "23503") {
+        // 23503 — foreign_key_violation, 23001 — restrict_violation (ON DELETE RESTRICT)
+        if (e.code === "23001" || e.code === "23503") {
             throw new Error("Cannot delete a category that still has products")
         }
         throw e

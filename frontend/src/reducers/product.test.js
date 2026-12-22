@@ -1,0 +1,149 @@
+import { describe, it, expect } from "vitest"
+import { product } from "./product"
+
+const getInitialState = () => product(undefined, { type: "@@INIT" })
+
+describe("product reducer", () => {
+    it("returns initial state", () => {
+        const state = getInitialState()
+        expect(state).toMatchObject({
+            listProducts: [],
+            listCategories: [],
+            selectedCategory: "all",
+            selectedProduct: {},
+            basket: {},
+            favorites: [],
+            globalError: "",
+            user: null,
+            adminData: null,
+            showModalAdmin: false,
+            limit_page: 4,
+            query_text: "",
+            page: 1,
+            count_products: 0,
+            priceFind: "more"
+        })
+    })
+
+    it("keeps the same state for unknown actions", () => {
+        const state = getInitialState()
+        expect(product(state, { type: "UNKNOWN" })).toBe(state)
+    })
+
+    it("CREATE_PRODUCTS stores items and total", () => {
+        const items = [{ _id: 1 }, { _id: 2 }]
+        const state = product(getInitialState(), { type: "CREATE_PRODUCTS", payload: { items, total: 10 } })
+        expect(state.listProducts).toEqual(items)
+        expect(state.count_products).toBe(10)
+        expect(state.page).toBe(1)
+    })
+
+    it("CREATE_PRODUCTS clamps the current page when the last page disappears", () => {
+        const before = { ...getInitialState(), limit_page: 4, page: 3 }
+        const state = product(before, { type: "CREATE_PRODUCTS", payload: { items: [], total: 8 } })
+        expect(state.page).toBe(2)
+        expect(state.count_products).toBe(8)
+    })
+
+    it("CREATE_PRODUCTS keeps the page when it is still within range", () => {
+        const before = { ...getInitialState(), limit_page: 4, page: 2 }
+        const state = product(before, { type: "CREATE_PRODUCTS", payload: { items: [], total: 12 } })
+        expect(state.page).toBe(2)
+    })
+
+    it("stores product, categories, basket, error and admin data", () => {
+        let state = getInitialState()
+        state = product(state, { type: "CREATE_PRODUCT", payload: { _id: 5, title: "Лампа" } })
+        expect(state.selectedProduct).toEqual({ _id: 5, title: "Лампа" })
+
+        state = product(state, { type: "CREATE_CATEGORIES", payload: [{ _id: 1 }] })
+        expect(state.listCategories).toEqual([{ _id: 1 }])
+
+        state = product(state, { type: "CREATE_BASKET", payload: { _id: 1, products: [] } })
+        expect(state.basket).toEqual({ _id: 1, products: [] })
+
+        state = product(state, { type: "SET_GLOBAL_ERROR", payload: "Ошибка" })
+        expect(state.globalError).toBe("Ошибка")
+
+        state = product(state, { type: "SET_FAVORITES", payload: [3, 5] })
+        expect(state.favorites).toEqual([3, 5])
+
+        state = product(state, { type: "SET_ADMIN_DATA", payload: [{ _id: 1 }] })
+        expect(state.adminData).toEqual([{ _id: 1 }])
+
+        state = product(state, { type: "SET_SHOW_MODAL_ADMIN", payload: true })
+        expect(state.showModalAdmin).toBe(true)
+
+        state = product(state, { type: "SET_ACTIVE_EDITABLE_CONTENT", payload: "products" })
+        expect(state.activeEditableContent).toBe("products")
+    })
+
+    it("SET_USER keeps basket and favorites on login and clears them on logout", () => {
+        const loggedIn = {
+            ...getInitialState(),
+            basket: { _id: 1, products: [{ selected_count: 2 }] },
+            favorites: [3, 5],
+            listProducts: [{ _id: 1 }]
+        }
+
+        const asDemo = product(loggedIn, { type: "SET_USER", payload: { _id: 2, login: "demo" } })
+        expect(asDemo.user).toEqual({ _id: 2, login: "demo" })
+        expect(asDemo.basket).toEqual(loggedIn.basket)
+        expect(asDemo.favorites).toEqual([3, 5])
+
+        const loggedOut = product(asDemo, { type: "SET_USER", payload: null })
+        expect(loggedOut.user).toBeNull()
+        expect(loggedOut.basket).toEqual({})
+        expect(loggedOut.favorites).toEqual([])
+        expect(loggedOut.listProducts).toEqual([{ _id: 1 }])
+        expect(loggedOut).not.toBe(asDemo)
+    })
+
+    it("filters and pagination actions update state", () => {
+        let state = { ...getInitialState(), page: 3 }
+
+        state = product(state, { type: "SET_LIMIT_PAGE", payload: 8 })
+        expect(state.limit_page).toBe(8)
+
+        state = product(state, { type: "SET_SELECTED_CATEGORY", payload: "sport" })
+        expect(state.selectedCategory).toBe("sport")
+        expect(state.page).toBe(1)
+
+        state = { ...state, page: 3 }
+        state = product(state, { type: "SET_QUERY_TEXT", payload: "бутылка" })
+        expect(state.query_text).toBe("бутылка")
+        expect(state.page).toBe(1)
+
+        state = { ...state, page: 3 }
+        state = product(state, { type: "SET_PRICE_FIND", payload: "cheaper" })
+        expect(state.priceFind).toBe("cheaper")
+        expect(state.page).toBe(1)
+
+        state = product(state, { type: "SET_PAGE", payload: 2 })
+        expect(state.page).toBe(2)
+
+        state = product(state, { type: "SET_COUNT_PRODUCTS", payload: 12 })
+        expect(state.count_products).toBe(12)
+    })
+
+    it("RESET_FILTER resets filters and page but keeps limits and data", () => {
+        const before = {
+            ...getInitialState(),
+            selectedCategory: "sport",
+            query_text: "бутылка",
+            page: 3,
+            priceFind: "cheaper",
+            limit_page: 8,
+            count_products: 12,
+            listProducts: [{ _id: 1 }]
+        }
+        const state = product(before, { type: "RESET_FILTER" })
+        expect(state.selectedCategory).toBe("all")
+        expect(state.query_text).toBe("")
+        expect(state.page).toBe(1)
+        expect(state.priceFind).toBe("more")
+        expect(state.limit_page).toBe(8)
+        expect(state.count_products).toBe(12)
+        expect(state.listProducts).toEqual([{ _id: 1 }])
+    })
+})

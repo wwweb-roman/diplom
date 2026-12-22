@@ -1,5 +1,7 @@
 # Интернет-магазин (дипломный проект)
 
+[![CI](https://github.com/wwweb-roman/diplom/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/wwweb-roman/diplom/actions/workflows/ci.yml)
+
 Fullstack-приложение: витрина товаров с поиском, фильтрами, сортировкой, пагинацией, корзиной и админ-панелью.
 
 - **backend** — Node.js, Express 5, PostgreSQL (`pg`), JWT в httpOnly-cookie, bcrypt
@@ -7,7 +9,7 @@ Fullstack-приложение: витрина товаров с поиском,
 
 ## Требования
 
-- Node.js 20+
+- Node.js 22+ (в CI используется Node 22)
 - PostgreSQL 14+
 
 ## Запуск
@@ -41,6 +43,38 @@ cd frontend
 npm install
 npm run dev              # http://localhost:5173
 ```
+
+## Тесты и CI
+
+### Backend — API-тесты
+
+```bash
+cd backend
+npm test
+```
+
+Интеграционные тесты на встроенном `node:test` поднимают приложение на случайном порту и проверяют API целиком: авторизацию и сессии, профиль, каталог (поиск, фильтры, пагинация), отзывы, корзину, избранное, оформление заказов, повтор заказа, админку и дашборд.
+
+Тесты работают с отдельной базой `<имя_базы>_test` (например, `diplom_test`): при первом запуске она создаётся автоматически, схема применяется из `backend/db/schema.sql`, а перед группами тестов база перезаполняется демо-данными. Основная база из `.env` не затрагивается. Для готовой тестовой базы (например, в CI) можно задать `TEST_DATABASE_URL`.
+
+### Frontend — модульные и компонентные тесты
+
+```bash
+cd frontend
+npm test          # однократный прогон (Vitest + Testing Library + jsdom)
+npm run test:watch
+npm run lint      # ESLint
+npm run build     # production-сборка
+```
+
+Покрыты утилиты (цены, скидки, доставка), Redux-редьюсер, компоненты `RatingStars`, `Pagination`, `Panel` (шапка) и страницы входа/регистрации с валидацией и моками API.
+
+### CI
+
+Workflow `.github/workflows/ci.yml` запускается на каждый push в `master` и pull request:
+
+- **backend** — PostgreSQL-сервис, `npm ci`, `npm test`;
+- **frontend** — `npm ci`, `npm run lint`, `npm test`, `npm run build`.
 
 ## Структура базы данных
 

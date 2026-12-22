@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import svgr from "vite-plugin-svgr"
 
@@ -8,6 +8,13 @@ export default defineConfig({
     react(),
     svgr()
   ],
+
+  test: {
+    environment: 'jsdom',
+    setupFiles: './src/test/setup.js',
+    include: ['src/**/*.{test,spec}.{js,jsx}'],
+    restoreMocks: true,
+  },
 
   server: {
         port: 5173, // порт фронта (опционально)
