@@ -68,6 +68,8 @@ CREATE TABLE IF NOT EXISTS orders (
     comment         TEXT         NOT NULL DEFAULT '',
     promo_code      VARCHAR(50)  NOT NULL DEFAULT '',
     promo_discount  INTEGER      NOT NULL DEFAULT 0 CHECK (promo_discount >= 0),
+    payment_status  VARCHAR(20)  NOT NULL DEFAULT 'unpaid' CHECK (payment_status IN ('unpaid', 'pending', 'paid', 'refunded')),
+    paid_at         TIMESTAMPTZ,
     created_at      TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 
@@ -82,8 +84,27 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method VARCHAR(20) NOT NULL 
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS comment TEXT NOT NULL DEFAULT '';
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS promo_code VARCHAR(50) NOT NULL DEFAULT '';
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS promo_discount INTEGER NOT NULL DEFAULT 0 CHECK (promo_discount >= 0);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_status VARCHAR(20) NOT NULL DEFAULT 'unpaid' CHECK (payment_status IN ('unpaid', 'pending', 'paid', 'refunded'));
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
 
 CREATE INDEX IF NOT EXISTS idx_orders_user_id ON orders (user_id);
+
+-- Попытки онлайн-оплаты: у заказа может быть несколько попыток, успешная — одна
+CREATE TABLE IF NOT EXISTS payments (
+    id                  SERIAL PRIMARY KEY,
+    order_id            INTEGER      NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    amount              INTEGER      NOT NULL CHECK (amount >= 0),
+    status              VARCHAR(20)  NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'succeeded', 'failed', 'refunded')),
+    provider            VARCHAR(30)  NOT NULL DEFAULT 'mock',
+    provider_payment_id VARCHAR(100) NOT NULL UNIQUE,
+    card_last4          VARCHAR(4),
+    failure_reason      TEXT         NOT NULL DEFAULT '',
+    created_at          TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    updated_at          TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    paid_at             TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_payments_order_id ON payments (order_id);
 
 -- Промокоды: процент скидки на сумму товаров, лимит использований и срок действия
 CREATE TABLE IF NOT EXISTS promo_codes (

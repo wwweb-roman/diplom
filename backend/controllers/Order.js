@@ -6,10 +6,11 @@ const {
     assertPromoUsable,
     calculatePromoDiscount
 } = require("./PromoCode")
+const { ensurePaymentAttempt } = require("./Payment")
 
 const ORDER_STATUSES = ["new", "processing", "done", "cancelled"]
 const DELIVERY_METHODS = ["pickup", "courier"]
-const PAYMENT_METHODS = ["card", "cash"]
+const PAYMENT_METHODS = ["online", "card", "cash"]
 
 // Доставка: самовывоз бесплатный, курьер стоит COURIER_COST и бесплатен от FREE_DELIVERY_FROM
 const COURIER_COST = 499
@@ -49,6 +50,8 @@ const formatOrder = (order, items) => {
         comment: order.comment,
         promo_code: order.promo_code || "",
         promo_discount: order.promo_discount || 0,
+        payment_status: order.payment_status || "unpaid",
+        paid_at: order.paid_at || null,
         createdAt: order.created_at,
         items: items.map((item) => ({
             _id: item.id,
@@ -177,11 +180,17 @@ const createOrder = async (userId, checkoutData) => {
         const deliveryCost = getDeliveryCost(checkout.delivery_method, itemsTotal)
         const total = itemsTotal - promoDiscount + deliveryCost
 
+        // Онлайн-заказ ждёт оплаты; при нулевой сумме (промокод 100%) считается оплаченным сразу
+        const isOnline = checkout.payment_method === "online"
+        const paymentStatus = isOnline ? (total === 0 ? "paid" : "pending") : "unpaid"
+        const paidAt = isOnline && total === 0 ? new Date() : null
+
         const orderRes = await client.query(
             `INSERT INTO orders
                 (user_id, status, total, customer_name, phone, delivery_method, delivery_cost,
-                 city, address, payment_method, comment, promo_code, promo_discount)
-             VALUES ($1, 'new', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+                 city, address, payment_method, comment, promo_code, promo_discount,
+                 payment_status, paid_at)
+             VALUES ($1, 'new', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
              RETURNING *`,
             [
                 userId,
@@ -195,7 +204,9 @@ const createOrder = async (userId, checkoutData) => {
                 checkout.payment_method,
                 checkout.comment,
                 appliedPromo ? appliedPromo.code : "",
-                promoDiscount
+                promoDiscount,
+                paymentStatus,
+                paidAt
             ]
         )
         const order = orderRes.rows[0]
@@ -222,9 +233,17 @@ const createOrder = async (userId, checkoutData) => {
             )
         }
 
+        // Для онлайн-оплаты создаём попытку платежа в той же транзакции
+        let payment = null
+        if (isOnline && total > 0) {
+            payment = await ensurePaymentAttempt(client, order)
+        }
+
         await client.query("DELETE FROM basket_items WHERE basket_id = $1", [basket.id])
 
-        return formatOrder(order, createdItems)
+        const formattedOrder = formatOrder(order, createdItems)
+        if (isOnline) formattedOrder.payment = payment
+        return formattedOrder
     })
 }
 
@@ -377,6 +396,26 @@ const updateOrderStatus = async (orderId, status) => {
                     "UPDATE promo_codes SET used_count = used_count - 1, updated_at = now() WHERE code = $1 AND used_count > 0",
                     [order.promo_code]
                 )
+            }
+
+            // Оплаченный онлайн-заказ — возврат платежа; неоплаченная попытка просто закрывается
+            if (order.payment_status === "paid") {
+                await client.query(
+                    "UPDATE payments SET status = 'refunded', updated_at = now() WHERE order_id = $1 AND status = 'succeeded'",
+                    [id]
+                )
+                await client.query(
+                    "UPDATE orders SET payment_status = $1 WHERE id = $2",
+                    [order.total > 0 ? "refunded" : "unpaid", id]
+                )
+            } else if (order.payment_status === "pending") {
+                await client.query(
+                    `UPDATE payments
+                     SET status = 'failed', failure_reason = 'Заказ отменён', updated_at = now()
+                     WHERE order_id = $1 AND status = 'pending'`,
+                    [id]
+                )
+                await client.query("UPDATE orders SET payment_status = 'unpaid' WHERE id = $1", [id])
             }
         }
 

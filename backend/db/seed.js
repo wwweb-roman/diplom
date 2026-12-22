@@ -8,7 +8,7 @@ const seedData = JSON.parse(fs.readFileSync(path.join(__dirname, "seed-data.json
 const seed = async ({ silent = false } = {}) => {
     await withTransaction(async (client) => {
         await client.query(
-            "TRUNCATE promo_codes, favorites, reviews, order_items, orders, basket_items, baskets, products, categories, users RESTART IDENTITY CASCADE"
+            "TRUNCATE payments, promo_codes, favorites, reviews, order_items, orders, basket_items, baskets, products, categories, users RESTART IDENTITY CASCADE"
         )
 
         const categoryIds = new Map()

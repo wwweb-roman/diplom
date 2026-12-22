@@ -24,6 +24,12 @@ const {
     deletePromoCode,
     validatePromoCode
 } = require("./controllers/PromoCode")
+const {
+    createPaymentAttempt,
+    getPayment,
+    payWithTestCard,
+    handleWebhook
+} = require("./controllers/Payment")
 const { getCategories, addCategory, updateCategory, deleteCategory } = require("./controllers/Category")
 const authenticated = require("./middlewares/authenticated")
 const hasRole = require("./middlewares/hasRole")
@@ -302,6 +308,53 @@ server.post("/orders/:id/repeat", authenticated, async (req, res) => {
     } catch (e) {
         if (e.status) res.status(e.status).send({ error: e.message, data: null })
         else res.status(500).send({ error: "Не удалось повторить заказ", data: null })
+    }
+})
+
+// --- Онлайн-оплата ---
+
+const sendPaymentError = (res, e, fallback) => {
+    if (e.status) res.status(e.status).send({ error: e.message, data: null })
+    else res.status(500).send({ error: fallback, data: null })
+}
+
+// Webhook «платёжного провайдера»: без cookie, подлинность проверяется HMAC-подписью
+server.post("/payments/webhook", async (req, res) => {
+    try {
+        const data = await handleWebhook(req.body, req.get("X-Signature"))
+        res.send({ error: null, data })
+    } catch (e) {
+        sendPaymentError(res, e, "Не удалось обработать уведомление")
+    }
+})
+
+// Создать (или вернуть незавершённую) попытку оплаты онлайн-заказа
+server.post("/orders/:id/payment", authenticated, async (req, res) => {
+    try {
+        const data = await createPaymentAttempt(req.user._id, Number(req.params.id))
+        res.send({ error: null, data })
+    } catch (e) {
+        sendPaymentError(res, e, "Не удалось создать платёж")
+    }
+})
+
+// Данные платежа для страницы оплаты
+server.get("/payments/:id", authenticated, async (req, res) => {
+    try {
+        const data = await getPayment(req.user, Number(req.params.id))
+        res.send({ error: null, data })
+    } catch (e) {
+        sendPaymentError(res, e, "Не удалось загрузить платёж")
+    }
+})
+
+// Эмулятор платёжной формы: оплата тестовой картой
+server.post("/payments/:id/pay", authenticated, async (req, res) => {
+    try {
+        const data = await payWithTestCard(req.user, Number(req.params.id), req.body)
+        res.send({ error: null, data })
+    } catch (e) {
+        sendPaymentError(res, e, "Не удалось провести платёж")
     }
 })
 
