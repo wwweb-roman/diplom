@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Рюкзак City Pack 20 л">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="258" rx="92" ry="9" fill="#16211d" opacity="0.08"/>
+  <path d="M180 58 C180 40 220 40 220 58" fill="none" stroke="#ffd447" stroke-width="9" stroke-linecap="round"/>
+  <rect x="122" y="66" width="156" height="186" rx="46" fill="#2f3a35"/>
+  <path d="M122 112 C122 82 150 66 200 66 C250 66 278 82 278 112 Z" fill="#3d4b45"/>
+  <rect x="146" y="150" width="108" height="72" rx="22" fill="#243029"/>
+  <path d="M164 168 H236" stroke="#4a5a53" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="240" cy="168" r="6" fill="#ffd447"/>
+  <path d="M200 92 V112" stroke="#4a5a53" stroke-width="6" stroke-linecap="round"/>
+</svg>

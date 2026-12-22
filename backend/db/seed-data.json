@@ -1,0 +1,26 @@
+{
+  "users": [
+    { "name": "Admin", "login": "admin", "password": "admin123", "role": 0 },
+    { "name": "Демо", "login": "demo", "password": "demo123", "role": 2 }
+  ],
+  "categories": [
+    { "title": "electronics", "name": "Электроника" },
+    { "title": "home", "name": "Дом и кухня" },
+    { "title": "clothes", "name": "Одежда и обувь" },
+    { "title": "sport", "name": "Спорт и отдых" }
+  ],
+  "products": [
+    { "title": "Смартфон Nova", "price": 54990, "image_url": "/products/smartphone-nova.svg", "count": 24, "category": "electronics", "discount": 10 },
+    { "title": "Наушники Aurora Pro", "price": 12490, "image_url": "/products/headphones-aurora.svg", "count": 40, "category": "electronics", "discount": 15 },
+    { "title": "Умные часы Pulse S2", "price": 18990, "image_url": "/products/smartwatch-pulse.svg", "count": 18, "category": "electronics", "discount": 12 },
+    { "title": "Капсульная кофемашина Brew One", "price": 23990, "image_url": "/products/coffee-machine-brew.svg", "count": 12, "category": "home", "discount": 20 },
+    { "title": "Настольная лампа Lumen", "price": 3490, "image_url": "/products/lamp-lumen.svg", "count": 35, "category": "home", "discount": 10 },
+    { "title": "Аэрогриль Crisp 5 л", "price": 9990, "image_url": "/products/airfryer-crisp.svg", "count": 16, "category": "home", "discount": 25 },
+    { "title": "Кроссовки Urban Run", "price": 7490, "image_url": "/products/sneakers-urban.svg", "count": 42, "category": "clothes", "discount": 15 },
+    { "title": "Худи Oversize Basic", "price": 3990, "image_url": "/products/hoodie-basic.svg", "count": 60, "category": "clothes", "discount": 10 },
+    { "title": "Рюкзак City Pack 20 л", "price": 4590, "image_url": "/products/backpack-city.svg", "count": 28, "category": "clothes", "discount": 0 },
+    { "title": "Коврик для йоги Soft Grip", "price": 2490, "image_url": "/products/yoga-mat.svg", "count": 50, "category": "sport", "discount": 10 },
+    { "title": "Гантели разборные 20 кг", "price": 6990, "image_url": "/products/dumbbells-set.svg", "count": 14, "category": "sport", "discount": 15 },
+    { "title": "Бутылка для воды Aqua 750 мл", "price": 1290, "image_url": "/products/bottle-aqua.svg", "count": 80, "category": "sport", "discount": 0 }
+  ]
+}

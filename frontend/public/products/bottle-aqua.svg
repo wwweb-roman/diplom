@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Бутылка для воды Aqua 750 мл">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="262" rx="62" ry="8" fill="#16211d" opacity="0.08"/>
+  <path d="M220 64 C244 56 250 84 230 88" fill="none" stroke="#0e5c44" stroke-width="8" stroke-linecap="round"/>
+  <rect x="182" y="52" width="36" height="38" rx="9" fill="#cfd6d2"/>
+  <rect x="184" y="74" width="32" height="8" rx="4" fill="#aab4ae"/>
+  <rect x="190" y="88" width="20" height="22" fill="#0e5c44"/>
+  <rect x="158" y="104" width="84" height="134" rx="28" fill="#0e5c44"/>
+  <rect x="158" y="158" width="84" height="24" fill="#ffd447"/>
+  <path d="M176 120 C174 146 174 196 178 222" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.35"/>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Худи Oversize Basic">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="262" rx="112" ry="9" fill="#16211d" opacity="0.08"/>
+  <path d="M128 98 L72 190 L108 214 L148 152 Z" fill="#65815c"/>
+  <path d="M272 98 L328 190 L292 214 L252 152 Z" fill="#65815c"/>
+  <path d="M132 94 C156 80 244 80 268 94 L276 238 C232 250 168 250 124 238 Z" fill="#7d9a70"/>
+  <path d="M164 94 C164 58 236 58 236 94 C220 110 180 110 164 94 Z" fill="#65815c"/>
+  <path d="M182 92 C187 78 213 78 218 92 C208 102 192 102 182 92 Z" fill="#16211d" opacity="0.3"/>
+  <path d="M158 194 L242 194 L232 226 C218 232 182 232 168 226 Z" fill="#65815c"/>
+  <path d="M190 106 L186 140 M210 106 L214 140" stroke="#f4f7f3" stroke-width="5" stroke-linecap="round"/>
+  <rect x="124" y="228" width="152" height="16" rx="8" fill="#65815c"/>
+</svg>

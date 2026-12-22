@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Наушники Aurora Pro">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="256" rx="96" ry="9" fill="#16211d" opacity="0.08"/>
+  <path d="M112 176 V142 C112 94 150 58 200 58 C250 58 288 94 288 142 V176" fill="none" stroke="#16211d" stroke-width="16" stroke-linecap="round"/>
+  <path d="M128 176 V144 C128 104 159 76 200 76 C241 76 272 104 272 144 V176" fill="none" stroke="#f4f7f3" stroke-width="6" stroke-linecap="round"/>
+  <rect x="92" y="148" width="60" height="94" rx="27" fill="#0e5c44"/>
+  <rect x="248" y="148" width="60" height="94" rx="27" fill="#0e5c44"/>
+  <rect x="132" y="164" width="20" height="62" rx="10" fill="#e9dfcf"/>
+  <rect x="248" y="164" width="20" height="62" rx="10" fill="#e9dfcf"/>
+  <circle cx="122" cy="195" r="7" fill="#ffd447"/>
+</svg>

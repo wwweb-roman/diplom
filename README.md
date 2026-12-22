@@ -27,12 +27,12 @@ cd backend
 npm install
 cp .env.example .env     # при необходимости поправьте DATABASE_URL
 npm run db:init          # создаёт таблицы (backend/db/schema.sql)
-npm run db:seed          # заполняет демо-данными из test.*.json
+npm run db:seed          # заполняет демо-данными из backend/db/seed-data.json
 npm start                # http://localhost:3000
 ```
 
-`db:seed` очищает таблицы и загружает демо-данные: 4 категории, 9 товаров, пользователей и корзины.
-Создаётся администратор **admin / admin123** (для входа в `/admin`).
+`db:seed` очищает таблицы и загружает демо-каталог из `backend/db/seed-data.json`: 4 категории и 12 товаров (иллюстрации лежат в `frontend/public/products`).
+Создаются два пользователя: администратор **admin / admin123** (для входа в `/admin`) и покупатель **demo / demo123**.
 
 ### 3. Frontend
 

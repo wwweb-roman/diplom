@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Кроссовки Urban Run">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="204" cy="252" rx="132" ry="9" fill="#16211d" opacity="0.08"/>
+  <path d="M78 210 C78 196 92 192 106 192 L296 192 C320 192 336 204 336 220 L336 230 C336 241 327 248 314 248 L100 248 C86 248 78 238 78 226 Z" fill="#ffffff" stroke="#16211d" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M94 198 C92 166 106 140 134 136 L172 148 C198 126 238 118 270 130 C302 142 324 168 330 198 Z" fill="#0e5c44" stroke="#16211d" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M264 198 C272 164 298 150 322 160 C332 170 332 184 330 198 Z" fill="#ffffff" stroke="#16211d" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M94 198 C92 174 100 154 114 144 L128 158 C116 168 110 182 110 198 Z" fill="#ffd447"/>
+  <path d="M172 150 L206 144 M180 163 L216 157 M188 176 L226 170" stroke="#f4f7f3" stroke-width="7" stroke-linecap="round"/>
+  <path d="M128 194 C156 176 198 176 230 194" fill="none" stroke="#ffd447" stroke-width="8" stroke-linecap="round"/>
+  <path d="M110 226 H306" stroke="#e3e9e4" stroke-width="6" stroke-linecap="round"/>
+</svg>
