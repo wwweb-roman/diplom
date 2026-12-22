@@ -28,7 +28,8 @@ const {
     createPaymentAttempt,
     getPayment,
     payWithTestCard,
-    handleWebhook
+    handleWebhook,
+    handleYooKassaWebhook
 } = require("./controllers/Payment")
 const { getCategories, addCategory, updateCategory, deleteCategory } = require("./controllers/Category")
 const authenticated = require("./middlewares/authenticated")
@@ -318,13 +319,23 @@ const sendPaymentError = (res, e, fallback) => {
     else res.status(500).send({ error: fallback, data: null })
 }
 
-// Webhook «платёжного провайдера»: без cookie, подлинность проверяется HMAC-подписью
+// Webhook встроенного эмулятора: без cookie, подлинность проверяется HMAC-подписью
 server.post("/payments/webhook", async (req, res) => {
     try {
         const data = await handleWebhook(req.body, req.get("X-Signature"))
         res.send({ error: null, data })
     } catch (e) {
         sendPaymentError(res, e, "Не удалось обработать уведомление")
+    }
+})
+
+// Webhook ЮKassa: подлинность подтверждается запросом платежа к API ЮKassa
+server.post("/payments/webhook/yookassa", async (req, res) => {
+    try {
+        const data = await handleYooKassaWebhook(req.body)
+        res.send({ error: null, data })
+    } catch (e) {
+        sendPaymentError(res, e, "Не удалось обработать уведомление ЮKassa")
     }
 })
 

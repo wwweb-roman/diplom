@@ -97,12 +97,15 @@ CREATE TABLE IF NOT EXISTS payments (
     status              VARCHAR(20)  NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'succeeded', 'failed', 'refunded')),
     provider            VARCHAR(30)  NOT NULL DEFAULT 'mock',
     provider_payment_id VARCHAR(100) NOT NULL UNIQUE,
+    confirmation_url    TEXT         NOT NULL DEFAULT '',
     card_last4          VARCHAR(4),
     failure_reason      TEXT         NOT NULL DEFAULT '',
     created_at          TIMESTAMPTZ  NOT NULL DEFAULT now(),
     updated_at          TIMESTAMPTZ  NOT NULL DEFAULT now(),
     paid_at             TIMESTAMPTZ
 );
+
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS confirmation_url TEXT NOT NULL DEFAULT '';
 
 CREATE INDEX IF NOT EXISTS idx_payments_order_id ON payments (order_id);
 

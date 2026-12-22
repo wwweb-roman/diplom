@@ -216,3 +216,85 @@ describe("Payment page", () => {
         expect(await screen.findByText("Мои заказы")).toBeInTheDocument()
     })
 })
+
+describe("Payment page: YooKassa", () => {
+    const yookassaPending = {
+        ...pendingPayment,
+        provider: "yookassa",
+        provider_payment_id: "yk_1",
+        confirmation_url: "https://yoomoney.ru/checkout/payments/v2/contract?orderId=yk_1"
+    }
+
+    beforeEach(() => {
+        getPayment.mockReset()
+        payPayment.mockReset()
+        createPayment.mockReset()
+        getPayment.mockResolvedValue({ error: null, data: yookassaPending, status: 200 })
+    })
+
+    it("shows the redirect link to YooKassa instead of the card form", async () => {
+        renderPayment()
+
+        expect(await screen.findByRole("heading", { name: "Оплата заказа №5" })).toBeInTheDocument()
+        expect(screen.getByText("Оплата через ЮKassa")).toBeInTheDocument()
+        const link = screen.getByRole("link", { name: "Перейти к оплате" })
+        expect(link).toHaveAttribute("href", yookassaPending.confirmation_url)
+        expect(screen.queryByLabelText("Номер карты")).not.toBeInTheDocument()
+        expect(screen.queryByText("Тестовый режим")).not.toBeInTheDocument()
+        expect(screen.getByRole("button", { name: "Проверить статус" })).toBeInTheDocument()
+        expect(payPayment).not.toHaveBeenCalled()
+    })
+
+    it("checks the status on demand and shows success once YooKassa confirms payment", async () => {
+        const user = userEvent.setup()
+        getPayment
+            .mockResolvedValueOnce({ error: null, data: yookassaPending, status: 200 })
+            .mockResolvedValue({
+                error: null,
+                data: {
+                    ...yookassaPending,
+                    status: "succeeded",
+                    card_last4: "4477",
+                    paidAt: "2026-12-23T10:05:00.000Z",
+                    order_payment_status: "paid"
+                },
+                status: 200
+            })
+        renderPayment()
+
+        await screen.findByRole("heading", { name: "Оплата заказа №5" })
+        await user.click(screen.getByRole("button", { name: "Проверить статус" }))
+
+        await waitFor(() => expect(getPayment).toHaveBeenCalledTimes(2))
+        expect(await screen.findByRole("heading", { name: "Платёж прошёл" })).toBeInTheDocument()
+        expect(screen.getByText(/Заказ №5 оплачен картой •••• 4477/)).toBeInTheDocument()
+    })
+
+    it("shows a declined YooKassa payment and starts a new attempt on retry", async () => {
+        const user = userEvent.setup()
+        const retryPayment = {
+            ...yookassaPending,
+            _id: 2,
+            provider_payment_id: "yk_2",
+            confirmation_url: "https://yoomoney.ru/checkout/payments/v2/contract?orderId=yk_2"
+        }
+        getPayment
+            .mockResolvedValueOnce({
+                error: null,
+                data: { ...yookassaPending, status: "failed", failure_reason: "Недостаточно средств на карте" },
+                status: 200
+            })
+            .mockResolvedValue({ error: null, data: retryPayment, status: 200 })
+        createPayment.mockResolvedValue({ error: null, data: retryPayment, status: 200 })
+        renderPayment()
+
+        expect(await screen.findByRole("heading", { name: "Платёж не прошёл" })).toBeInTheDocument()
+        expect(screen.getByRole("alert")).toHaveTextContent("Недостаточно средств на карте")
+
+        await user.click(screen.getByRole("button", { name: "Попробовать снова" }))
+
+        await waitFor(() => expect(createPayment).toHaveBeenCalledWith(5))
+        expect(await screen.findByRole("heading", { name: "Оплата заказа №5" })).toBeInTheDocument()
+        expect(screen.getByRole("link", { name: "Перейти к оплате" })).toHaveAttribute("href", retryPayment.confirmation_url)
+    })
+})

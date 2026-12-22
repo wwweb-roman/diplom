@@ -63,6 +63,7 @@ const PaymentContainer = ({ className }) => {
     const [isPaying, setIsPaying] = useState(false)
     const [payError, setPayError] = useState("")
     const [isRetrying, setIsRetrying] = useState(false)
+    const [isRefreshing, setIsRefreshing] = useState(false)
 
     const {
         register,
@@ -182,6 +183,33 @@ const PaymentContainer = ({ className }) => {
         }
     }
 
+    const handleRefresh = async () => {
+        if (isRefreshing || !state.payment) return
+
+        setIsRefreshing(true)
+        setPayError("")
+
+        try {
+            const result = await getPayment(paymentId)
+
+            if (result.status === 401) {
+                logoutAndRedirect()
+                return
+            }
+
+            if (result.error) {
+                setPayError(result.error)
+                return
+            }
+
+            setState((prev) => ({ ...prev, payment: result.data }))
+        } catch {
+            setPayError("Не удалось проверить статус платежа. Попробуйте позже")
+        } finally {
+            setIsRefreshing(false)
+        }
+    }
+
     if (!user || state.paymentId !== paymentId || state.isLoading) {
         return <div className={className}><Loader /></div>
     }
@@ -265,6 +293,48 @@ const PaymentContainer = ({ className }) => {
                             </button>
                         )}
                         <button type="button" className="secondary-btn" onClick={() => navigate("/orders")}>К заказам</button>
+                    </div>
+                </div>
+            </div>
+        )
+    }
+
+    // Внешний провайдер (ЮKassa): карту вводит на своей странице, мы показываем переход и статус
+    if (payment.provider !== "mock") {
+        return (
+            <div className={className}>
+                <div className="pay-card">
+                    <div className="pay-head">
+                        <p className="pay-badge">
+                            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <rect x="5" y="11" width="14" height="9" rx="2" />
+                                <path d="M8 11V8a4 4 0 018 0v3" />
+                            </svg>
+                            Оплата через ЮKassa
+                        </p>
+                        <h1>Оплата заказа №{payment.order}</h1>
+                        <p className="pay-amount">{formatPrice(payment.amount)}</p>
+                    </div>
+
+                    <p className="pay-note">
+                        Оплата проходит на защищённой странице ЮKassa. После оплаты вы вернётесь на эту страницу —
+                        статус заказа обновится автоматически.
+                    </p>
+
+                    {payError && <p className="server-error" role="alert">{payError}</p>}
+
+                    <div className="external-actions">
+                        {payment.confirmation_url && (
+                            <a className="primary-btn external-link" href={payment.confirmation_url}>
+                                Перейти к оплате
+                            </a>
+                        )}
+                        <button type="button" className="secondary-btn" onClick={handleRefresh} disabled={isRefreshing}>
+                            {isRefreshing ? "Проверяем статус…" : "Проверить статус"}
+                        </button>
+                        <button type="button" className="link-btn" onClick={() => navigate("/orders")}>
+                            Вернуться к заказам
+                        </button>
                     </div>
                 </div>
             </div>
@@ -438,6 +508,25 @@ export const Payment = styled(PaymentContainer)`
         color: var(--muted);
         font-size: 14px;
         line-height: 1.55;
+    }
+
+    .pay-note {
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.55;
+    }
+
+    .external-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .external-link {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
     }
 
     .pay-form {

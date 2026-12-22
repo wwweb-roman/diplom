@@ -6,7 +6,7 @@ const {
     assertPromoUsable,
     calculatePromoDiscount
 } = require("./PromoCode")
-const { ensurePaymentAttempt } = require("./Payment")
+const { ensurePaymentAttempt, refundOrderPayment } = require("./Payment")
 
 const ORDER_STATUSES = ["new", "processing", "done", "cancelled"]
 const DELIVERY_METHODS = ["pickup", "courier"]
@@ -398,25 +398,9 @@ const updateOrderStatus = async (orderId, status) => {
                 )
             }
 
-            // Оплаченный онлайн-заказ — возврат платежа; неоплаченная попытка просто закрывается
-            if (order.payment_status === "paid") {
-                await client.query(
-                    "UPDATE payments SET status = 'refunded', updated_at = now() WHERE order_id = $1 AND status = 'succeeded'",
-                    [id]
-                )
-                await client.query(
-                    "UPDATE orders SET payment_status = $1 WHERE id = $2",
-                    [order.total > 0 ? "refunded" : "unpaid", id]
-                )
-            } else if (order.payment_status === "pending") {
-                await client.query(
-                    `UPDATE payments
-                     SET status = 'failed', failure_reason = 'Заказ отменён', updated_at = now()
-                     WHERE order_id = $1 AND status = 'pending'`,
-                    [id]
-                )
-                await client.query("UPDATE orders SET payment_status = 'unpaid' WHERE id = $1", [id])
-            }
+            // Оплаченный онлайн-заказ — возврат платежа (для ЮKassa — через её API);
+            // неоплаченная попытка закрывается, платёж ЮKassa отменяется
+            await refundOrderPayment(client, order)
         }
 
         await client.query("UPDATE orders SET status = $1 WHERE id = $2", [status, id])
