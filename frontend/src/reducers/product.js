@@ -4,6 +4,7 @@ const initialStateProduct = {
     selectedCategory: "all",
     selectedProduct: {},
     basket: {},
+    favorites: [],
     globalError: "",
     user: null,
     adminData: null,
@@ -60,12 +61,20 @@ export const product = (state = initialStateProduct, action) => {
             }
         }
 
+        case "SET_FAVORITES": {
+            return {
+                ...state,
+                favorites: action.payload
+            }
+        }
+
         case "SET_USER": {
             return {
                 ...state,
                 user: action.payload,
-                // при выходе/сбросе сессии очищаем корзину предыдущего пользователя
-                basket: action.payload ? state.basket : {}
+                // при выходе/сбросе сессии очищаем корзину и избранное предыдущего пользователя
+                basket: action.payload ? state.basket : {},
+                favorites: action.payload ? state.favorites : []
             }
         }
 

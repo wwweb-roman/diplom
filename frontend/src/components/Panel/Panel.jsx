@@ -6,10 +6,11 @@ import LoginSVG from "../../assets/svg/login.svg?react"
 import BasketSVG from "../../assets/svg/basket.svg?react"
 import LogoutSVG from "../../assets/svg/logout.svg?react"
 import OrdersSVG from "../../assets/svg/orders.svg?react"
+import HeartSVG from "../../assets/svg/heart.svg?react"
 import { postLogout } from "../../api"
 import { Loader } from "../Loader/Loader"
 import { actionGlobalError, actionUser } from "../../actions"
-import { selectorBasket, selectorUser } from "../../selectors"
+import { selectorBasket, selectorUser, selectorFavorites } from "../../selectors"
 import { useFetchData } from "../../hooks"
 
 const PanelContainer = ({ className }) => {
@@ -17,6 +18,7 @@ const PanelContainer = ({ className }) => {
     const navigate = useNavigate()
     const user = useSelector(selectorUser)
     const basket = useSelector(selectorBasket)
+    const favorites = useSelector(selectorFavorites)
 
     const { fetchData, isLoading } = useFetchData()
 
@@ -39,6 +41,11 @@ const PanelContainer = ({ className }) => {
 
                 {user && <ButtonPanel onClick={() => navigate("/orders")} icon={<OrdersSVG />} aria-label="Заказы">
                     <span className="label">Заказы</span>
+                </ButtonPanel>}
+
+                {user && <ButtonPanel onClick={() => navigate("/favorites")} icon={<HeartSVG />} aria-label="Избранное">
+                    <span className="label">Избранное</span>
+                    {favorites.length > 0 && <span className="fav-badge">{favorites.length}</span>}
                 </ButtonPanel>}
 
                 <ButtonPanel onClick={() => navigate("/basket")} icon={<BasketSVG />} aria-label="Корзина">
@@ -103,6 +110,21 @@ export const Panel = styled(PanelContainer)`
         border-radius: 999px;
         background: var(--highlight);
         color: var(--highlight-ink);
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .fav-badge {
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: var(--favorite);
+        color: #fff;
         font-size: 12px;
         font-weight: 700;
         line-height: 1;

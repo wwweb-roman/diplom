@@ -1,7 +1,7 @@
 import styled from "styled-components"
 import { Loader, Search, SectionPathToProduct, RatingStars } from "../../components"
 import { useSelector, useDispatch } from "react-redux"
-import { selectorBasket, selectorProduct, selectorUser } from "../../selectors"
+import { selectorBasket, selectorProduct, selectorUser, selectorFavorites } from "../../selectors"
 import { useEffect, useRef, useState } from "react"
 import {
     getProduct,
@@ -11,12 +11,15 @@ import {
     getProductReviews,
     postProductReview,
     putProductReview,
-    deleteProductReview
+    deleteProductReview,
+    postFavorite,
+    deleteFavorite
 } from "../../api"
 import { useParams, useNavigate } from "react-router"
-import { actionProduct, actionGlobalError, actionBasket, actionUser } from "../../actions"
+import { actionProduct, actionGlobalError, actionBasket, actionUser, actionFavorites } from "../../actions"
 import { useFetchData } from "../../hooks"
 import { discountCalculation, formatPrice } from "../../utils"
+import HeartSVG from "../../assets/svg/heart.svg?react"
 
 const pluralizeReviews = (count) => {
     const mod10 = count % 10
@@ -40,9 +43,11 @@ const ProductContainer = ({ className }) => {
     const user = useSelector(selectorUser)
     const basket = useSelector(selectorBasket)
     const product = useSelector(selectorProduct)
+    const favorites = useSelector(selectorFavorites)
     const { fetchData, isLoading } = useFetchData()
     const requestedId = useRef(null)
 
+    const [favoritePending, setFavoritePending] = useState(false)
     const [reviewsState, setReviewsState] = useState({ productId: null, data: null, error: "" })
     const [reviewDraft, setReviewDraft] = useState(null)
     const [reviewError, setReviewError] = useState("")
@@ -167,6 +172,39 @@ const ProductContainer = ({ className }) => {
         }
     }
 
+    const handleToggleFavorite = async () => {
+        if (!user) {
+            navigate("/login")
+            return
+        }
+        if (favoritePending || !product?._id) return
+
+        setFavoritePending(true)
+        try {
+            const result = favorites.includes(product._id)
+                ? await deleteFavorite(product._id)
+                : await postFavorite(product._id)
+
+            if (result.status === 401) {
+                localStorage.removeItem("user")
+                dispatch(actionUser(null))
+                navigate("/login")
+                return
+            }
+            if (result.error) {
+                dispatch(actionGlobalError(result.error))
+                navigate("/errors")
+                return
+            }
+            dispatch(actionFavorites(result.data.ids))
+        } catch {
+            dispatch(actionGlobalError("Не удалось обновить избранное"))
+            navigate("/errors")
+        } finally {
+            setFavoritePending(false)
+        }
+    }
+
     const isBasketReady = !user || Object.keys(basket).length > 0
     const isProductLoading = product !== null && !Object.keys(product).length
 
@@ -191,6 +229,7 @@ const ProductContainer = ({ className }) => {
 
     const finalPrice = discountCalculation(price, discount)
     const inBasket = (basket.products || []).some(item => String(item.product?._id) === String(_id))
+    const isFavorite = favorites.includes(_id)
     const reviewAverage = reviewsData ? Number(reviewsData.average) : Number(product.rating_average || 0)
     const reviewCount = reviewsData ? reviewsData.count : (product.rating_count || 0)
 
@@ -265,6 +304,17 @@ const ProductContainer = ({ className }) => {
                                 Добавить в корзину
                             </button>
                         )}
+
+                        <button
+                            type="button"
+                            className={isFavorite ? "fav-btn active" : "fav-btn"}
+                            onClick={handleToggleFavorite}
+                            disabled={favoritePending}
+                            aria-pressed={isFavorite}
+                        >
+                            <HeartSVG aria-hidden="true" />
+                            <span>{isFavorite ? "В избранном" : "В избранное"}</span>
+                        </button>
                     </div>
 
                     {description && (
@@ -587,6 +637,55 @@ export const Product = styled(ProductContainer)`
 
     .link-btn:hover {
         text-decoration: underline;
+    }
+
+    .fav-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 48px;
+        padding: 0 18px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-strong);
+        background-color: var(--surface);
+        color: var(--ink);
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .fav-btn:hover {
+        border-color: var(--favorite);
+        color: var(--favorite);
+    }
+
+    .fav-btn svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .fav-btn svg path {
+        fill: transparent;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linejoin: round;
+        transition: fill 0.15s ease;
+    }
+
+    .fav-btn.active {
+        color: var(--favorite);
+        border-color: var(--favorite);
+        background-color: #fff5f6;
+    }
+
+    .fav-btn.active svg path {
+        fill: currentColor;
+    }
+
+    .fav-btn:disabled {
+        opacity: 0.6;
+        cursor: default;
     }
 
     .details {

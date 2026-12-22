@@ -226,5 +226,9 @@
     { "product": "Кроссовки Urban Run", "user": "demo", "rating": 5, "text": "Отлично сидят, бегать в них комфортно." },
     { "product": "Коврик для йоги Soft Grip", "user": "anna", "rating": 5, "text": "Не скользит даже на плитке, приятный на ощупь." },
     { "product": "Бутылка для воды Aqua 750 мл", "user": "demo", "rating": 4, "text": "Держит холод почти сутки, крышка не протекает." }
+  ],
+  "favorites": [
+    { "user": "demo", "product": "Умные часы Pulse S2" },
+    { "user": "demo", "product": "Настольная лампа Lumen" }
   ]
 }

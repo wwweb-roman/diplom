@@ -1,9 +1,9 @@
 import styled from "styled-components"
 import { useNavigate, useLocation } from "react-router"
 import { ErrorMessage } from "../ErrorMessage/ErrorMessage"
-import { getBasket, postAuth, postRegistr } from "../../api"
+import { getBasket, getFavorites, postAuth, postRegistr } from "../../api"
 import { useDispatch } from "react-redux"
-import { actionBasket, actionGlobalError, actionUser } from "../../actions"
+import { actionBasket, actionFavorites, actionGlobalError, actionUser } from "../../actions"
 import { useState } from "react"
 
 const AUTH_ERROR_MESSAGES = {
@@ -54,6 +54,12 @@ const AuthRegisterContainer = ({ className, htmlInfo, formHook }) => {
             }
 
             dispatch(actionBasket(basketResponse.data))
+
+            const favoritesResponse = await getFavorites()
+            if (!favoritesResponse.error && favoritesResponse.data) {
+                dispatch(actionFavorites(favoritesResponse.data.ids))
+            }
+
             navigate("/")
         } catch {
             setServerError("Не удалось выполнить запрос. Попробуйте позже")

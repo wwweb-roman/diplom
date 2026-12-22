@@ -15,6 +15,7 @@ const {
 const { getBasket, addProductOnBasket, deleteProductOnBasket, putProductOnBasketSelectedCount } = require("./controllers/Basket")
 const { createOrder, getOrders, getAllOrders, updateOrderStatus } = require("./controllers/Order")
 const { getReviewBundle, createReview, updateReview, deleteReview, getAllReviews, deleteReviewByAdmin } = require("./controllers/Review")
+const { getFavorites, addFavorite, removeFavorite } = require("./controllers/Favorite")
 const { getCategories, addCategory, updateCategory, deleteCategory } = require("./controllers/Category")
 const authenticated = require("./middlewares/authenticated")
 const hasRole = require("./middlewares/hasRole")
@@ -206,6 +207,36 @@ server.put("/basket/:userId/:productId/selected_count", authenticated, isBasketO
         res.send({ error: null, data: basket })
     } catch (e) {
         res.send({ error: e.message || "Unknown error", data: null })
+    }
+})
+
+// page Favorites
+
+server.get("/favorites", authenticated, async (req, res) => {
+    try {
+        const data = await getFavorites(req.user._id)
+        res.send({ error: null, data })
+    } catch (e) {
+        res.status(500).send({ error: "Не удалось загрузить избранное", data: null })
+    }
+})
+
+server.post("/favorites/:productId", authenticated, async (req, res) => {
+    try {
+        const data = await addFavorite(req.user._id, Number(req.params.productId))
+        res.status(201).send({ error: null, data })
+    } catch (e) {
+        if (e.status) res.status(e.status).send({ error: e.message, data: null })
+        else res.status(500).send({ error: "Не удалось добавить в избранное", data: null })
+    }
+})
+
+server.delete("/favorites/:productId", authenticated, async (req, res) => {
+    try {
+        const data = await removeFavorite(req.user._id, Number(req.params.productId))
+        res.send({ error: null, data })
+    } catch (e) {
+        res.status(500).send({ error: "Не удалось убрать из избранного", data: null })
     }
 })
 

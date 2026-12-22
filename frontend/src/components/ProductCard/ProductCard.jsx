@@ -1,9 +1,13 @@
 import styled from "styled-components"
+import { useState } from "react"
 import { useNavigate } from "react-router"
-import { useDispatch } from "react-redux"
-import { actionProduct } from "../../actions"
+import { useDispatch, useSelector } from "react-redux"
+import { actionProduct, actionGlobalError, actionUser, actionFavorites } from "../../actions"
+import { selectorUser, selectorFavorites } from "../../selectors"
+import { postFavorite, deleteFavorite } from "../../api"
 import { discountCalculation, formatPrice } from "../../utils"
 import { RatingStars } from "../RatingStars/RatingStars"
+import HeartSVG from "../../assets/svg/heart.svg?react"
 
 const ProductCardContainer = ({ className, product }) => {
 
@@ -11,12 +15,49 @@ const ProductCardContainer = ({ className, product }) => {
 
     const navigate = useNavigate()
     const dispatch = useDispatch()
+    const user = useSelector(selectorUser)
+    const favorites = useSelector(selectorFavorites)
+
+    const [favoritePending, setFavoritePending] = useState(false)
 
     const finalPrice = discountCalculation(price, discount)
+    const isFavorite = favorites.includes(_id)
 
     const handleClickProduct = () => {
         dispatch(actionProduct(product))
         navigate(`/product/${_id}`)
+    }
+
+    const handleToggleFavorite = async () => {
+        if (!user) {
+            navigate("/login")
+            return
+        }
+        if (favoritePending) return
+
+        setFavoritePending(true)
+        try {
+            const result = isFavorite ? await deleteFavorite(_id) : await postFavorite(_id)
+
+            if (result.status === 401) {
+                localStorage.removeItem("user")
+                dispatch(actionUser(null))
+                navigate("/login")
+                return
+            }
+            if (result.error) {
+                dispatch(actionGlobalError(result.error))
+                navigate("/errors")
+                return
+            }
+
+            dispatch(actionFavorites(result.data.ids))
+        } catch {
+            dispatch(actionGlobalError("Не удалось обновить избранное"))
+            navigate("/errors")
+        } finally {
+            setFavoritePending(false)
+        }
     }
 
     return (
@@ -24,6 +65,17 @@ const ProductCardContainer = ({ className, product }) => {
             <div className="media">
                 <img className="image" src={image_url} alt={title} loading="lazy" />
                 {discount > 0 && <span className="discount">−{discount}%</span>}
+                <button
+                    type="button"
+                    className={isFavorite ? "favorite-btn active" : "favorite-btn"}
+                    onClick={handleToggleFavorite}
+                    disabled={favoritePending}
+                    aria-pressed={isFavorite}
+                    aria-label={isFavorite ? `Убрать «${title}» из избранного` : `Добавить «${title}» в избранное`}
+                    title={isFavorite ? "Убрать из избранного" : "В избранное"}
+                >
+                    <HeartSVG aria-hidden="true" />
+                </button>
             </div>
             <div className="body">
                 <h3 title={title}>{title}</h3>
@@ -84,6 +136,55 @@ export const ProductCard = styled(ProductCardContainer)`
         font-size: 13px;
         font-weight: 700;
         line-height: 1.3;
+    }
+
+    .favorite-btn {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: 38px;
+        height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background-color: rgba(255, 255, 255, 0.95);
+        color: var(--muted);
+        cursor: pointer;
+        transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .favorite-btn:hover {
+        color: var(--favorite);
+        border-color: var(--favorite);
+    }
+
+    .favorite-btn.active {
+        color: var(--favorite);
+        border-color: var(--favorite);
+    }
+
+    .favorite-btn:disabled {
+        opacity: 0.6;
+        cursor: default;
+    }
+
+    .favorite-btn svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .favorite-btn svg path {
+        fill: transparent;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linejoin: round;
+        transition: fill 0.15s ease;
+    }
+
+    .favorite-btn.active svg path {
+        fill: currentColor;
     }
 
     .body {

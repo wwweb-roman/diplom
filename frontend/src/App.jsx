@@ -1,11 +1,11 @@
 import './App.css'
-import { Basket, Checkout, Orders, Products, Product, Login, Registration, Admin, NotFound, ErrorPage } from './pages'
+import { Basket, Checkout, Orders, Favorites, Products, Product, Login, Registration, Admin, NotFound, ErrorPage } from './pages'
 import { Routes, Route } from "react-router"
 import { Header, Loader } from './components'
 import { useDispatch } from 'react-redux'
 import { useEffect, useState } from 'react'
-import { actionUser } from './actions'
-import { getMe } from './api'
+import { actionUser, actionFavorites } from './actions'
+import { getMe, getFavorites } from './api'
 
 function App() {
 
@@ -22,6 +22,14 @@ function App() {
         } else {
           localStorage.setItem("user", JSON.stringify(data))
           dispatch(actionUser(data))
+          // Подтягиваем избранное пользователя для сердечек и счётчика в шапке
+          getFavorites()
+            .then((favoritesResult) => {
+              if (!favoritesResult.error && favoritesResult.data) {
+                dispatch(actionFavorites(favoritesResult.data.ids))
+              }
+            })
+            .catch(() => {})
         }
       })
       .catch(() => {
@@ -45,6 +53,7 @@ function App() {
         <Route path='/basket' element={<Basket />} />
         <Route path='/checkout' element={<Checkout />} />
         <Route path='/orders' element={<Orders />} />
+        <Route path='/favorites' element={<Favorites />} />
         <Route path='/login' element={<Login />} />
         <Route path='/registration' element={<Registration />} />
         <Route path='/admin' element={<Admin />} />

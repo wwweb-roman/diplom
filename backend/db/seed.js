@@ -8,7 +8,7 @@ const seedData = JSON.parse(fs.readFileSync(path.join(__dirname, "seed-data.json
 const seed = async () => {
     await withTransaction(async (client) => {
         await client.query(
-            "TRUNCATE reviews, order_items, orders, basket_items, baskets, products, categories, users RESTART IDENTITY CASCADE"
+            "TRUNCATE favorites, reviews, order_items, orders, basket_items, baskets, products, categories, users RESTART IDENTITY CASCADE"
         )
 
         const categoryIds = new Map()
@@ -68,12 +68,25 @@ const seed = async () => {
                 [productId, user.id, user.name, review.rating, review.text ?? ""]
             )
         }
+
+        for (const favorite of seedData.favorites ?? []) {
+            const productId = productIds.get(favorite.product)
+            const user = usersByLogin.get(favorite.user)
+            if (!productId || !user) {
+                throw new Error(`Cannot seed favorite: unknown product "${favorite.product}" or user "${favorite.user}"`)
+            }
+            await client.query(
+                "INSERT INTO favorites (user_id, product_id) VALUES ($1, $2) ON CONFLICT (user_id, product_id) DO NOTHING",
+                [user.id, productId]
+            )
+        }
     })
 
     const logins = seedData.users.map((user) => `${user.login} / ${user.password}`).join(", ")
     console.log(
         `Seeded: ${seedData.categories.length} categories, ${seedData.products.length} products, ` +
-        `${seedData.users.length} users (${logins}), ${(seedData.reviews ?? []).length} reviews`
+        `${seedData.users.length} users (${logins}), ${(seedData.reviews ?? []).length} reviews, ` +
+        `${(seedData.favorites ?? []).length} favorites`
     )
 }
 
