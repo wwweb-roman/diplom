@@ -6,6 +6,7 @@ const { pool } = require("./db")
 const { register, login, getUsers, addUsers, updateUser, deleteUser, updateProfile, changePassword } = require("./controllers/User")
 const {
     getProducts,
+    getProductFacets,
     getProduct,
     addProduct,
     updateProduct,
@@ -117,11 +118,21 @@ const isBasketOwner = (req, res, next) => {
 
 server.get("/products", async (req, res) => {
     try {
-        const { limit_page, query_text, page, price_find, selected_category } = req.query
-
-        const products = await getProducts(limit_page, query_text, page, price_find, selected_category)
+        // limit_page, query_text, page, sort (или устаревший price_find), selected_category,
+        // price_min, price_max, color, in_stock, discounted, rating_min
+        const products = await getProducts(req.query)
         res.send({ error: null, data: products })
 
+    } catch (e) {
+        res.send({ error: e.message || "Unknown error", data: null })
+    }
+})
+
+// Счётчики для панели фильтров: категории, цвета, диапазон цен, наличие, скидки, рейтинг
+server.get("/products/facets", async (req, res) => {
+    try {
+        const facets = await getProductFacets(req.query)
+        res.send({ error: null, data: facets })
     } catch (e) {
         res.send({ error: e.message || "Unknown error", data: null })
     }

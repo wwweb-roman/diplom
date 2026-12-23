@@ -1,13 +1,15 @@
 import { useDispatch, useSelector } from "react-redux"
 import styled from "styled-components"
 import { actionSelectedCategory } from "../../actions"
-import { selectorSelectedCategory } from "../../selectors"
+import { selectorFacets, selectorSelectedCategory } from "../../selectors"
 
 const CategoryCardContainer = ({ className, category }) => {
 
     const dispatch = useDispatch()
     const { name, title } = category
     const selectedCategory = useSelector(selectorSelectedCategory)
+    const facets = useSelector(selectorFacets)
+    const count = facets?.categories ? (facets.categories.find(item => item.title === title)?.count ?? 0) : undefined
 
     return (
         <button
@@ -17,6 +19,7 @@ const CategoryCardContainer = ({ className, category }) => {
             onClick={() => dispatch(actionSelectedCategory(category.title))}
         >
             {name}
+            {count !== undefined && <span className="category-count">{count}</span>}
         </button>
     )
 }
@@ -41,5 +44,12 @@ export const CategoryCard = styled(CategoryCardContainer)`
         background-color: var(--ink);
         border-color: var(--ink);
         color: #fff;
+    }
+
+    .category-count {
+        margin-left: 6px;
+        font-size: 12px;
+        opacity: 0.65;
+        font-variant-numeric: tabular-nums;
     }
 `

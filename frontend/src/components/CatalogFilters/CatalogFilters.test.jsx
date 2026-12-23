@@ -1,0 +1,136 @@
+import { describe, it, expect } from "vitest"
+import { screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { CatalogFilters } from "./CatalogFilters"
+import { createTestStore, renderWithProviders } from "../../test/utils"
+
+const facets = {
+    categories: [{ title: "electronics", name: "Электроника", count: 3 }],
+    colors: [
+        { value: "чёрный", count: 6 },
+        { value: "белый", count: 2 }
+    ],
+    price: { min: 1290, max: 54990 },
+    stock: { in_stock: 11, out_of_stock: 1 },
+    discount: { with_discount: 10, without_discount: 2 },
+    rating: { four_plus: 6, total: 12 }
+}
+
+const renderFilters = (overrides = {}) => {
+    const store = createTestStore({ facets, ...overrides })
+    return { store, ...renderWithProviders(<CatalogFilters />, { store }) }
+}
+
+describe("CatalogFilters", () => {
+    it("renders facet sections with counts and price range hint", () => {
+        const { container } = renderFilters()
+
+        expect(screen.getByRole("heading", { name: "Фильтры" })).toBeInTheDocument()
+        expect(screen.getByText(/В каталоге: 1\s290\s₽ — 54\s990\s₽/)).toBeInTheDocument()
+        expect(screen.getByRole("checkbox", { name: /чёрный.*6/ })).toBeInTheDocument()
+        expect(screen.getByRole("checkbox", { name: /белый.*2/ })).toBeInTheDocument()
+        expect(screen.getByRole("checkbox", { name: /Только в наличии.*11/ })).toBeInTheDocument()
+        expect(screen.getByRole("checkbox", { name: /Только со скидкой.*10/ })).toBeInTheDocument()
+        expect(screen.getByRole("checkbox", { name: /4★ и выше.*6/ })).toBeInTheDocument()
+        expect(screen.queryByRole("button", { name: "Сбросить фильтры" })).not.toBeInTheDocument()
+        expect(container.querySelector(".reset-all")).toBeNull()
+    })
+
+    it("toggles multiple colors and reflects the store state", async () => {
+        const user = userEvent.setup()
+        const { store } = renderFilters()
+
+        await user.click(screen.getByRole("checkbox", { name: /чёрный/ }))
+        expect(store.getState().product.colors).toEqual(["чёрный"])
+
+        await user.click(screen.getByRole("checkbox", { name: /белый/ }))
+        expect(store.getState().product.colors).toEqual(["чёрный", "белый"])
+        expect(screen.getByRole("checkbox", { name: /чёрный/ })).toBeChecked()
+        expect(screen.getByRole("checkbox", { name: /белый/ })).toBeChecked()
+
+        await user.click(screen.getByRole("checkbox", { name: /чёрный/ }))
+        expect(store.getState().product.colors).toEqual(["белый"])
+        expect(screen.getByRole("checkbox", { name: /чёрный/ })).not.toBeChecked()
+    })
+
+    it("toggles in-stock, discount and rating filters", async () => {
+        const user = userEvent.setup()
+        const { store } = renderFilters()
+
+        await user.click(screen.getByRole("checkbox", { name: /Только в наличии/ }))
+        expect(store.getState().product.inStock).toBe(true)
+        expect(store.getState().product.page).toBe(1)
+
+        await user.click(screen.getByRole("checkbox", { name: /Только со скидкой/ }))
+        expect(store.getState().product.discounted).toBe(true)
+
+        await user.click(screen.getByRole("checkbox", { name: /4★ и выше/ }))
+        expect(store.getState().product.ratingMin).toBe(4)
+
+        await user.click(screen.getByRole("checkbox", { name: /4★ и выше/ }))
+        expect(store.getState().product.ratingMin).toBeNull()
+    })
+
+    it("applies a price range, strips non-digits and swaps reversed bounds", async () => {
+        const user = userEvent.setup()
+        const first = renderFilters()
+        first.unmount()
+
+        const { store } = renderFilters()
+        await user.type(screen.getByLabelText("Цена от"), "9000")
+        await user.type(screen.getByLabelText("Цена до"), "1abc000")
+        expect(screen.getByLabelText("Цена до")).toHaveValue("1000")
+
+        await user.click(screen.getByRole("button", { name: "Применить" }))
+
+        expect(store.getState().product.priceMin).toBe(1000)
+        expect(store.getState().product.priceMax).toBe(9000)
+        expect(store.getState().product.page).toBe(1)
+    })
+
+    it("applies only the filled price bound", async () => {
+        const user = userEvent.setup()
+        const { store } = renderFilters()
+
+        await user.type(screen.getByLabelText("Цена от"), "5000")
+        await user.click(screen.getByRole("button", { name: "Применить" }))
+
+        expect(store.getState().product.priceMin).toBe(5000)
+        expect(store.getState().product.priceMax).toBe("")
+    })
+
+    it("resets all filters with the reset button", async () => {
+        const user = userEvent.setup()
+        const { store } = renderFilters({
+            selectedCategory: "sport",
+            sort: "price_desc",
+            page: 2,
+            priceMin: 1000,
+            colors: ["чёрный"],
+            inStock: true
+        })
+
+        expect(screen.getByLabelText("Цена от")).toHaveValue("1000")
+        expect(screen.getByRole("checkbox", { name: /чёрный/ })).toBeChecked()
+
+        const resetButton = screen.getByRole("button", { name: "Сбросить фильтры" })
+        await user.click(resetButton)
+
+        await waitFor(() => expect(store.getState().product.selectedCategory).toBe("all"))
+        expect(store.getState().product.sort).toBe("popular")
+        expect(store.getState().product.priceMin).toBe("")
+        expect(store.getState().product.colors).toEqual([])
+        expect(store.getState().product.inStock).toBe(false)
+        expect(store.getState().product.page).toBe(1)
+    })
+
+    it("still renders toggles when facets are not loaded yet", () => {
+        renderFilters({ facets: null })
+
+        expect(screen.queryByText("Цвет")).not.toBeInTheDocument()
+        expect(screen.queryByText(/В каталоге/)).not.toBeInTheDocument()
+        expect(screen.getByRole("checkbox", { name: "Только в наличии" })).toBeInTheDocument()
+        expect(screen.getByRole("checkbox", { name: "Только со скидкой" })).toBeInTheDocument()
+        expect(screen.getByRole("checkbox", { name: "4★ и выше" })).toBeInTheDocument()
+    })
+})

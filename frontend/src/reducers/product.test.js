@@ -21,7 +21,14 @@ describe("product reducer", () => {
             query_text: "",
             page: 1,
             count_products: 0,
-            priceFind: "more"
+            sort: "popular",
+            priceMin: "",
+            priceMax: "",
+            colors: [],
+            inStock: false,
+            discounted: false,
+            ratingMin: null,
+            facets: null
         })
     })
 
@@ -115,8 +122,8 @@ describe("product reducer", () => {
         expect(state.page).toBe(1)
 
         state = { ...state, page: 3 }
-        state = product(state, { type: "SET_PRICE_FIND", payload: "cheaper" })
-        expect(state.priceFind).toBe("cheaper")
+        state = product(state, { type: "SET_SORT", payload: "rating" })
+        expect(state.sort).toBe("rating")
         expect(state.page).toBe(1)
 
         state = product(state, { type: "SET_PAGE", payload: 2 })
@@ -126,24 +133,69 @@ describe("product reducer", () => {
         expect(state.count_products).toBe(12)
     })
 
-    it("RESET_FILTER resets filters and page but keeps limits and data", () => {
+    it("SET_FILTERS merges partial filter updates and resets page", () => {
+        const before = { ...getInitialState(), page: 3, sort: "rating", selectedCategory: "clothes" }
+
+        let state = product(before, { type: "SET_FILTERS", payload: { priceMin: 1000, priceMax: 5000 } })
+        expect(state.priceMin).toBe(1000)
+        expect(state.priceMax).toBe(5000)
+        expect(state.page).toBe(1)
+        expect(state.sort).toBe("rating")
+        expect(state.selectedCategory).toBe("clothes")
+
+        state = { ...state, page: 4 }
+        state = product(state, { type: "SET_FILTERS", payload: { colors: ["чёрный", "белый"] } })
+        expect(state.colors).toEqual(["чёрный", "белый"])
+        expect(state.priceMin).toBe(1000)
+        expect(state.page).toBe(1)
+
+        state = { ...state, page: 2 }
+        state = product(state, { type: "SET_FILTERS", payload: { inStock: true, discounted: true, ratingMin: 4 } })
+        expect(state.inStock).toBe(true)
+        expect(state.discounted).toBe(true)
+        expect(state.ratingMin).toBe(4)
+        expect(state.page).toBe(1)
+    })
+
+    it("SET_FACETS stores facet counts", () => {
+        const facets = { categories: [], colors: [], price: { min: 1290, max: 54990 }, stock: {}, discount: {}, rating: {} }
+        const state = product(getInitialState(), { type: "SET_FACETS", payload: facets })
+        expect(state.facets).toEqual(facets)
+    })
+
+    it("RESET_FILTER resets all filters, search and sort but keeps limits, data and facets", () => {
+        const facets = { colors: [{ value: "чёрный", count: 6 }] }
         const before = {
             ...getInitialState(),
             selectedCategory: "sport",
             query_text: "бутылка",
             page: 3,
-            priceFind: "cheaper",
+            sort: "price_desc",
+            priceMin: 1000,
+            priceMax: 5000,
+            colors: ["чёрный"],
+            inStock: true,
+            discounted: true,
+            ratingMin: 4,
             limit_page: 8,
             count_products: 12,
-            listProducts: [{ _id: 1 }]
+            listProducts: [{ _id: 1 }],
+            facets
         }
         const state = product(before, { type: "RESET_FILTER" })
         expect(state.selectedCategory).toBe("all")
         expect(state.query_text).toBe("")
         expect(state.page).toBe(1)
-        expect(state.priceFind).toBe("more")
+        expect(state.sort).toBe("popular")
+        expect(state.priceMin).toBe("")
+        expect(state.priceMax).toBe("")
+        expect(state.colors).toEqual([])
+        expect(state.inStock).toBe(false)
+        expect(state.discounted).toBe(false)
+        expect(state.ratingMin).toBeNull()
         expect(state.limit_page).toBe(8)
         expect(state.count_products).toBe(12)
         expect(state.listProducts).toEqual([{ _id: 1 }])
+        expect(state.facets).toEqual(facets)
     })
 })

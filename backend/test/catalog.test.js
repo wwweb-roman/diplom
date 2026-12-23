@@ -202,8 +202,9 @@ describe("catalog: product details, specs and admin editing", () => {
         assert.equal(product.category.title, "electronics")
         assert.ok(product.description.length > 40)
         assert.ok(product.description.includes("OLED"))
-        assert.equal(product.specs.length, 6)
+        assert.equal(product.specs.length, 7)
         assert.deepEqual(product.specs[0], { name: "Экран", value: "6.5″ OLED, 120 Гц" })
+        assert.deepEqual(product.specs[6], { name: "Цвет", value: "чёрный" })
         assert.equal(product.rating_average, 4.5)
         assert.equal(product.rating_count, 2)
     })
@@ -234,7 +235,7 @@ describe("catalog: product details, specs and admin editing", () => {
 
         const phone = products.find((product) => product._id === 1)
         assert.ok(phone.description.length > 0)
-        assert.equal(phone.specs.length, 6)
+        assert.equal(phone.specs.length, 7)
         assert.equal(phone.category, 1)
     })
 

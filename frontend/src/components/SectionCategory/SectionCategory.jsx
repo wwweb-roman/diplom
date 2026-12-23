@@ -5,7 +5,7 @@ import { CategoryCard } from "../CategoryCard/CategoryCard"
 import { Button } from "../Button/Button"
 import { getCategories } from "../../api"
 import { actionCategories, actionGlobalError, actionResetFilter, actionSelectedCategory } from "../../actions"
-import { selectorCategories, selectorSelectedCategory } from "../../selectors"
+import { selectorCategories, selectorFacets, selectorSelectedCategory } from "../../selectors"
 import { useFetchData } from "../../hooks"
 
 const SectionCategoryContainer = ({ className }) => {
@@ -14,6 +14,10 @@ const SectionCategoryContainer = ({ className }) => {
     const { fetchData } = useFetchData()
     const categories = useSelector(selectorCategories)
     const selectedCategory = useSelector(selectorSelectedCategory)
+    const facets = useSelector(selectorFacets)
+    const totalCount = facets?.categories
+        ? facets.categories.reduce((sum, category) => sum + category.count, 0)
+        : null
 
     useEffect(() => {
         if (!categories.length) {
@@ -35,6 +39,7 @@ const SectionCategoryContainer = ({ className }) => {
                     onClick={() => dispatch(actionSelectedCategory("all"))}
                 >
                     Все
+                    {totalCount !== null && <span className="chip-count">{totalCount}</span>}
                 </button>
                 {categories.map(category => <CategoryCard key={category._id} category={category} />)}
             </div>
@@ -77,6 +82,13 @@ export const SectionCategory = styled(SectionCategoryContainer)`
             border-color: var(--ink);
             color: #fff;
         }
+    }
+
+    .chip-count {
+        margin-left: 6px;
+        font-size: 12px;
+        opacity: 0.65;
+        font-variant-numeric: tabular-nums;
     }
 
     .reset-btn {

@@ -14,8 +14,14 @@ const initialStateProduct = {
     query_text: "",
     page: 1,
     count_products: 0,
-    priceFind: "more", // cheaper
-
+    sort: "popular",
+    priceMin: "",
+    priceMax: "",
+    colors: [],
+    inStock: false,
+    discounted: false,
+    ratingMin: null,
+    facets: null
 }
 
 export const product = (state = initialStateProduct, action) => {
@@ -136,11 +142,26 @@ export const product = (state = initialStateProduct, action) => {
             }
         }
 
-        case "SET_PRICE_FIND": {
+        case "SET_SORT": {
             return {
                 ...state,
-                priceFind: action.payload,
+                sort: action.payload,
                 page: 1
+            }
+        }
+
+        case "SET_FILTERS": {
+            return {
+                ...state,
+                ...action.payload,
+                page: 1
+            }
+        }
+
+        case "SET_FACETS": {
+            return {
+                ...state,
+                facets: action.payload
             }
         }
 
@@ -150,7 +171,13 @@ export const product = (state = initialStateProduct, action) => {
                 selectedCategory: "all",
                 query_text: "",
                 page: 1,
-                priceFind: "more", // cheaper
+                sort: "popular",
+                priceMin: "",
+                priceMax: "",
+                colors: [],
+                inStock: false,
+                discounted: false,
+                ratingMin: null
             }
         }
 

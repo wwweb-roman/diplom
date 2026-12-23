@@ -1,10 +1,24 @@
 import styled from "styled-components"
-import { Search, SectionSorted, SectionCategory, ProductCard, Pagination, Loader } from "../../components"
-import { getProducts } from "../../api"
+import { Search, SectionSorted, SectionCategory, CatalogFilters, CatalogActiveFilters, ProductCard, Pagination, Loader } from "../../components"
+import { getProducts, getProductFacets } from "../../api"
 import { useEffect, useRef } from "react"
-import { useSelector } from "react-redux"
-import { actionGlobalError, actionProducts } from "../../actions"
-import { selectorCountProducts, selectorLimitPage, selectorPage, selectorPriceFind, selectorProducts, selectorQueryText, selectorSelectedCategory } from "../../selectors"
+import { useDispatch, useSelector } from "react-redux"
+import { actionFacets, actionGlobalError, actionProducts, actionResetFilter } from "../../actions"
+import {
+    selectorColors,
+    selectorCountProducts,
+    selectorDiscounted,
+    selectorInStock,
+    selectorLimitPage,
+    selectorPage,
+    selectorPriceMax,
+    selectorPriceMin,
+    selectorProducts,
+    selectorQueryText,
+    selectorRatingMin,
+    selectorSelectedCategory,
+    selectorSort
+} from "../../selectors"
 import { useFetchData } from "../../hooks"
 
 const SEARCH_DEBOUNCE_MS = 400
@@ -18,11 +32,18 @@ const pluralizeProducts = (count) => {
 }
 
 const ProductsContainer = ({ className }) => {
+    const dispatch = useDispatch()
     const limit_page = useSelector(selectorLimitPage)
     const query_text = useSelector(selectorQueryText)
     const page = useSelector(selectorPage)
-    const priceFind = useSelector(selectorPriceFind)
+    const sort = useSelector(selectorSort)
     const selectedCategory = useSelector(selectorSelectedCategory)
+    const priceMin = useSelector(selectorPriceMin)
+    const priceMax = useSelector(selectorPriceMax)
+    const colors = useSelector(selectorColors)
+    const inStock = useSelector(selectorInStock)
+    const discounted = useSelector(selectorDiscounted)
+    const ratingMin = useSelector(selectorRatingMin)
     const products = useSelector(selectorProducts)
     const countProducts = useSelector(selectorCountProducts)
 
@@ -34,13 +55,45 @@ const ProductsContainer = ({ className }) => {
         const isSearchChanged = previousQuery.current !== query_text
         previousQuery.current = query_text
         const delay = isSearchChanged ? SEARCH_DEBOUNCE_MS : 0
+        let cancelled = false
 
         const timer = setTimeout(() => {
-            fetchData(getProducts, actionGlobalError, actionProducts, [limit_page, query_text, page, priceFind, selectedCategory])
+            const filterParams = {
+                query_text,
+                selected_category: selectedCategory,
+                price_min: priceMin,
+                price_max: priceMax,
+                color: colors,
+                in_stock: inStock,
+                discounted,
+                rating_min: ratingMin
+            }
+
+            fetchData(getProducts, actionGlobalError, actionProducts, [{
+                ...filterParams,
+                limit_page,
+                page,
+                sort
+            }])
+
+            // Фасеты считаются под все активные фильтры — каждый фасет игнорирует только свой фильтр
+            getProductFacets(filterParams)
+                .then((result) => {
+                    if (!cancelled && !result.error && result.data) {
+                        dispatch(actionFacets(result.data))
+                    }
+                })
+                .catch(() => {})
         }, delay)
 
-        return () => clearTimeout(timer)
-    }, [query_text, page, limit_page, priceFind, selectedCategory, fetchData])
+        return () => {
+            cancelled = true
+            clearTimeout(timer)
+        }
+    }, [query_text, page, limit_page, sort, selectedCategory, priceMin, priceMax, colors, inStock, discounted, ratingMin, fetchData, dispatch])
+
+    // При любом изменении фильтров перемонтируем панель, чтобы локальные поля цены синхронизировались со стором
+    const filtersKey = [selectedCategory, query_text, priceMin, priceMax, colors.join(","), inStock, discounted, ratingMin].join("|")
 
     return (
         <div className={className}>
@@ -54,25 +107,36 @@ const ProductsContainer = ({ className }) => {
 
             <SectionCategory />
 
-            <div className="toolbar">
-                <SectionSorted />
-            </div>
+            <CatalogActiveFilters />
 
-            <div className="products-list">
-                {isLoading ? <Loader /> :
-                    products.length === 0 ? (
-                        <div className="empty">
-                            <h2>Товары не найдены</h2>
-                            <p>Попробуйте изменить запрос или сбросить фильтры.</p>
-                        </div>
-                    ) : (
-                        <div className="block-products">
-                            {products.map(product => <ProductCard key={product._id} product={product} />)}
-                        </div>
-                    )}
-            </div>
+            <div className="catalog-layout">
+                <CatalogFilters key={filtersKey} />
 
-            {!isLoading && <Pagination />}
+                <div className="catalog-main">
+                    <div className="toolbar">
+                        <SectionSorted />
+                    </div>
+
+                    <div className="products-list">
+                        {isLoading ? <Loader /> :
+                            products.length === 0 ? (
+                                <div className="empty">
+                                    <h2>Товары не найдены</h2>
+                                    <p>Попробуйте изменить запрос или сбросить фильтры.</p>
+                                    <button type="button" className="reset-link" onClick={() => dispatch(actionResetFilter())}>
+                                        Сбросить фильтры
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className="block-products">
+                                    {products.map(product => <ProductCard key={product._id} product={product} />)}
+                                </div>
+                            )}
+                    </div>
+
+                    {!isLoading && <Pagination />}
+                </div>
+            </div>
         </div>
     )
 }
@@ -107,10 +171,24 @@ export const Products = styled(ProductsContainer)`
         color: var(--muted);
     }
 
+    .catalog-layout {
+        display: grid;
+        grid-template-columns: 264px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+    }
+
+    .catalog-main {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-width: 0;
+    }
+
     .toolbar {
         display: flex;
         align-items: center;
-        justify-content: space-between;
+        justify-content: flex-end;
         flex-wrap: wrap;
         gap: 12px;
     }
@@ -148,9 +226,38 @@ export const Products = styled(ProductsContainer)`
         color: var(--muted);
     }
 
-    @media (max-width: 1000px) {
+    .reset-link {
+        height: 40px;
+        margin-top: 4px;
+        padding: 0 16px;
+        border: 1px solid var(--border-strong);
+        border-radius: 10px;
+        background-color: var(--surface);
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .reset-link:hover {
+        border-color: var(--ink);
+        background-color: var(--surface-muted);
+    }
+
+    @media (max-width: 1100px) {
         .block-products {
             grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 900px) {
+        .catalog-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .toolbar {
+            justify-content: flex-start;
         }
     }
 

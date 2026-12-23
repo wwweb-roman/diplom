@@ -1,32 +1,33 @@
 import { useDispatch, useSelector } from "react-redux"
 import styled from "styled-components"
-import { actionPriceFind } from "../../actions"
-import { selectorPriceFind } from "../../selectors"
+import { actionSort } from "../../actions"
+import { selectorSort } from "../../selectors"
+
+const SORT_OPTIONS = [
+    { value: "popular", label: "Популярные" },
+    { value: "rating", label: "По рейтингу" },
+    { value: "new", label: "Новинки" },
+    { value: "price_asc", label: "Сначала дешёвые" },
+    { value: "price_desc", label: "Сначала дорогие" },
+    { value: "discount", label: "По размеру скидки" }
+]
 
 const SectionSortedContainer = ({ className }) => {
-
     const dispatch = useDispatch()
-    const priceFind = useSelector(selectorPriceFind)
+    const sort = useSelector(selectorSort)
 
     return (
         <div className={className}>
-            <span className="label">Сортировка</span>
-            <button
-                type="button"
-                className="block-option"
-                aria-pressed={priceFind === "more"}
-                onClick={() => dispatch(actionPriceFind("more"))}
+            <label htmlFor="catalog-sort">Сортировка</label>
+            <select
+                id="catalog-sort"
+                value={sort}
+                onChange={(event) => dispatch(actionSort(event.target.value))}
             >
-                Дороже
-            </button>
-            <button
-                type="button"
-                className="block-option"
-                aria-pressed={priceFind === "cheaper"}
-                onClick={() => dispatch(actionPriceFind("cheaper"))}
-            >
-                Дешевле
-            </button>
+                {SORT_OPTIONS.map(option => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+            </select>
         </div>
     )
 }
@@ -34,36 +35,34 @@ const SectionSortedContainer = ({ className }) => {
 export const SectionSorted = styled(SectionSortedContainer)`
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
+    gap: 10px;
 
-    .label {
-        margin-right: 6px;
+    label {
         font-size: 14px;
         color: var(--muted);
+        white-space: nowrap;
     }
 
-    .block-option {
-        padding: 8px 14px;
-        border-radius: 999px;
-        border: 1px solid transparent;
-        background-color: transparent;
-        color: var(--muted);
+    select {
+        height: 42px;
+        padding: 0 12px 0 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background-color: var(--surface);
+        color: var(--ink);
         font-size: 14px;
         font-weight: 500;
-        line-height: 1.3;
         cursor: pointer;
-        transition: background-color 0.15s ease, color 0.15s ease;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
 
-        &:hover {
-            color: var(--ink);
-            background-color: var(--surface-muted);
-        }
+    select:hover {
+        border-color: var(--ink);
+    }
 
-        &[aria-pressed="true"] {
-            background-color: var(--accent-tint);
-            color: var(--accent);
-            font-weight: 600;
-        }
+    select:focus {
+        outline: 0;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(14, 92, 68, 0.14);
     }
 `

@@ -24,41 +24,224 @@ const PRODUCT_ROW_SELECT = `
     FROM products p
 `
 
-// Возвращает страницу товаров и общее количество товаров под текущий фильтр
-const getProducts = async (limit_page = 5, query_text = "", page = 1, price_find, selected_category = "all") => {
-    const limit = Math.min(Math.max(parseInt(limit_page, 10) || 5, 1), 100)
-    const pageNumber = Math.max(parseInt(page, 10) || 1, 1)
+const FROM_PRODUCTS = "FROM products p LEFT JOIN categories c ON c.id = p.category_id"
 
-    const conditions = ["(p.title ILIKE $1 OR p.description ILIKE $1)"]
-    const filterParams = [`%${query_text || ""}%`]
+// Характеристика товара, по значениям которой строится фасетный фильтр «Цвет»
+const COLOR_SPEC_NAME = "Цвет"
 
-    if (selected_category && selected_category !== "all") {
-        filterParams.push(selected_category)
-        conditions.push(`(c.title = $${filterParams.length} OR c.name = $${filterParams.length})`)
+// Допустимые сортировки каталога: популярность (продажи), рейтинг, новинки, цена, скидка
+const SORT_OPTIONS = {
+    popular: `(SELECT COALESCE(SUM(oi.quantity), 0)::int
+               FROM order_items oi
+               JOIN orders o ON o.id = oi.order_id
+               WHERE oi.product_id = p.id AND o.status <> 'cancelled') DESC, p.id ASC`,
+    rating: "rating_average DESC, rating_count DESC, p.id ASC",
+    new: "p.created_at DESC, p.id DESC",
+    price_asc: "p.price ASC, p.id ASC",
+    price_desc: "p.price DESC, p.id ASC",
+    discount: "p.discount DESC, p.id ASC"
+}
+
+const toBoolean = (value) => value === true || value === "1" || value === "true"
+
+const parsePrice = (value) => {
+    if (value === undefined || value === null || value === "") return null
+    const number = Number(value)
+    if (!Number.isFinite(number)) return null
+    return Math.max(0, Math.floor(number))
+}
+
+const parseColorList = (value) => {
+    const list = Array.isArray(value)
+        ? value.map((item) => String(item).trim())
+        : typeof value === "string"
+            ? value.split(",").map((item) => item.trim())
+            : []
+    return [...new Set(list.filter(Boolean))].slice(0, 20)
+}
+
+// Приводит query-параметры запроса к нормализованным фильтрам
+const parseProductFilters = (params = {}) => {
+    let priceMin = parsePrice(params.price_min)
+    let priceMax = parsePrice(params.price_max)
+    if (priceMin !== null && priceMax !== null && priceMin > priceMax) {
+        [priceMin, priceMax] = [priceMax, priceMin]
     }
 
-    const where = conditions.join(" AND ")
+    const ratingNumber = Number(params.rating_min)
+    const ratingMin = params.rating_min !== undefined && params.rating_min !== ""
+        && Number.isFinite(ratingNumber) && ratingNumber >= 1 && ratingNumber <= 5
+        ? ratingNumber
+        : null
+
+    // Обратная совместимость: старый параметр price_find=more/cheaper
+    let sort = Object.prototype.hasOwnProperty.call(SORT_OPTIONS, params.sort) ? params.sort : null
+    if (!sort) sort = params.price_find === "more" ? "price_desc" : params.price_find === "cheaper" ? "price_asc" : "price_asc"
+
+    return {
+        query: typeof params.query_text === "string" ? params.query_text.trim() : "",
+        category: params.selected_category && params.selected_category !== "all" ? String(params.selected_category) : "",
+        colors: parseColorList(params.color),
+        priceMin,
+        priceMax,
+        inStock: toBoolean(params.in_stock),
+        discounted: toBoolean(params.discounted),
+        ratingMin,
+        sort
+    }
+}
+
+// WHERE-условия по фильтрам; ignore позволяет исключить фильтр самого фасета при подсчёте его счётчиков
+const buildFilterClauses = (filters, { ignore = [] } = {}) => {
+    const clauses = []
+    const params = []
+    const add = (value) => {
+        params.push(value)
+        return `$${params.length}`
+    }
+
+    if (filters.query) {
+        const q = add(`%${filters.query}%`)
+        clauses.push(`(p.title ILIKE ${q} OR p.description ILIKE ${q})`)
+    }
+    if (filters.category && !ignore.includes("category")) {
+        const c = add(filters.category)
+        clauses.push(`(c.title = ${c} OR c.name = ${c})`)
+    }
+    if (filters.colors.length > 0 && !ignore.includes("color")) {
+        const nameParam = add(COLOR_SPEC_NAME)
+        const colorsParam = add(filters.colors)
+        clauses.push(
+            `EXISTS (SELECT 1 FROM jsonb_array_elements(p.specs) AS sp ` +
+            `WHERE sp->>'name' = ${nameParam} AND sp->>'value' = ANY(${colorsParam}))`
+        )
+    }
+    if (filters.priceMin !== null && !ignore.includes("price")) {
+        clauses.push(`p.price >= ${add(filters.priceMin)}`)
+    }
+    if (filters.priceMax !== null && !ignore.includes("price")) {
+        clauses.push(`p.price <= ${add(filters.priceMax)}`)
+    }
+    if (filters.inStock && !ignore.includes("stock")) {
+        clauses.push("p.count > 0")
+    }
+    if (filters.discounted && !ignore.includes("discount")) {
+        clauses.push("p.discount > 0")
+    }
+    if (filters.ratingMin !== null && !ignore.includes("rating")) {
+        const ratingParam = add(filters.ratingMin)
+        clauses.push(`COALESCE((SELECT AVG(rv.rating) FROM reviews rv WHERE rv.product_id = p.id), 0) >= ${ratingParam}`)
+    }
+
+    return { clauses, params }
+}
+
+const whereSql = (clauses) => (clauses.length ? `WHERE ${clauses.join(" AND ")}` : "")
+
+// Возвращает страницу товаров и общее количество товаров под текущие фильтры
+const getProducts = async (params = {}) => {
+    const limit = Math.min(Math.max(parseInt(params.limit_page, 10) || 5, 1), 100)
+    const pageNumber = Math.max(parseInt(params.page, 10) || 1, 1)
+    const filters = parseProductFilters(params)
+    const { clauses, params: filterParams } = buildFilterClauses(filters)
+    const where = whereSql(clauses)
 
     const countResult = await query(
-        `SELECT COUNT(*)::int AS count
-         FROM products p
-         LEFT JOIN categories c ON c.id = p.category_id
-         WHERE ${where}`,
+        `SELECT COUNT(*)::int AS count ${FROM_PRODUCTS} ${where}`,
         filterParams
     )
     const total = countResult.rows[0].count
 
-    const order = price_find === "more" ? "DESC" : "ASC"
-    const params = [...filterParams, limit, (pageNumber - 1) * limit]
+    const limitParam = filterParams.length + 1
+    const offsetParam = filterParams.length + 2
     const { rows } = await query(
         `${PRODUCT_WITH_CATEGORY_SELECT}
-         WHERE ${where}
-         ORDER BY p.price ${order}, p.id ASC
-         LIMIT $${filterParams.length + 1} OFFSET $${filterParams.length + 2}`,
-        params
+         ${where}
+         ORDER BY ${SORT_OPTIONS[filters.sort]}
+         LIMIT $${limitParam} OFFSET $${offsetParam}`,
+        [...filterParams, limit, (pageNumber - 1) * limit]
     )
 
     return { items: rows.map(mapProductWithCategory), total }
+}
+
+// Фасеты для панели фильтров. Счётчики каждого фасета считаются без учёта его собственного фильтра,
+// чтобы пользователь видел, сколько товаров останется при выборе другого значения.
+const getProductFacets = async (params = {}) => {
+    const filters = parseProductFilters(params)
+
+    const categoryScope = buildFilterClauses(filters, { ignore: ["category"] })
+    const colorScope = buildFilterClauses(filters, { ignore: ["color"] })
+    const priceScope = buildFilterClauses(filters, { ignore: ["price"] })
+    const stockScope = buildFilterClauses(filters, { ignore: ["stock"] })
+    const discountScope = buildFilterClauses(filters, { ignore: ["discount"] })
+    const ratingScope = buildFilterClauses(filters, { ignore: ["rating"] })
+
+    const [
+        categoriesRes,
+        colorsRes,
+        priceRes,
+        stockRes,
+        discountRes,
+        ratingRes
+    ] = await Promise.all([
+        query(
+            `SELECT c.title, c.name, COUNT(p.id)::int AS count
+             ${FROM_PRODUCTS}
+             ${whereSql(categoryScope.clauses)}
+             GROUP BY c.id, c.title, c.name
+             ORDER BY c.id`,
+            categoryScope.params
+        ),
+        query(
+            `SELECT sp->>'value' AS value, COUNT(DISTINCT p.id)::int AS count
+             ${FROM_PRODUCTS}
+             CROSS JOIN LATERAL jsonb_array_elements(p.specs) AS sp
+             ${whereSql([...colorScope.clauses, `sp->>'name' = $${colorScope.params.length + 1}`])}
+             GROUP BY sp->>'value'
+             ORDER BY count DESC, value ASC`,
+            [...colorScope.params, COLOR_SPEC_NAME]
+        ),
+        query(
+            `SELECT MIN(p.price)::int AS min, MAX(p.price)::int AS max
+             ${FROM_PRODUCTS}
+             ${whereSql(priceScope.clauses)}`,
+            priceScope.params
+        ),
+        query(
+            `SELECT COUNT(*) FILTER (WHERE p.count > 0)::int AS in_stock,
+                    COUNT(*) FILTER (WHERE p.count = 0)::int AS out_of_stock
+             ${FROM_PRODUCTS}
+             ${whereSql(stockScope.clauses)}`,
+            stockScope.params
+        ),
+        query(
+            `SELECT COUNT(*) FILTER (WHERE p.discount > 0)::int AS with_discount,
+                    COUNT(*) FILTER (WHERE p.discount = 0)::int AS without_discount
+             ${FROM_PRODUCTS}
+             ${whereSql(discountScope.clauses)}`,
+            discountScope.params
+        ),
+        query(
+            `SELECT COUNT(*) FILTER (WHERE COALESCE((SELECT AVG(rv.rating) FROM reviews rv WHERE rv.product_id = p.id), 0) >= 4)::int AS four_plus,
+                    COUNT(*)::int AS total
+             ${FROM_PRODUCTS}
+             ${whereSql(ratingScope.clauses)}`,
+            ratingScope.params
+        )
+    ])
+
+    return {
+        categories: categoriesRes.rows.map((row) => ({ title: row.title, name: row.name, count: row.count })),
+        colors: colorsRes.rows.map((row) => ({ value: row.value, count: row.count })),
+        price: {
+            min: priceRes.rows[0]?.min ?? null,
+            max: priceRes.rows[0]?.max ?? null
+        },
+        stock: stockRes.rows[0],
+        discount: discountRes.rows[0],
+        rating: ratingRes.rows[0]
+    }
 }
 
 const getProductsNoPopulate = async () => {
@@ -125,9 +308,11 @@ const deleteProduct = async (id) => {
 
 module.exports = {
     getProducts,
+    getProductFacets,
     getProduct,
     addProduct,
     updateProduct,
     deleteProduct,
-    getProductsNoPopulate
+    getProductsNoPopulate,
+    SORT_OPTIONS
 }
