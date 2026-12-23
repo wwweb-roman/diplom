@@ -20,6 +20,78 @@ const formatDate = (value) => new Date(value).toLocaleString("ru-RU", {
     minute: "2-digit"
 })
 
+const formatShortDate = (value) => {
+    const [, month, day] = String(value).split("-")
+    return month && day ? `${day}.${month}` : String(value)
+}
+
+const pluralizeOrders = (count) => {
+    const mod10 = count % 10
+    const mod100 = count % 100
+    if (mod10 === 1 && mod100 !== 11) return "заказ"
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "заказа"
+    return "заказов"
+}
+
+const formatLongDate = (value) => new Date(`${value}T00:00:00`).toLocaleDateString("ru-RU", {
+    day: "numeric",
+    month: "long"
+})
+
+// Компактные подписи оси Y: 0 ₽, 5 тыс. ₽, 2 млн ₽
+const formatCompactPrice = (value) => {
+    if (value >= 1000000) return `${Number((value / 1000000).toFixed(1))} млн ₽`
+    if (value >= 1000) return `${Number((value / 1000).toFixed(1))} тыс. ₽`
+    return `${Math.round(value)} ₽`
+}
+
+const SALES_CHART_WIDTH = 720
+const SALES_CHART_HEIGHT = 220
+const SALES_CHART_PADDING = { top: 18, right: 18, bottom: 30, left: 64 }
+const SALES_GRID_STEPS = [0, 0.25, 0.5, 0.75, 1]
+
+// Геометрия линейного графика продаж: точки, линия, область и подписи осей
+const buildSalesChart = (data = []) => {
+    const width = SALES_CHART_WIDTH
+    const height = SALES_CHART_HEIGHT
+    const { top, right, bottom, left } = SALES_CHART_PADDING
+    const innerWidth = width - left - right
+    const innerHeight = height - top - bottom
+    const baseY = top + innerHeight
+
+    const maxRevenue = Math.max(0, ...data.map((day) => Number(day.revenue) || 0))
+    const magnitude = 10 ** Math.floor(Math.log10(maxRevenue || 1))
+    const normalized = (maxRevenue || 1) / magnitude
+    const niceStep = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10
+    const yMax = niceStep * magnitude
+
+    const points = data.map((day, index) => {
+        const x = data.length > 1
+            ? left + (index / (data.length - 1)) * innerWidth
+            : left + innerWidth / 2
+        const y = baseY - ((Number(day.revenue) || 0) / yMax) * innerHeight
+        return { ...day, x, y }
+    })
+
+    const linePath = points.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(" ")
+    const areaPath = points.length > 0
+        ? `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${baseY} L ${points[0].x.toFixed(1)} ${baseY} Z`
+        : ""
+
+    const gridLines = SALES_GRID_STEPS.map((ratio) => ({
+        ratio,
+        y: baseY - ratio * innerHeight,
+        label: formatCompactPrice(yMax * ratio)
+    }))
+
+    const lastIndex = data.length - 1
+    const xLabels = points
+        .map((point, index) => ({ index, x: point.x, label: formatShortDate(point.date) }))
+        .filter(({ index }) => index === 0 || index === lastIndex || (index % 4 === 0 && lastIndex - index > 2))
+
+    return { width, height, baseY, left, right, points, linePath, areaPath, gridLines, xLabels }
+}
+
 const AdminDashboardContainer = ({ className, onOpenSection }) => {
     const dashboard = useSelector(selectorAdminData)
 
@@ -29,6 +101,19 @@ const AdminDashboardContainer = ({ className, onOpenSection }) => {
 
     const { orders_by_status: statuses } = dashboard
     const inWork = statuses.new + statuses.processing
+    const salesByDay = Array.isArray(dashboard.sales_by_day) ? dashboard.sales_by_day : []
+    const salesByCategory = Array.isArray(dashboard.sales_by_category) ? dashboard.sales_by_category : []
+    const funnel = dashboard.status_funnel || { created: 0, processing: 0, done: 0, cancelled: 0 }
+
+    const periodRevenue = salesByDay.reduce((sum, day) => sum + (Number(day.revenue) || 0), 0)
+    const categoryRevenue = salesByCategory.reduce((sum, category) => sum + (Number(category.revenue) || 0), 0)
+    const chart = buildSalesChart(salesByDay)
+    const funnelStages = [
+        { key: "created", label: "Оформлено", value: funnel.created, tone: "created" },
+        { key: "processing", label: "В обработке", value: funnel.processing, tone: "processing" },
+        { key: "done", label: "Выполнено", value: funnel.done, tone: "done" },
+        { key: "cancelled", label: "Отменено", value: funnel.cancelled, tone: "cancelled" }
+    ]
 
     return (
         <div className={className}>
@@ -82,6 +167,138 @@ const AdminDashboardContainer = ({ className, onOpenSection }) => {
                         ) : "пока нет отзывов"}
                     </p>
                 </article>
+            </div>
+
+            <section className="panel analytics-panel">
+                <div className="panel-head">
+                    <h3>Продажи по дням</h3>
+                    <span className="analytics-total">14 дней · {formatPrice(periodRevenue)}</span>
+                </div>
+
+                {periodRevenue === 0 ? (
+                    <p className="panel-empty">Продаж пока нет — график появится после первых заказов.</p>
+                ) : (
+                    <div className="sales-chart-wrap">
+                        <svg
+                            className="sales-chart"
+                            viewBox={`0 0 ${chart.width} ${chart.height}`}
+                            role="img"
+                            aria-label="График продаж по дням"
+                        >
+                            <defs>
+                                <linearGradient id="sales-area-gradient" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor="#0e5c44" stopOpacity="0.24" />
+                                    <stop offset="100%" stopColor="#0e5c44" stopOpacity="0.02" />
+                                </linearGradient>
+                            </defs>
+
+                            {chart.gridLines.map((line) => (
+                                <g key={line.ratio}>
+                                    <line
+                                        className="chart-grid"
+                                        x1={chart.left}
+                                        x2={chart.width - chart.right}
+                                        y1={line.y}
+                                        y2={line.y}
+                                    />
+                                    <text className="chart-label" x={chart.left - 10} y={line.y + 4} textAnchor="end">
+                                        {line.label}
+                                    </text>
+                                </g>
+                            ))}
+
+                            <path className="chart-area" d={chart.areaPath} fill="url(#sales-area-gradient)" />
+                            <path className="chart-line" d={chart.linePath} />
+
+                            {chart.points.map((point) => (
+                                <circle className="chart-dot" key={point.date} cx={point.x} cy={point.y} r="3.6">
+                                    <title>
+                                        {`${formatLongDate(point.date)}: ${formatPrice(point.revenue)} · ${point.orders} ${pluralizeOrders(point.orders)}`}
+                                    </title>
+                                </circle>
+                            ))}
+
+                            {chart.xLabels.map((label) => (
+                                <text
+                                    className="chart-label"
+                                    key={label.index}
+                                    x={label.x}
+                                    y={chart.height - 8}
+                                    textAnchor="middle"
+                                >
+                                    {label.label}
+                                </text>
+                            ))}
+                        </svg>
+                    </div>
+                )}
+            </section>
+
+            <div className="analytics-grid">
+                <section className="panel">
+                    <div className="panel-head">
+                        <h3>Продажи по категориям</h3>
+                        {categoryRevenue > 0 && <span className="analytics-total">{formatPrice(categoryRevenue)}</span>}
+                    </div>
+
+                    {salesByCategory.length === 0 ? (
+                        <p className="panel-empty">Распределение появится после первых заказов.</p>
+                    ) : (
+                        <ul className="category-list">
+                            {salesByCategory.map((category) => {
+                                const percent = categoryRevenue > 0
+                                    ? Math.round((category.revenue / categoryRevenue) * 100)
+                                    : 0
+                                return (
+                                    <li key={category.title} data-category={category.title}>
+                                        <div className="bar-row">
+                                            <span className="bar-label">{category.name}</span>
+                                            <span className="bar-value">{formatPrice(category.revenue)}</span>
+                                        </div>
+                                        <div className="bar-track" aria-hidden="true">
+                                            <span
+                                                className="bar-fill category-bar"
+                                                style={{ width: `${category.revenue > 0 ? Math.max(percent, 2) : 0}%` }}
+                                            />
+                                        </div>
+                                        <p className="bar-note">{category.quantity} шт. · {percent}% выручки</p>
+                                    </li>
+                                )
+                            })}
+                        </ul>
+                    )}
+                </section>
+
+                <section className="panel">
+                    <div className="panel-head">
+                        <h3>Воронка статусов заказов</h3>
+                    </div>
+
+                    {funnel.created === 0 ? (
+                        <p className="panel-empty">Заказов пока нет — воронка появится после первых заказов.</p>
+                    ) : (
+                        <ul className="funnel-list" aria-label="Воронка статусов заказов">
+                            {funnelStages.map((stage) => {
+                                const percent = funnel.created > 0 ? Math.round((stage.value / funnel.created) * 100) : 0
+                                return (
+                                    <li className={`funnel-row tone-${stage.tone}`} key={stage.key} data-stage={stage.key}>
+                                        <div className="bar-row">
+                                            <span className="bar-label">{stage.label}</span>
+                                            <span className="bar-value funnel-value">{stage.value}</span>
+                                        </div>
+                                        <div className="bar-track" aria-hidden="true">
+                                            <span
+                                                className="bar-fill funnel-bar"
+                                                style={{ width: `${stage.value > 0 ? Math.max(percent, 4) : 0}%` }}
+                                            />
+                                        </div>
+                                        <p className="bar-note">{percent}% от всех заказов</p>
+                                    </li>
+                                )
+                            })}
+                        </ul>
+                    )}
+                </section>
             </div>
 
             <div className="panels">
@@ -213,6 +430,140 @@ export const AdminDashboard = styled(AdminDashboardContainer)`
         font-size: 13px;
         line-height: 1.4;
         color: var(--muted);
+    }
+
+    .analytics-total {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .sales-chart-wrap {
+        width: 100%;
+        overflow: hidden;
+    }
+
+    .sales-chart {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+    }
+
+    .chart-grid {
+        stroke: var(--border);
+        stroke-width: 1;
+        stroke-dasharray: 4 4;
+    }
+
+    .chart-label {
+        fill: var(--muted);
+        font-family: inherit;
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .chart-area {
+        pointer-events: none;
+    }
+
+    .chart-line {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 2.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .chart-dot {
+        fill: var(--accent);
+        stroke: #fff;
+        stroke-width: 1.6;
+        transition: r 0.15s ease;
+    }
+
+    .chart-dot:hover {
+        r: 5px;
+    }
+
+    .analytics-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        align-items: start;
+    }
+
+    .category-list,
+    .funnel-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .category-list li,
+    .funnel-list li {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        min-width: 0;
+    }
+
+    .bar-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 14px;
+    }
+
+    .bar-label {
+        font-weight: 500;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+
+    .bar-value {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .bar-track {
+        width: 100%;
+        height: 10px;
+        border-radius: 999px;
+        background-color: var(--surface-muted);
+        overflow: hidden;
+    }
+
+    .bar-fill {
+        display: block;
+        height: 100%;
+        border-radius: 999px;
+        background-color: var(--accent);
+        transition: width 0.3s ease;
+    }
+
+    .funnel-row.tone-processing .funnel-bar {
+        background-color: #d99a00;
+    }
+
+    .funnel-row.tone-done .funnel-bar {
+        background-color: #2e8b57;
+    }
+
+    .funnel-row.tone-cancelled .funnel-bar {
+        background-color: var(--danger);
+    }
+
+    .bar-note {
+        font-size: 12px;
+        line-height: 1.35;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
     }
 
     .panels {
@@ -428,7 +779,8 @@ export const AdminDashboard = styled(AdminDashboardContainer)`
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
-        .panels {
+        .panels,
+        .analytics-grid {
             grid-template-columns: 1fr;
         }
     }
@@ -444,6 +796,10 @@ export const AdminDashboard = styled(AdminDashboardContainer)`
 
         .stat-value {
             font-size: 24px;
+        }
+
+        .chart-label {
+            font-size: 12px;
         }
     }
 `

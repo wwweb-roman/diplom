@@ -48,6 +48,12 @@ describe("admin dashboard overview", () => {
         assert.equal(dashboard.average_order, 0)
         assert.equal(dashboard.active_orders_count, 0)
         assert.deepEqual(dashboard.orders_by_status, { new: 0, processing: 0, done: 0, cancelled: 0 })
+        assert.deepEqual(dashboard.status_funnel, { created: 0, processing: 0, done: 0, cancelled: 0 })
+        assert.equal(dashboard.sales_by_day.length, 14)
+        assert.ok(dashboard.sales_by_day.every((day) => day.revenue === 0 && day.orders === 0))
+        assert.match(dashboard.sales_by_day[0].date, /^\d{4}-\d{2}-\d{2}$/)
+        assert.ok(dashboard.sales_by_day.every((day, index, list) => index === 0 || list[index - 1].date < day.date))
+        assert.deepEqual(dashboard.sales_by_category, [])
         assert.equal(dashboard.users_count, 3)
         assert.equal(dashboard.products_count, 48)
         assert.equal(dashboard.out_of_stock_count, 0)
@@ -85,6 +91,19 @@ describe("admin dashboard overview", () => {
         assert.equal(dashboard.average_order, 7979)
         assert.equal(dashboard.orders_total, 3)
         assert.deepEqual(dashboard.orders_by_status, { new: 2, processing: 0, done: 0, cancelled: 1 })
+        assert.deepEqual(dashboard.status_funnel, { created: 3, processing: 0, done: 0, cancelled: 1 })
+
+        // Все заказы созданы сегодня: последний день графика содержит выручку двух неотменённых заказов
+        const lastDay = dashboard.sales_by_day[dashboard.sales_by_day.length - 1]
+        assert.equal(lastDay.revenue, 15957)
+        assert.equal(lastDay.orders, 2)
+        assert.deepEqual(dashboard.sales_by_day.slice(0, -1).map((day) => day.revenue), Array(13).fill(0))
+
+        assert.deepEqual(dashboard.sales_by_category, [
+            { name: "Спорт и отдых", title: "sport", quantity: 5, revenue: 6450 },
+            { name: "Одежда и обувь", title: "clothes", quantity: 1, revenue: 6366 },
+            { name: "Дом и кухня", title: "home", quantity: 1, revenue: 3141 }
+        ])
 
         assert.deepEqual(dashboard.top_products, [
             { title: "Бутылка для воды Aqua 750 мл", quantity: 5, revenue: 6450 },
@@ -137,6 +156,7 @@ describe("admin dashboard overview", () => {
 
         let dashboard = expectOk(await admin.get("/admin/overview"))
         assert.deepEqual(dashboard.orders_by_status, { new: 0, processing: 1, done: 1, cancelled: 1 })
+        assert.deepEqual(dashboard.status_funnel, { created: 3, processing: 2, done: 1, cancelled: 1 })
         assert.equal(dashboard.revenue, 15957)
         assert.equal(dashboard.average_order, 7979)
         assert.equal(dashboard.active_orders_count, 2)
@@ -152,5 +172,13 @@ describe("admin dashboard overview", () => {
             { title: "Настольная лампа Lumen", quantity: 1, revenue: 3141 }
         ])
         assert.deepEqual(dashboard.orders_by_status, { new: 0, processing: 1, done: 0, cancelled: 2 })
+        assert.deepEqual(dashboard.status_funnel, { created: 3, processing: 1, done: 0, cancelled: 2 })
+        assert.deepEqual(dashboard.sales_by_category, [
+            { name: "Спорт и отдых", title: "sport", quantity: 3, revenue: 3870 },
+            { name: "Дом и кухня", title: "home", quantity: 1, revenue: 3141 }
+        ])
+        const lastDay = dashboard.sales_by_day[dashboard.sales_by_day.length - 1]
+        assert.equal(lastDay.revenue, 7011)
+        assert.equal(lastDay.orders, 1)
     })
 })

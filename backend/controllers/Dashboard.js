@@ -12,7 +12,9 @@ const getDashboard = async () => {
         lowStockRes,
         reviewsRes,
         topProductsRes,
-        recentOrdersRes
+        recentOrdersRes,
+        salesByDayRes,
+        salesByCategoryRes
     ] = await Promise.all([
         // Выручка и число заказов без отменённых
         query(
@@ -62,6 +64,32 @@ const getDashboard = async () => {
              FROM orders o
              ORDER BY o.created_at DESC, o.id DESC
              LIMIT 5`
+        ),
+        // Продажи по дням за последние 14 дней (без отменённых заказов), с нулями для дней без заказов
+        query(
+            `WITH days AS (
+                SELECT generate_series(CURRENT_DATE - INTERVAL '13 days', CURRENT_DATE, INTERVAL '1 day')::date AS day
+             )
+             SELECT to_char(days.day, 'YYYY-MM-DD') AS date,
+                    COALESCE(SUM(o.total), 0)::int AS revenue,
+                    COUNT(o.id)::int AS orders
+             FROM days
+             LEFT JOIN orders o ON o.created_at::date = days.day AND o.status <> 'cancelled'
+             GROUP BY days.day
+             ORDER BY days.day`
+        ),
+        // Распределение продаж по категориям товаров (выручка и проданные штуки)
+        query(
+            `SELECT COALESCE(c.name, 'Без категории') AS name,
+                    COALESCE(c.title, 'other') AS title,
+                    COALESCE(SUM(oi.quantity), 0)::int AS quantity,
+                    COALESCE(SUM(FLOOR((oi.price / 100.0) * (100 - oi.discount)) * oi.quantity), 0)::int AS revenue
+             FROM order_items oi
+             JOIN orders o ON o.id = oi.order_id AND o.status <> 'cancelled'
+             LEFT JOIN products p ON p.id = oi.product_id
+             LEFT JOIN categories c ON c.id = p.category_id
+             GROUP BY c.id, c.title, c.name
+             ORDER BY revenue DESC, name ASC`
         )
     ])
 
@@ -78,12 +106,23 @@ const getDashboard = async () => {
     const products = productsRes.rows[0]
     const lowStock = lowStockRes.rows
 
+    // Воронка по текущим статусам: оформлено → в обработке (включая выполненные) → выполнено; отменённые отдельно
+    const statusFunnel = {
+        created: ordersTotal,
+        processing: ordersByStatus.processing + ordersByStatus.done,
+        done: ordersByStatus.done,
+        cancelled: ordersByStatus.cancelled
+    }
+
     return {
         revenue,
         average_order: averageOrder,
         active_orders_count: activeOrders,
         orders_total: ordersTotal,
         orders_by_status: ordersByStatus,
+        status_funnel: statusFunnel,
+        sales_by_day: salesByDayRes.rows,
+        sales_by_category: salesByCategoryRes.rows,
         users_count: usersRes.rows[0].count,
         products_count: products.total,
         out_of_stock_count: products.out_of_stock,
