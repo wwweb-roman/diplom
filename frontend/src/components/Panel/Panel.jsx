@@ -7,6 +7,7 @@ import BasketSVG from "../../assets/svg/basket.svg?react"
 import LogoutSVG from "../../assets/svg/logout.svg?react"
 import OrdersSVG from "../../assets/svg/orders.svg?react"
 import HeartSVG from "../../assets/svg/heart.svg?react"
+import PromoSVG from "../../assets/svg/promo.svg?react"
 import { postLogout } from "../../api"
 import { Loader } from "../Loader/Loader"
 import { actionGlobalError, actionUser } from "../../actions"
@@ -47,6 +48,10 @@ const PanelContainer = ({ className }) => {
                     <span className="label">Избранное</span>
                     {favorites.length > 0 && <span className="fav-badge">{favorites.length}</span>}
                 </ButtonPanel>}
+
+                <ButtonPanel onClick={() => navigate("/promo")} icon={<PromoSVG />} aria-label="Акции">
+                    <span className="label">Акции</span>
+                </ButtonPanel>
 
                 <ButtonPanel onClick={() => navigate("/basket")} icon={<BasketSVG />} aria-label="Корзина">
                     <span className="label">Корзина</span>

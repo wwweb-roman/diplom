@@ -36,6 +36,26 @@ const getPromoCodes = async () => {
     return rows.map(mapPromoCode)
 }
 
+// Публичный список действующих промокодов для страницы «Акции»:
+// только активные, не истёкшие и не исчерпавшие лимит использований
+const getPublicPromoCodes = async () => {
+    const { rows } = await query(
+        `SELECT code, discount_percent, min_order_total, max_uses, used_count, expires_at::text AS expires_at
+         FROM promo_codes
+         WHERE is_active = true
+           AND (expires_at IS NULL OR expires_at >= CURRENT_DATE)
+           AND (max_uses IS NULL OR used_count < max_uses)
+         ORDER BY discount_percent DESC, min_order_total ASC, code ASC`
+    )
+    return rows.map((row) => ({
+        code: row.code,
+        discount_percent: row.discount_percent,
+        min_order_total: row.min_order_total,
+        expires_at: row.expires_at || null,
+        remaining_uses: row.max_uses === null ? null : Math.max(0, row.max_uses - row.used_count)
+    }))
+}
+
 const isValidDate = (value) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
     const [year, month, day] = value.split("-").map(Number)
@@ -207,6 +227,7 @@ const findPromoForUpdate = async (client, code) => {
 
 module.exports = {
     getPromoCodes,
+    getPublicPromoCodes,
     addPromoCode,
     updatePromoCode,
     deletePromoCode,

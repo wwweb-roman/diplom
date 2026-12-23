@@ -21,6 +21,7 @@ const renderPanel = (overrides, route = "/") => {
             <Route path="/orders" element={<div>Мои заказы</div>} />
             <Route path="/favorites" element={<div>Избранное</div>} />
             <Route path="/basket" element={<div>Корзина товаров</div>} />
+            <Route path="/promo" element={<div>Акции и промокоды</div>} />
             <Route path="/login" element={<div>Авторизация</div>} />
         </Routes>,
         { store, route }
@@ -45,6 +46,7 @@ describe("Panel (header navigation)", () => {
 
         expect(screen.getByRole("button", { name: /Войти/ })).toBeInTheDocument()
         expect(screen.getByRole("button", { name: /Корзина/ })).toBeInTheDocument()
+        expect(screen.getByRole("button", { name: "Акции" })).toBeInTheDocument()
         expect(screen.queryByRole("button", { name: "Профиль" })).not.toBeInTheDocument()
         expect(screen.queryByText("Заказы")).not.toBeInTheDocument()
         expect(screen.queryByText("Избранное")).not.toBeInTheDocument()
@@ -84,6 +86,15 @@ describe("Panel (header navigation)", () => {
         renderPanel({ user: demoUser })
         await user.click(screen.getByRole("button", { name: "Избранное" }))
         expect(await screen.findByText("Избранное")).toBeInTheDocument()
+    })
+
+    it("navigates to the promo page from the header", async () => {
+        const user = userEvent.setup()
+        renderPanel()
+
+        await user.click(screen.getByRole("button", { name: "Акции" }))
+
+        expect(await screen.findByText("Акции и промокоды")).toBeInTheDocument()
     })
 
     it("logs out, clears the store and localStorage and shows the login button", async () => {

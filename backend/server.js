@@ -25,6 +25,7 @@ const { getFavorites, addFavorite, removeFavorite } = require("./controllers/Fav
 const { getDashboard } = require("./controllers/Dashboard")
 const {
     getPromoCodes,
+    getPublicPromoCodes,
     addPromoCode,
     updatePromoCode,
     deletePromoCode,
@@ -484,6 +485,16 @@ server.post("/payments/:id/pay", authenticated, async (req, res) => {
         res.send({ error: null, data })
     } catch (e) {
         sendPaymentError(res, e, "Не удалось провести платёж")
+    }
+})
+
+// Публичная страница акций: действующие промокоды без авторизации
+server.get("/promo-codes/public", async (req, res) => {
+    try {
+        const data = await getPublicPromoCodes()
+        res.send({ error: null, data })
+    } catch (e) {
+        res.status(500).send({ error: "Не удалось загрузить акции", data: null })
     }
 })
 
