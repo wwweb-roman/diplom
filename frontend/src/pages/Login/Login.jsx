@@ -20,7 +20,7 @@ const AuthSchema = yup.object().shape({
         .max(20, "Неверный пароль. Допускается максимум 20 символов")
 })
 
-const htmlInfo = { formTitle: "Авторизация", pageToOtherForm: "registration", btnTitle: "Войти",  linkTitle: "Зарегистрироваться" }
+const htmlInfo = { formTitle: "Авторизация", pageToOtherForm: "registration", btnTitle: "Войти",  linkTitle: "Зарегистрироваться", forgotPassword: true }
 
 const LoginContainer = ({ className }) => {
 

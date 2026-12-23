@@ -26,6 +26,7 @@ const renderAuth = (route = "/login") => {
         <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/registration" element={<Registration />} />
+            <Route path="/forgot-password" element={<div>Восстановление пароля</div>} />
             <Route path="/" element={<div>Каталог магазина</div>} />
             <Route path="/errors" element={<div>Страница ошибки</div>} />
         </Routes>,
@@ -130,12 +131,23 @@ describe("Login page", () => {
         await user.click(screen.getByRole("button", { name: "Зарегистрироваться" }))
 
         expect(await screen.findByLabelText("Имя")).toBeInTheDocument()
+        expect(screen.getByLabelText("E-mail")).toBeInTheDocument()
         expect(screen.getByText("Регистрация")).toBeInTheDocument()
 
         await user.click(screen.getByRole("button", { name: "Авторизоваться" }))
 
         expect(await screen.findByText("Авторизация")).toBeInTheDocument()
         expect(screen.queryByLabelText("Имя")).not.toBeInTheDocument()
+        expect(screen.queryByLabelText("E-mail")).not.toBeInTheDocument()
+    })
+
+    it("navigates to the forgot password page from login", async () => {
+        const user = userEvent.setup()
+        renderAuth("/login")
+
+        await user.click(screen.getByRole("button", { name: "Забыли пароль?" }))
+
+        expect(await screen.findByText("Восстановление пароля")).toBeInTheDocument()
     })
 })
 
@@ -156,25 +168,46 @@ describe("Registration page", () => {
 
         expect(await screen.findByText("Заполните имя")).toBeInTheDocument()
         expect(screen.getByText("Заполните логин")).toBeInTheDocument()
+        expect(screen.getByText("Заполните e-mail")).toBeInTheDocument()
         expect(screen.getByText("Заполните пароль")).toBeInTheDocument()
         expect(postRegistr).not.toHaveBeenCalled()
     })
 
-    it("registers a user and redirects to the catalog", async () => {
+    it("registers a user with email and redirects to the catalog", async () => {
         const user = userEvent.setup()
-        const newUser = { _id: 4, name: "Анна", login: "newuser", role: "2" }
+        const newUser = { _id: 4, name: "Анна", login: "newuser", email: "anna@shop.test", role: "2" }
         postRegistr.mockResolvedValue({ error: null, data: newUser, status: 200 })
         const { store } = renderAuth("/registration")
 
         await user.type(screen.getByLabelText("Имя"), "Анна")
         await user.type(screen.getByLabelText("Логин"), "newuser")
+        await user.type(screen.getByLabelText("E-mail"), "anna@shop.test")
         await user.type(screen.getByLabelText("Пароль"), "pass123")
         await user.click(screen.getByRole("button", { name: "Зарегистрироваться" }))
 
         expect(await screen.findByText("Каталог магазина")).toBeInTheDocument()
         await waitFor(() => expect(store.getState().product.user).toEqual(newUser))
-        expect(postRegistr).toHaveBeenCalledWith({ name: "Анна", login: "newuser", password: "pass123" })
+        expect(postRegistr).toHaveBeenCalledWith({
+            name: "Анна",
+            login: "newuser",
+            email: "anna@shop.test",
+            password: "pass123"
+        })
         expect(JSON.parse(localStorage.getItem("user"))).toEqual(newUser)
+    })
+
+    it("validates email format on registration", async () => {
+        const user = userEvent.setup()
+        renderAuth("/registration")
+
+        await user.type(screen.getByLabelText("Имя"), "Анна")
+        await user.type(screen.getByLabelText("Логин"), "newuser")
+        await user.type(screen.getByLabelText("E-mail"), "not-an-email")
+        await user.type(screen.getByLabelText("Пароль"), "pass123")
+        await user.click(screen.getByRole("button", { name: "Зарегистрироваться" }))
+
+        expect(await screen.findByText("Неверный e-mail")).toBeInTheDocument()
+        expect(postRegistr).not.toHaveBeenCalled()
     })
 
     it("shows a friendly error when the login is already taken", async () => {
@@ -184,10 +217,26 @@ describe("Registration page", () => {
 
         await user.type(screen.getByLabelText("Имя"), "Анна")
         await user.type(screen.getByLabelText("Логин"), "demo")
+        await user.type(screen.getByLabelText("E-mail"), "anna@shop.test")
         await user.type(screen.getByLabelText("Пароль"), "pass123")
         await user.click(screen.getByRole("button", { name: "Зарегистрироваться" }))
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Пользователь с таким логином уже зарегистрирован")
+        expect(screen.getByText("Регистрация")).toBeInTheDocument()
+    })
+
+    it("shows a friendly error when the email is already taken", async () => {
+        const user = userEvent.setup()
+        postRegistr.mockResolvedValue({ error: "Email already exists", data: null, status: 200 })
+        renderAuth("/registration")
+
+        await user.type(screen.getByLabelText("Имя"), "Анна")
+        await user.type(screen.getByLabelText("Логин"), "newuser")
+        await user.type(screen.getByLabelText("E-mail"), "demo@shop.test")
+        await user.type(screen.getByLabelText("Пароль"), "pass123")
+        await user.click(screen.getByRole("button", { name: "Зарегистрироваться" }))
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Пользователь с таким e-mail уже зарегистрирован")
         expect(screen.getByText("Регистрация")).toBeInTheDocument()
     })
 })

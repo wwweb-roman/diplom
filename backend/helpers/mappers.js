@@ -5,6 +5,7 @@ const mapUser = (row) => row && ({
     _id: row.id,
     name: row.name,
     login: row.login,
+    email: row.email || "",
     role: String(row.role),
     createdAt: row.created_at ?? null
 })

@@ -4,11 +4,28 @@ CREATE TABLE IF NOT EXISTS users (
     id            SERIAL PRIMARY KEY,
     name          VARCHAR(100) NOT NULL,
     login         VARCHAR(50)  NOT NULL UNIQUE,
+    email         VARCHAR(255),
     password_hash TEXT         NOT NULL,
     role          SMALLINT     NOT NULL DEFAULT 2 CHECK (role IN (0, 1, 2)),
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
     updated_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
+
+-- E-mail для восстановления пароля и уведомлений; уникален без учёта регистра
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(255);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email)) WHERE email IS NOT NULL;
+
+-- Одноразовые токены сброса пароля: в БД хранится только SHA-256 хеш токена
+CREATE TABLE IF NOT EXISTS password_resets (
+    id         SERIAL PRIMARY KEY,
+    user_id    INTEGER     NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    used_at    TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_password_resets_user_id ON password_resets (user_id);
 
 CREATE TABLE IF NOT EXISTS categories (
     id    SERIAL PRIMARY KEY,

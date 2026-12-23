@@ -9,6 +9,8 @@ import { useState } from "react"
 const AUTH_ERROR_MESSAGES = {
     "Invalid login or password": "Неверный логин или пароль",
     "Login already exists": "Пользователь с таким логином уже зарегистрирован",
+    "Email already exists": "Пользователь с таким e-mail уже зарегистрирован",
+    "Invalid email": "Укажите корректный e-mail",
     "Password is empty": "Введите пароль"
 }
 
@@ -85,6 +87,12 @@ const AuthRegisterContainer = ({ className, htmlInfo, formHook }) => {
                     {errors.login && <ErrorMessage errorMessage={errors.login.message} />}
                 </div>
 
+                {isRegistration && <div className="block-label-inp">
+                    <label htmlFor="auth-email">E-mail</label>
+                    <input id="auth-email" type="email" autoComplete="email" {...register("email")} />
+                    {errors.email && <ErrorMessage errorMessage={errors.email.message} />}
+                </div>}
+
                 <div className="block-label-inp">
                     <label htmlFor="auth-password">Пароль</label>
                     <input id="auth-password" type="password" autoComplete={isRegistration ? "new-password" : "current-password"} {...register("password")} />
@@ -98,6 +106,11 @@ const AuthRegisterContainer = ({ className, htmlInfo, formHook }) => {
                     <button type="button" onClick={() => navigate(`/${pageToOtherForm}`)} className="link-redirect">
                         {linkTitle}
                     </button>
+                    {htmlInfo.forgotPassword && (
+                        <button type="button" onClick={() => navigate("/forgot-password")} className="link-forgot">
+                            Забыли пароль?
+                        </button>
+                    )}
                 </div>
             </form>
         </div>
@@ -207,6 +220,19 @@ export const AuthRegister = styled(AuthRegisterContainer)`
     }
 
     .link-redirect:hover {
+        text-decoration: underline;
+    }
+
+    .link-forgot {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--muted);
+        cursor: pointer;
+        transition: color 0.15s ease;
+    }
+
+    .link-forgot:hover {
+        color: var(--accent);
         text-decoration: underline;
     }
 `

@@ -37,7 +37,12 @@ const createClient = (baseUrl) => {
         delete: (urlPath) => request("DELETE", urlPath),
         request,
         login: (login, password) => request("POST", "/login", { login, password }),
-        register: (name, login, password) => request("POST", "/register", { name, login, password }),
+        register: (name, login, password, email) => request("POST", "/register", {
+            name,
+            login,
+            password,
+            ...(email !== undefined ? { email } : {})
+        }),
         get cookie() {
             return cookie
         },

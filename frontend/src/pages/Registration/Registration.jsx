@@ -17,6 +17,12 @@ const RegisterSchema = yup.object().shape({
         .matches(/^\w+$/, "Неверный логин. Допускаются буквы и цифры")
         .min(3, "Неверный логин. Допускается минимум 3 символа")
         .max(20, "Неверный логин. Допускается максимум 20 символов"),
+    email: yup
+        .string()
+        .trim()
+        .required("Заполните e-mail")
+        .email("Неверный e-mail")
+        .max(100, "E-mail не длиннее 100 символов"),
     password: yup
         .string()
         .required("Заполните пароль")
@@ -35,6 +41,7 @@ const RegistrationContainer = ({ className }) => {
         defaultValues: {
             name: "",
             login: "",
+            email: "",
             password: ""
         },
         resolver: yupResolver(RegisterSchema)

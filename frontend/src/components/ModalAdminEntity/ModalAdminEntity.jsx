@@ -28,6 +28,13 @@ const getUserSchema = (isEdit) => yup.object().shape({
         .matches(/^[a-zA-Z0-9_]+$/, "Неверный логин. Допускаются буквы и цифры")
         .min(3, "Неверный логин. Допускается минимум 3 символа")
         .max(20, "Неверный логин. Допускается максимум 20 символов"),
+    email: yup
+        .string()
+        .trim()
+        .transform((value) => (value === "" ? undefined : value))
+        .email("Неверный e-mail")
+        .max(100, "Слишком длинный e-mail")
+        .optional(),
     password: isEdit
         ? yup
             .string()
@@ -133,6 +140,7 @@ const ENTITY_TITLES = {
 const FIELD_LABELS = {
     name: "Имя",
     login: "Логин",
+    email: "E-mail",
     password: "Пароль",
     role: "Роль",
     title: "Название",
@@ -149,7 +157,7 @@ const HIDDEN_FIELDS = ["_id", "createdAt", "updatedAt", "__v"]
 const WIDE_FIELDS = ["title", "description", "specs", "image_url"]
 const TEXTAREA_FIELDS = ["description", "specs"]
 const NUMERIC_FIELDS = ["price", "count", "discount"]
-const FIELD_ORDER = ["title", "name", "login", "password", "role", "price", "count", "category", "discount", "description", "specs", "image_url"]
+const FIELD_ORDER = ["title", "name", "login", "email", "password", "role", "price", "count", "category", "discount", "description", "specs", "image_url"]
 
 const specsToText = (specs) => Array.isArray(specs)
     ? specs.map((spec) => `${spec.name}: ${spec.value}`).join("\n")

@@ -33,6 +33,11 @@ const {
     handleWebhook,
     handleYooKassaWebhook
 } = require("./controllers/Payment")
+const {
+    requestPasswordReset,
+    validateResetToken,
+    resetPassword
+} = require("./controllers/PasswordReset")
 const { getCategories, addCategory, updateCategory, deleteCategory } = require("./controllers/Category")
 const authenticated = require("./middlewares/authenticated")
 const hasRole = require("./middlewares/hasRole")
@@ -343,6 +348,43 @@ server.post("/orders/:id/repeat", authenticated, async (req, res) => {
     } catch (e) {
         if (e.status) res.status(e.status).send({ error: e.message, data: null })
         else res.status(500).send({ error: "Не удалось повторить заказ", data: null })
+    }
+})
+
+// --- Восстановление пароля ---
+
+const sendPasswordResetError = (res, e, fallback) => {
+    if (e.status) res.status(e.status).send({ error: e.message, data: null })
+    else res.status(500).send({ error: fallback, data: null })
+}
+
+// Запрос ссылки для сброса пароля: письмо на e-mail или ссылка в ответе (без SMTP)
+server.post("/password-reset/request", async (req, res) => {
+    try {
+        const data = await requestPasswordReset(req.body)
+        res.send({ error: null, data })
+    } catch (e) {
+        sendPasswordResetError(res, e, "Не удалось отправить ссылку для сброса пароля")
+    }
+})
+
+// Проверка ссылки перед показом формы нового пароля
+server.get("/password-reset/:token", async (req, res) => {
+    try {
+        const data = await validateResetToken(req.params.token)
+        res.send({ error: null, data })
+    } catch (e) {
+        sendPasswordResetError(res, e, "Не удалось проверить ссылку")
+    }
+})
+
+// Установка нового пароля по одноразовой ссылке
+server.post("/password-reset/:token", async (req, res) => {
+    try {
+        const data = await resetPassword(req.params.token, req.body)
+        res.send({ error: null, data })
+    } catch (e) {
+        sendPasswordResetError(res, e, "Не удалось изменить пароль")
     }
 })
 

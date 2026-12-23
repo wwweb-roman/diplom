@@ -20,7 +20,7 @@ const AdminDataContainer = ({ className, type }) => {
     const handleClickAddUser = () => {
         dispatch(actionShowModalAdmin(true))
 
-        type == "users" && dispatch(actionActiveEditableContent({ name: "", login: "", password: "", role: "" }))
+        type == "users" && dispatch(actionActiveEditableContent({ name: "", login: "", email: "", password: "", role: "" }))
         type == "products" && dispatch(actionActiveEditableContent({ title: "", price: "", image_url: "", count: "", category: "", discount: "", description: "", specs: "" }))
         type == "categories" && dispatch(actionActiveEditableContent({ title: "", name: "" }))
     }

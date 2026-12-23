@@ -3,18 +3,21 @@
     {
       "name": "Admin",
       "login": "admin",
+      "email": "admin@shop.test",
       "password": "admin123",
       "role": 0
     },
     {
       "name": "Демо",
       "login": "demo",
+      "email": "demo@shop.test",
       "password": "demo123",
       "role": 2
     },
     {
       "name": "Анна",
       "login": "anna",
+      "email": "anna@shop.test",
       "password": "anna123",
       "role": 2
     }

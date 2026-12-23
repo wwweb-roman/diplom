@@ -5,8 +5,20 @@ const { generate } = require("../helpers/token")
 
 const isUniqueViolation = (e) => e.code === "23505"
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const normalizeEmail = (value) => (typeof value === "string" ? value.trim().toLowerCase() : "")
+
+const validateEmail = (email) => {
+    if (email && !EMAIL_REGEX.test(email)) throw new Error("Invalid email")
+    return email || null
+}
+
+// Уникальность e-mail обеспечивает индекс idx_users_email_lower
+const isEmailViolation = (e) => isUniqueViolation(e) && String(e.constraint || "").includes("email")
+
 const register = async (req) => {
     const { name, login, password } = req.body
+    const email = validateEmail(normalizeEmail(req.body.email))
 
     if (!password) throw new Error("Password is empty")
 
@@ -16,11 +28,12 @@ const register = async (req) => {
         let user
         try {
             const { rows } = await client.query(
-                "INSERT INTO users (name, login, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING *",
-                [name, login, passwordHash, 2]
+                "INSERT INTO users (name, login, email, password_hash, role) VALUES ($1, $2, $3, $4, $5) RETURNING *",
+                [name, login, email, passwordHash, 2]
             )
             user = rows[0]
         } catch (e) {
+            if (isEmailViolation(e)) throw new Error("Email already exists")
             if (isUniqueViolation(e)) throw new Error("Login already exists")
             throw e
         }
@@ -64,6 +77,7 @@ const getUsers = async () => {
 
 const addUsers = async (data) => {
     const { name, login, password, role } = data
+    const email = validateEmail(normalizeEmail(data.email))
 
     if (!password) throw new Error("Password is empty")
 
@@ -72,12 +86,13 @@ const addUsers = async (data) => {
     try {
         await withTransaction(async (client) => {
             const { rows } = await client.query(
-                "INSERT INTO users (name, login, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id",
-                [name, login, passwordHash, Number(role)]
+                "INSERT INTO users (name, login, email, password_hash, role) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+                [name, login, email, passwordHash, Number(role)]
             )
             await client.query("INSERT INTO baskets (user_id) VALUES ($1)", [rows[0].id])
         })
     } catch (e) {
+        if (isEmailViolation(e)) throw new Error("Email already exists")
         if (isUniqueViolation(e)) throw new Error("Login already exists")
         throw e
     }
@@ -87,6 +102,13 @@ const addUsers = async (data) => {
 
 const updateUser = async (data) => {
     const { _id, name, login, password, role } = data
+
+    // Если поле email не передано (старый клиент), сохраняем текущий e-mail
+    const existingRes = await query("SELECT email FROM users WHERE id = $1", [_id])
+    let email = existingRes.rows[0]?.email || null
+    if (data.email !== undefined) {
+        email = validateEmail(normalizeEmail(data.email))
+    }
 
     // В форме редактирования поле password может содержать уже готовый bcrypt-хеш —
     // такой хеш сохраняем как есть, а новый пароль хешируем.
@@ -98,13 +120,14 @@ const updateUser = async (data) => {
     try {
         await query(
             `UPDATE users
-             SET name = $1, login = $2, role = $3,
-                 password_hash = COALESCE($4, password_hash),
+             SET name = $1, login = $2, role = $3, email = $4,
+                 password_hash = COALESCE($5, password_hash),
                  updated_at = now()
-             WHERE id = $5`,
-            [name, login, Number(role), passwordHash, _id]
+             WHERE id = $6`,
+            [name, login, Number(role), email, passwordHash, _id]
         )
     } catch (e) {
+        if (isEmailViolation(e)) throw new Error("Email already exists")
         if (isUniqueViolation(e)) throw new Error("Login already exists")
         throw e
     }
@@ -168,6 +191,8 @@ const changePassword = async (userId, data = {}) => {
 
     const passwordHash = await bcrypt.hash(newPassword, 10)
     await query("UPDATE users SET password_hash = $1, updated_at = now() WHERE id = $2", [passwordHash, userId])
+    // Старые ссылки сброса пароля после смены пароля больше не действуют
+    await query("UPDATE password_resets SET used_at = now() WHERE user_id = $1 AND used_at IS NULL", [userId])
 }
 
 module.exports = {

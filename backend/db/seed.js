@@ -8,7 +8,7 @@ const seedData = JSON.parse(fs.readFileSync(path.join(__dirname, "seed-data.json
 const seed = async ({ silent = false } = {}) => {
     await withTransaction(async (client) => {
         await client.query(
-            "TRUNCATE order_status_history, payments, promo_codes, favorites, reviews, order_items, orders, basket_items, baskets, products, categories, users RESTART IDENTITY CASCADE"
+            "TRUNCATE password_resets, order_status_history, payments, promo_codes, favorites, reviews, order_items, orders, basket_items, baskets, products, categories, users RESTART IDENTITY CASCADE"
         )
 
         const categoryIds = new Map()
@@ -48,8 +48,8 @@ const seed = async ({ silent = false } = {}) => {
         for (const user of seedData.users) {
             const passwordHash = await bcrypt.hash(user.password, 10)
             const { rows } = await client.query(
-                "INSERT INTO users (name, login, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id",
-                [user.name, user.login, passwordHash, user.role ?? 2]
+                "INSERT INTO users (name, login, email, password_hash, role) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+                [user.name, user.login, user.email ?? null, passwordHash, user.role ?? 2]
             )
             await client.query("INSERT INTO baskets (user_id) VALUES ($1)", [rows[0].id])
             usersByLogin.set(user.login, { id: rows[0].id, name: user.name })
