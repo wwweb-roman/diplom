@@ -3,7 +3,18 @@ import { Search, SectionSorted, SectionCategory, CatalogFilters, CatalogActiveFi
 import { getProducts, getProductFacets } from "../../api"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
-import { actionAppendProducts, actionFacets, actionProducts, actionResetFilter } from "../../actions"
+import { useSearchParams } from "react-router"
+import {
+    actionAppendProducts,
+    actionFacets,
+    actionFilters,
+    actionProducts,
+    actionQueryText,
+    actionResetFilter,
+    actionSelectedCategory,
+    actionSort
+} from "../../actions"
+import { buildCatalogSearch, parseCatalogSearch } from "../../utils"
 import {
     selectorColors,
     selectorCountProducts,
@@ -48,6 +59,10 @@ const ProductsContainer = ({ className }) => {
     const products = useSelector(selectorProducts)
     const countProducts = useSelector(selectorCountProducts)
 
+    const [searchParams, setSearchParams] = useSearchParams()
+    const initialSearchRef = useRef(searchParams.toString())
+
+    const [isUrlReady, setIsUrlReady] = useState(false)
     const [isLoading, setIsLoading] = useState(true)
     const [isLoadingMore, setIsLoadingMore] = useState(false)
     const [loadError, setLoadError] = useState("")
@@ -105,8 +120,34 @@ const ProductsContainer = ({ className }) => {
         }
     }, [getFilterParams, limit_page, sort, dispatch])
 
+    // При открытии каталога восстанавливаем фильтры из URL (ссылкой на подборку можно поделиться)
+    useEffect(() => {
+        const parsed = parseCatalogSearch(initialSearchRef.current)
+
+        dispatch(actionResetFilter())
+        if (parsed.sort !== "popular") dispatch(actionSort(parsed.sort))
+        if (parsed.selectedCategory !== "all") dispatch(actionSelectedCategory(parsed.selectedCategory))
+        if (parsed.query_text !== "") dispatch(actionQueryText(parsed.query_text))
+        previousQuery.current = parsed.query_text
+
+        const filterPayload = {}
+        if (parsed.priceMin !== "") filterPayload.priceMin = Number(parsed.priceMin)
+        if (parsed.priceMax !== "") filterPayload.priceMax = Number(parsed.priceMax)
+        if (parsed.colors.length > 0) filterPayload.colors = parsed.colors
+        if (parsed.inStock) filterPayload.inStock = true
+        if (parsed.discounted) filterPayload.discounted = true
+        if (parsed.ratingMin !== null) filterPayload.ratingMin = parsed.ratingMin
+        if (Object.keys(filterPayload).length > 0) dispatch(actionFilters(filterPayload))
+
+        // Даём Redux применить фильтры из URL и только затем запускаем первую загрузку каталога
+        const timer = setTimeout(() => setIsUrlReady(true), 0)
+        return () => clearTimeout(timer)
+    }, [dispatch])
+
     // Первая порция: при вводе в поиске — с задержкой, остальные фильтры применяем сразу
     useEffect(() => {
+        if (!isUrlReady) return undefined
+
         const isSearchChanged = previousQuery.current !== query_text
         previousQuery.current = query_text
         const delay = isSearchChanged ? SEARCH_DEBOUNCE_MS : 0
@@ -116,7 +157,7 @@ const ProductsContainer = ({ className }) => {
         }, delay)
 
         return () => clearTimeout(timer)
-    }, [query_text, loadFirstPage])
+    }, [isUrlReady, query_text, loadFirstPage])
 
     const loadMore = useCallback(async () => {
         if (isLoading || isLoadingMore || !hasMore) return
@@ -172,6 +213,39 @@ const ProductsContainer = ({ className }) => {
             if (window.scrollY > 0) window.scrollTo(0, 0)
         }
     }, [filtersKey])
+
+    // Актуальные фильтры и сортировку пишем в URL (replace, чтобы не засорять историю браузера)
+    useEffect(() => {
+        if (!isUrlReady) return
+        const nextParams = buildCatalogSearch({
+            selectedCategory,
+            query_text,
+            sort,
+            priceMin,
+            priceMax,
+            colors,
+            inStock,
+            discounted,
+            ratingMin
+        })
+        if (nextParams.toString() !== searchParams.toString()) {
+            setSearchParams(nextParams, { replace: true })
+        }
+    }, [
+        isUrlReady,
+        filtersKey,
+        searchParams,
+        setSearchParams,
+        selectedCategory,
+        query_text,
+        sort,
+        priceMin,
+        priceMax,
+        colors,
+        inStock,
+        discounted,
+        ratingMin
+    ])
 
     // Панель фильтров перемонтируем только при внешнем изменении цены (сброс, чип фильтра),
     // чтобы локальные поля цены синхронизировались со стором, но выбор цвета не сворачивал список цветов

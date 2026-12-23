@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { screen, waitFor } from "@testing-library/react"
+import { screen, waitFor, fireEvent } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { CatalogFilters } from "./CatalogFilters"
 import { createTestStore, renderWithProviders } from "../../test/utils"
@@ -111,32 +111,50 @@ describe("CatalogFilters", () => {
         expect(store.getState().product.ratingMin).toBeNull()
     })
 
-    it("applies a price range, strips non-digits and swaps reversed bounds", async () => {
-        const user = userEvent.setup()
-        const first = renderFilters()
-        first.unmount()
-
+    it("updates the price range via dual sliders after a short pause", async () => {
         const { store } = renderFilters()
-        await user.type(screen.getByLabelText("Цена от"), "9000")
-        await user.type(screen.getByLabelText("Цена до"), "1abc000")
-        expect(screen.getByLabelText("Цена до")).toHaveValue("1000")
+        const minSlider = screen.getByLabelText("Цена от")
+        const maxSlider = screen.getByLabelText("Цена до")
 
-        await user.click(screen.getByRole("button", { name: "Применить" }))
+        expect(minSlider).toHaveValue("1290")
+        expect(minSlider).toHaveAttribute("min", "1290")
+        expect(minSlider).toHaveAttribute("max", "54990")
+        expect(maxSlider).toHaveValue("54990")
+        expect(screen.queryByRole("button", { name: "Применить" })).not.toBeInTheDocument()
 
-        expect(store.getState().product.priceMin).toBe(1000)
-        expect(store.getState().product.priceMax).toBe(9000)
+        fireEvent.change(minSlider, { target: { value: "9000" } })
+        expect(minSlider).toHaveValue("9000")
+
+        await waitFor(() => expect(store.getState().product.priceMin).toBe(9000), { timeout: 1500 })
+        expect(store.getState().product.priceMax).toBe("")
         expect(store.getState().product.page).toBe(1)
+
+        fireEvent.change(maxSlider, { target: { value: "20000" } })
+        await waitFor(() => expect(store.getState().product.priceMax).toBe(20000), { timeout: 1500 })
+        expect(store.getState().product.priceMin).toBe(9000)
     })
 
-    it("applies only the filled price bound", async () => {
-        const user = userEvent.setup()
+    it("keeps price thumbs from crossing and returns a thumb to the edge as an empty bound", async () => {
         const { store } = renderFilters()
+        const minSlider = screen.getByLabelText("Цена от")
+        const maxSlider = screen.getByLabelText("Цена до")
 
-        await user.type(screen.getByLabelText("Цена от"), "5000")
-        await user.click(screen.getByRole("button", { name: "Применить" }))
+        // Тянем верхний ползунок влево до 5 000 — минимум остаётся на нижней границе каталога
+        fireEvent.change(maxSlider, { target: { value: "5000" } })
+        await waitFor(() => expect(store.getState().product.priceMax).toBe(5000), { timeout: 1500 })
+        expect(store.getState().product.priceMin).toBe("")
 
-        expect(store.getState().product.priceMin).toBe(5000)
-        expect(store.getState().product.priceMax).toBe("")
+        // Тянем нижний ползунок вправо до 9 000 — максимум подтягивается за ним
+        fireEvent.change(minSlider, { target: { value: "9000" } })
+        await waitFor(() => expect(store.getState().product.priceMin).toBe(9000), { timeout: 1500 })
+        expect(store.getState().product.priceMax).toBe(9000)
+
+        // Опускаем максимум ниже текущего минимума — оба ползунка становятся на 5 000
+        fireEvent.change(maxSlider, { target: { value: "5000" } })
+        await waitFor(() => {
+            expect(store.getState().product.priceMin).toBe(5000)
+            expect(store.getState().product.priceMax).toBe(5000)
+        }, { timeout: 1500 })
     })
 
     it("resets all filters with the reset button", async () => {
@@ -145,12 +163,14 @@ describe("CatalogFilters", () => {
             selectedCategory: "sport",
             sort: "price_desc",
             page: 2,
-            priceMin: 1000,
+            priceMin: 5000,
+            priceMax: 20000,
             colors: ["чёрный"],
             inStock: true
         })
 
-        expect(screen.getByLabelText("Цена от")).toHaveValue("1000")
+        expect(screen.getByLabelText("Цена от")).toHaveValue("5000")
+        expect(screen.getByLabelText("Цена до")).toHaveValue("20000")
         expect(screen.getByRole("checkbox", { name: /чёрный/ })).toBeChecked()
 
         const resetButton = screen.getByRole("button", { name: "Сбросить фильтры" })
@@ -159,16 +179,19 @@ describe("CatalogFilters", () => {
         await waitFor(() => expect(store.getState().product.selectedCategory).toBe("all"))
         expect(store.getState().product.sort).toBe("popular")
         expect(store.getState().product.priceMin).toBe("")
+        expect(store.getState().product.priceMax).toBe("")
         expect(store.getState().product.colors).toEqual([])
         expect(store.getState().product.inStock).toBe(false)
         expect(store.getState().product.page).toBe(1)
     })
 
-    it("still renders toggles when facets are not loaded yet", () => {
+    it("still renders toggles and a price placeholder when facets are not loaded yet", () => {
         renderFilters({ facets: null })
 
         expect(screen.queryByText("Цвет")).not.toBeInTheDocument()
         expect(screen.queryByText(/В каталоге/)).not.toBeInTheDocument()
+        expect(screen.getByText("Загрузка диапазона цен…")).toBeInTheDocument()
+        expect(screen.queryByLabelText("Цена от")).not.toBeInTheDocument()
         expect(screen.getByRole("checkbox", { name: "Только в наличии" })).toBeInTheDocument()
         expect(screen.getByRole("checkbox", { name: "Только со скидкой" })).toBeInTheDocument()
         expect(screen.getByRole("checkbox", { name: "4★ и выше" })).toBeInTheDocument()

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { act, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { useLocation } from "react-router"
 import { Products } from "./Products"
 import { createTestStore, renderWithProviders } from "../../test/utils"
 
@@ -69,9 +70,23 @@ const triggerIntersection = () => {
     })
 }
 
-const renderProducts = () => {
+const LocationProbe = () => {
+    const location = useLocation()
+    return <div data-testid="location">{location.pathname}{location.search}</div>
+}
+
+const renderProducts = (route = "/") => {
     const store = createTestStore()
-    return { store, ...renderWithProviders(<Products />, { store }) }
+    return {
+        store,
+        ...renderWithProviders(
+            <>
+                <Products />
+                <LocationProbe />
+            </>,
+            { store, route }
+        )
+    }
 }
 
 const cardsCount = (container) => container.querySelectorAll(".block-products article").length
@@ -194,5 +209,72 @@ describe("Products page: infinite scroll", () => {
         expect(await screen.findByText("Показано 45 из 45")).toBeInTheDocument()
         expect(cardsCount(container)).toBe(45)
         expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    })
+
+    it("restores filters, search and sort from a shared URL on first load", async () => {
+        const params = new URLSearchParams({
+            category: "home",
+            q: "лампа",
+            sort: "price_desc",
+            price_min: "1010",
+            price_max: "1030",
+            color: "чёрный,белый",
+            in_stock: "1",
+            discounted: "1",
+            rating_min: "4"
+        })
+        const { store } = renderProducts(`/?${params.toString()}`)
+
+        await waitFor(() => expect(getProducts).toHaveBeenCalledWith(expect.objectContaining({
+            selected_category: "home",
+            query_text: "лампа",
+            sort: "price_desc",
+            price_min: 1010,
+            price_max: 1030,
+            color: ["чёрный", "белый"],
+            in_stock: true,
+            discounted: true,
+            rating_min: 4,
+            page: 1,
+            limit_page: 30
+        })))
+
+        const state = store.getState().product
+        expect(state.selectedCategory).toBe("home")
+        expect(state.query_text).toBe("лампа")
+        expect(state.sort).toBe("price_desc")
+        expect(state.priceMin).toBe(1010)
+        expect(state.priceMax).toBe(1030)
+        expect(state.colors).toEqual(["чёрный", "белый"])
+        expect(state.inStock).toBe(true)
+        expect(state.discounted).toBe(true)
+        expect(state.ratingMin).toBe(4)
+        expect(getProducts).toHaveBeenCalledTimes(1)
+
+        // URL после нормализации содержит те же параметры
+        const location = screen.getByTestId("location").textContent
+        const locationParams = new URLSearchParams(location.split("?")[1] || "")
+        expect(locationParams.get("category")).toBe("home")
+        expect(locationParams.get("q")).toBe("лампа")
+        expect(locationParams.get("color")).toBe("чёрный,белый")
+        expect(locationParams.get("discounted")).toBe("1")
+    })
+
+    it("writes changed filters and sort into the URL and clears them on reset", async () => {
+        const user = userEvent.setup()
+        const { store } = renderProducts()
+        await screen.findByText("Показано 30 из 45")
+        expect(screen.getByTestId("location").textContent).toBe("/")
+
+        await user.click(screen.getByRole("checkbox", { name: /Только со скидкой/ }))
+        await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/?discounted=1"))
+
+        await user.selectOptions(screen.getByLabelText("Сортировка"), "price_desc")
+        await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/?sort=price_desc&discounted=1"))
+
+        await user.click(screen.getByRole("button", { name: "Сбросить всё" }))
+        await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/"))
+        expect(store.getState().product.discounted).toBe(false)
+        expect(store.getState().product.sort).toBe("popular")
     })
 })
