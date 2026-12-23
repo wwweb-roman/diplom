@@ -184,6 +184,31 @@ ALTER TABLE reviews ADD COLUMN IF NOT EXISTS photos JSONB NOT NULL DEFAULT '[]':
 
 CREATE INDEX IF NOT EXISTS idx_reviews_product_id ON reviews (product_id);
 
+-- Настраиваемые шаблоны писем о статусах заказа
+CREATE TABLE IF NOT EXISTS email_templates (
+    key        VARCHAR(50)  PRIMARY KEY,
+    name       VARCHAR(100) NOT NULL,
+    subject    VARCHAR(255) NOT NULL,
+    body       TEXT         NOT NULL,
+    sort_order INTEGER      NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+-- Журнал писем: отправленные через SMTP и тестовый режим (без SMTP) для просмотра в админке
+CREATE TABLE IF NOT EXISTS email_log (
+    id           SERIAL PRIMARY KEY,
+    template_key VARCHAR(50)  NOT NULL DEFAULT '',
+    recipient    VARCHAR(255) NOT NULL DEFAULT '',
+    subject      VARCHAR(255) NOT NULL DEFAULT '',
+    body         TEXT         NOT NULL DEFAULT '',
+    status       VARCHAR(20)  NOT NULL DEFAULT 'test' CHECK (status IN ('sent', 'test', 'failed')),
+    error        TEXT         NOT NULL DEFAULT '',
+    order_id     INTEGER      REFERENCES orders(id) ON DELETE SET NULL,
+    created_at   TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_email_log_created_at ON email_log (created_at DESC);
+
 -- Избранные товары пользователя
 CREATE TABLE IF NOT EXISTS favorites (
     user_id    INTEGER     NOT NULL REFERENCES users(id) ON DELETE CASCADE,

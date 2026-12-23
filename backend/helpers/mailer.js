@@ -23,10 +23,18 @@ const getTransporter = () => {
     })
 }
 
-const sendPasswordResetEmail = async ({ to, name, resetUrl, ttlMinutes = 60 }) => {
+// Общая отправка письма через SMTP; без SMTP возвращает { delivered: false }
+const sendMail = async ({ to, subject, text, html }) => {
     if (!isSmtpEnabled()) return { delivered: false }
 
     const from = process.env.MAIL_FROM || process.env.SMTP_USER || "no-reply@shop.local"
+    await getTransporter().sendMail({ from, to, subject, text, html })
+    return { delivered: true }
+}
+
+const sendPasswordResetEmail = async ({ to, name, resetUrl, ttlMinutes = 60 }) => {
+    if (!isSmtpEnabled()) return { delivered: false }
+
     const greeting = name ? `Здравствуйте, ${name}!` : "Здравствуйте!"
     const text = [
         greeting,
@@ -45,15 +53,12 @@ const sendPasswordResetEmail = async ({ to, name, resetUrl, ttlMinutes = 60 }) =
         "<p>Если вы не запрашивали сброс, просто проигнорируйте это письмо.</p>"
     ].join("")
 
-    await getTransporter().sendMail({
-        from,
+    return await sendMail({
         to,
         subject: "Сброс пароля в интернет-магазине",
         text,
         html
     })
-
-    return { delivered: true }
 }
 
-module.exports = { isSmtpEnabled, sendPasswordResetEmail }
+module.exports = { isSmtpEnabled, sendPasswordResetEmail, sendMail, escapeHtml }

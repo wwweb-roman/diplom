@@ -7,6 +7,7 @@ const {
     calculatePromoDiscount
 } = require("./PromoCode")
 const { ensurePaymentAttempt, refundOrderPayment } = require("./Payment")
+const { sendOrderEmail, ORDER_STATUS_EMAIL_KEYS } = require("../helpers/order-emails")
 
 const ORDER_STATUSES = ["new", "processing", "done", "cancelled"]
 const DELIVERY_METHODS = ["pickup", "courier"]
@@ -176,7 +177,10 @@ const createOrder = async (userId, checkoutData) => {
     const checkout = validateCheckout(checkoutData)
     const promoCode = normalizePromoCode(checkoutData?.promo_code)
 
-    return withTransaction(async (client) => {
+    const userRes = await query("SELECT email, name FROM users WHERE id = $1", [userId])
+    const user = userRes.rows[0] || null
+
+    const formattedOrder = await withTransaction(async (client) => {
         const basketRes = await client.query("SELECT id FROM baskets WHERE user_id = $1", [userId])
         const basket = basketRes.rows[0]
         if (!basket) throw new OrderError("Корзина пуста", 400)
@@ -296,6 +300,9 @@ const createOrder = async (userId, checkoutData) => {
         if (isOnline) formattedOrder.payment = payment
         return formattedOrder
     })
+
+    await sendOrderEmail("order_created", formattedOrder, user?.email)
+    return formattedOrder
 }
 
 // Повторить заказ: добавляет товары из заказа в корзину с учётом текущих остатков
@@ -471,6 +478,14 @@ const ADMIN_STATUS_COMMENTS = {
     done: "Заказ выполнен"
 }
 
+// E-mail получателя заказа (у заказа может не быть пользователя или e-mail)
+const getOrderRecipient = async (order) => {
+    const userId = order?.user_id ?? order?.user
+    if (!userId) return null
+    const { rows } = await query("SELECT email, name FROM users WHERE id = $1", [userId])
+    return rows[0] || null
+}
+
 // Смена статуса заказа администратором. Отмена возвращает товары на склад;
 // статус отменённого заказа менять нельзя. Каждое изменение пишется в историю.
 const updateOrderStatus = async (orderId, status, actor = null) => {
@@ -485,6 +500,7 @@ const updateOrderStatus = async (orderId, status, actor = null) => {
 
     const actorId = actor?._id ?? null
     const actorName = actor?.name || "Администратор"
+    let statusChanged = false
 
     await withTransaction(async (client) => {
         const orderRes = await client.query("SELECT * FROM orders WHERE id = $1 FOR UPDATE", [id])
@@ -503,6 +519,7 @@ const updateOrderStatus = async (orderId, status, actor = null) => {
                 actorName,
                 comment: "Заказ отменён магазином"
             })
+            statusChanged = true
             return
         }
 
@@ -515,7 +532,15 @@ const updateOrderStatus = async (orderId, status, actor = null) => {
             actorId,
             actorName
         )
+        statusChanged = true
     })
+
+    const emailKey = ORDER_STATUS_EMAIL_KEYS[status]
+    if (statusChanged && emailKey) {
+        const fullOrder = await getOrderWithDetails(id)
+        const recipient = await getOrderRecipient(fullOrder)
+        await sendOrderEmail(emailKey, fullOrder, recipient?.email)
+    }
 
     return await getAllOrders()
 }
@@ -546,7 +571,10 @@ const cancelOrderByUser = async (user, orderId, data = {}) => {
         })
     })
 
-    return await getOrderWithDetails(orderId)
+    const order = await getOrderWithDetails(orderId)
+    const recipient = await getOrderRecipient(order)
+    await sendOrderEmail("order_cancelled", order, recipient?.email || user.email)
+    return order
 }
 
 module.exports = {

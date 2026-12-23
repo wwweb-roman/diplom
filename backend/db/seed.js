@@ -2,13 +2,14 @@ const fs = require("fs")
 const path = require("path")
 const bcrypt = require("bcrypt")
 const { pool, withTransaction } = require("./index")
+const { DEFAULT_ORDER_EMAIL_TEMPLATES } = require("../helpers/order-emails")
 
 const seedData = JSON.parse(fs.readFileSync(path.join(__dirname, "seed-data.json"), "utf8"))
 
 const seed = async ({ silent = false } = {}) => {
     await withTransaction(async (client) => {
         await client.query(
-            "TRUNCATE password_resets, order_status_history, payments, promo_codes, favorites, reviews, order_items, orders, basket_items, baskets, products, categories, users RESTART IDENTITY CASCADE"
+            "TRUNCATE password_resets, order_status_history, payments, promo_codes, favorites, reviews, order_items, orders, basket_items, baskets, products, categories, users, email_log, email_templates RESTART IDENTITY CASCADE"
         )
 
         const categoryIds = new Map()
@@ -78,6 +79,14 @@ const seed = async ({ silent = false } = {}) => {
             await client.query(
                 "INSERT INTO favorites (user_id, product_id) VALUES ($1, $2) ON CONFLICT (user_id, product_id) DO NOTHING",
                 [user.id, productId]
+            )
+        }
+
+        for (const template of DEFAULT_ORDER_EMAIL_TEMPLATES) {
+            await client.query(
+                `INSERT INTO email_templates (key, name, subject, body, sort_order)
+                 VALUES ($1, $2, $3, $4, $5)`,
+                [template.key, template.name, template.subject, template.body, template.sort_order]
             )
         }
 

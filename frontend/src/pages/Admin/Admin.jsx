@@ -1,6 +1,6 @@
 import styled from "styled-components"
 import { useState, useEffect } from "react"
-import { Loader, ModalAdminEntity, AdminData, AdminOrders, AdminReviews, AdminDashboard, AdminPromoCodes } from "../../components"
+import { Loader, ModalAdminEntity, AdminData, AdminOrders, AdminReviews, AdminDashboard, AdminPromoCodes, AdminEmails } from "../../components"
 import { useDispatch, useSelector } from "react-redux"
 import { actionAdminData, actionCategories, actionGlobalError } from "../../actions"
 import { selectorCategories, selectorShowModalAdmin } from "../../selectors"
@@ -14,7 +14,8 @@ const SECTIONS = [
     { id: "categories", label: "Категории" },
     { id: "promo-codes", label: "Промокоды" },
     { id: "orders", label: "Заказы" },
-    { id: "reviews", label: "Отзывы" }
+    { id: "reviews", label: "Отзывы" },
+    { id: "emails", label: "Письма" }
 ]
 
 const AdminContainer = ({ className }) => {
@@ -64,9 +65,10 @@ const AdminContainer = ({ className }) => {
             {isLoading ? <Loader /> :
                 activeSection === "overview" ? <AdminDashboard onOpenSection={handleSelectSection} /> :
                     activeSection === "promo-codes" ? <AdminPromoCodes /> :
-                        activeSection === "orders" ? <AdminOrders /> :
-                            activeSection === "reviews" ? <AdminReviews /> :
-                                <AdminData type={activeSection} />}
+                        activeSection === "emails" ? <AdminEmails /> :
+                            activeSection === "orders" ? <AdminOrders /> :
+                                activeSection === "reviews" ? <AdminReviews /> :
+                                    <AdminData type={activeSection} />}
 
             {showModalAdmin && ["users", "products", "categories"].includes(activeSection) && (
                 <ModalAdminEntity type={activeSection} />

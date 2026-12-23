@@ -18,6 +18,7 @@ const { getBasket, addProductOnBasket, deleteProductOnBasket, putProductOnBasket
 const { createOrder, getOrders, getAllOrders, updateOrderStatus, cancelOrderByUser, repeatOrder } = require("./controllers/Order")
 const { getReviewBundle, createReview, updateReview, deleteReview, getAllReviews, deleteReviewByAdmin } = require("./controllers/Review")
 const { UPLOADS_ROOT, SEED_PHOTOS_DIR, handleReviewPhotoUpload, removeUploadedFiles } = require("./helpers/uploads")
+const { getEmailTemplates, updateEmailTemplate, getEmailLog } = require("./helpers/order-emails")
 const { getFavorites, addFavorite, removeFavorite } = require("./controllers/Favorite")
 const { getDashboard } = require("./controllers/Dashboard")
 const {
@@ -496,6 +497,12 @@ server.get("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, r
         } else if (model == "promo-codes") {
             const promoCodes = await getPromoCodes()
             res.send({ error: null, data: promoCodes })
+        } else if (model == "email-templates") {
+            const templates = await getEmailTemplates()
+            res.send({ error: null, data: templates })
+        } else if (model == "emails") {
+            const emails = await getEmailLog()
+            res.send({ error: null, data: emails })
         } else {
             res.send({ error: "No data model", data: null })
         }
@@ -550,6 +557,9 @@ server.put("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, r
         } else if (model == "promo-codes") {
             const promoCodes = await updatePromoCode(data)
             res.send({ error: null, data: promoCodes })
+        } else if (model == "email-templates") {
+            const templates = await updateEmailTemplate(data)
+            res.send({ error: null, data: templates })
         } else {
             res.send({ error: "No data model", data: null })
         }
