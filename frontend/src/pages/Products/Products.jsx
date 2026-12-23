@@ -1,5 +1,5 @@
 import styled from "styled-components"
-import { Search, SectionSorted, SectionCategory, CatalogFilters, CatalogActiveFilters, ProductCard, Loader } from "../../components"
+import { Search, SectionSorted, SectionCategory, CatalogFilters, CatalogActiveFilters, ProductCard, Loader, RecentlyViewed } from "../../components"
 import { getProducts, getProductFacets } from "../../api"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
@@ -190,6 +190,8 @@ const ProductsContainer = ({ className }) => {
             <SectionCategory />
 
             <CatalogActiveFilters />
+
+            <RecentlyViewed />
 
             <div className="catalog-layout">
                 <CatalogFilters key={priceKey} />

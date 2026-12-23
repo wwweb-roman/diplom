@@ -1,5 +1,5 @@
 import styled from "styled-components"
-import { Loader, Search, SectionPathToProduct, RatingStars, ProductBadges, RelatedProducts, ReviewPhotos, ReviewPhotoPicker } from "../../components"
+import { Loader, Search, SectionPathToProduct, RatingStars, ProductBadges, RelatedProducts, ReviewPhotos, ReviewPhotoPicker, RecentlyViewed } from "../../components"
 import { useSelector, useDispatch } from "react-redux"
 import { selectorBasket, selectorProduct, selectorUser, selectorFavorites } from "../../selectors"
 import { useEffect, useRef, useState } from "react"
@@ -18,7 +18,7 @@ import {
 import { useParams, useNavigate } from "react-router"
 import { actionProduct, actionGlobalError, actionBasket, actionUser, actionFavorites } from "../../actions"
 import { useFetchData } from "../../hooks"
-import { discountCalculation, formatPrice } from "../../utils"
+import { discountCalculation, formatPrice, saveRecentlyViewedProduct } from "../../utils"
 import HeartSVG from "../../assets/svg/heart.svg?react"
 
 const pluralizeReviews = (count) => {
@@ -87,6 +87,13 @@ const ProductContainer = ({ className }) => {
             fetchData(getBasket, actionGlobalError, actionBasket, [user._id])
         }
     }, [user, basket, fetchData])
+
+    // Запоминаем просмотренный товар для блока «Вы смотрели» на главной и в карточках
+    useEffect(() => {
+        if (product?._id !== undefined && product?._id !== null) {
+            saveRecentlyViewedProduct(product)
+        }
+    }, [product])
 
     useEffect(() => {
         let cancelled = false
@@ -407,6 +414,8 @@ const ProductContainer = ({ className }) => {
             </div>
 
             <RelatedProducts productId={_id} />
+
+            <RecentlyViewed excludeId={_id} />
 
             <section className="reviews" id="reviews" aria-labelledby="reviews-title">
                 <div className="reviews-head">
