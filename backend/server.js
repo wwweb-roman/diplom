@@ -7,6 +7,7 @@ const { register, login, getUsers, addUsers, updateUser, deleteUser, updateProfi
 const {
     getProducts,
     getProductFacets,
+    getSearchSuggestions,
     getProduct,
     getRelatedProducts,
     addProduct,
@@ -147,6 +148,16 @@ server.get("/products/facets", async (req, res) => {
         res.send({ error: null, data: facets })
     } catch (e) {
         res.send({ error: e.message || "Unknown error", data: null })
+    }
+})
+
+// Живые подсказки поиска: товары с миниатюрами и категории
+server.get("/search/suggestions", async (req, res) => {
+    try {
+        const data = await getSearchSuggestions(req.query)
+        res.send({ error: null, data })
+    } catch (e) {
+        res.status(500).send({ error: "Не удалось загрузить подсказки поиска", data: null })
     }
 })
 

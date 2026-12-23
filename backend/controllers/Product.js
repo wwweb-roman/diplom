@@ -283,6 +283,57 @@ const getProductFacets = async (params = {}) => {
     }
 }
 
+// Живые подсказки поиска: товары (с миниатюрами) и категории по подстроке названия/описания
+const getSearchSuggestions = async (params = {}) => {
+    const q = typeof params.q === "string" ? params.q.trim() : ""
+    if (q.length < 2) return { query: q, products: [], categories: [] }
+
+    const pattern = `%${q}%`
+    const prefix = `${q}%`
+
+    const [productsRes, categoriesRes] = await Promise.all([
+        query(
+            `SELECT p.id AS _id, p.title, p.price, p.discount, p.image_url,
+                    c.title AS category_title, c.name AS category_name
+             FROM products p
+             LEFT JOIN categories c ON c.id = p.category_id
+             WHERE p.title ILIKE $1 OR p.description ILIKE $1
+             ORDER BY (p.title ILIKE $2) DESC, p.id ASC
+             LIMIT 6`,
+            [pattern, prefix]
+        ),
+        query(
+            `SELECT c.id AS _id, c.title, c.name,
+                    (SELECT COUNT(*)::int FROM products p WHERE p.category_id = c.id) AS products_count
+             FROM categories c
+             WHERE c.title ILIKE $1 OR c.name ILIKE $1
+             ORDER BY (c.name ILIKE $2 OR c.title ILIKE $2) DESC, c.id ASC
+             LIMIT 3`,
+            [pattern, prefix]
+        )
+    ])
+
+    return {
+        query: q,
+        products: productsRes.rows.map((row) => ({
+            _id: row._id,
+            title: row.title,
+            price: row.price,
+            discount: row.discount,
+            image_url: row.image_url,
+            category: row.category_title
+                ? { title: row.category_title, name: row.category_name }
+                : null
+        })),
+        categories: categoriesRes.rows.map((row) => ({
+            _id: row._id,
+            title: row.title,
+            name: row.name,
+            products_count: row.products_count
+        }))
+    }
+}
+
 const getProductsNoPopulate = async () => {
     const { rows } = await query(`${PRODUCT_ROW_SELECT} ORDER BY p.id`)
     return rows.map(mapProductRow)
@@ -408,6 +459,7 @@ const deleteProduct = async (id) => {
 module.exports = {
     getProducts,
     getProductFacets,
+    getSearchSuggestions,
     getProduct,
     getRelatedProducts,
     addProduct,
