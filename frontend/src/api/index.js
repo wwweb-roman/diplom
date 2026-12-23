@@ -2,6 +2,7 @@ export * from "./request"
 
 export * from "./get-products"
 export * from "./get-product"
+export * from "./get-related-products"
 export * from "./get-product-reviews"
 export * from "./get-categories"
 export * from "./get-me"

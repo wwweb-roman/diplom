@@ -7,11 +7,12 @@ import { selectorUser, selectorFavorites } from "../../selectors"
 import { postFavorite, deleteFavorite } from "../../api"
 import { discountCalculation, formatPrice } from "../../utils"
 import { RatingStars } from "../RatingStars/RatingStars"
+import { ProductBadges } from "../ProductBadges/ProductBadges"
 import HeartSVG from "../../assets/svg/heart.svg?react"
 
 const ProductCardContainer = ({ className, product }) => {
 
-    const { _id, title, price, image_url, discount, rating_average = 0, rating_count = 0 } = product
+    const { _id, title, price, image_url, discount, rating_average = 0, rating_count = 0, badges = [] } = product
 
     const navigate = useNavigate()
     const dispatch = useDispatch()
@@ -64,7 +65,10 @@ const ProductCardContainer = ({ className, product }) => {
         <article className={className}>
             <div className="media">
                 <img className="image" src={image_url} alt={title} loading="lazy" />
-                {discount > 0 && <span className="discount">−{discount}%</span>}
+                <div className="media-badges">
+                    <ProductBadges badges={badges} />
+                    {discount > 0 && <span className="discount">−{discount}%</span>}
+                </div>
                 <button
                     type="button"
                     className={isFavorite ? "favorite-btn active" : "favorite-btn"}
@@ -125,10 +129,19 @@ export const ProductCard = styled(ProductCardContainer)`
         padding: 12px;
     }
 
-    .discount {
+    .media-badges {
         position: absolute;
         top: 12px;
         left: 12px;
+        max-width: calc(100% - 68px);
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .discount {
+        align-self: flex-start;
         padding: 4px 10px;
         border-radius: 999px;
         background-color: var(--highlight);
@@ -136,6 +149,7 @@ export const ProductCard = styled(ProductCardContainer)`
         font-size: 13px;
         font-weight: 700;
         line-height: 1.3;
+        white-space: nowrap;
     }
 
     .favorite-btn {

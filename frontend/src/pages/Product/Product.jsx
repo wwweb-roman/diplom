@@ -1,5 +1,5 @@
 import styled from "styled-components"
-import { Loader, Search, SectionPathToProduct, RatingStars } from "../../components"
+import { Loader, Search, SectionPathToProduct, RatingStars, ProductBadges, RelatedProducts } from "../../components"
 import { useSelector, useDispatch } from "react-redux"
 import { selectorBasket, selectorProduct, selectorUser, selectorFavorites } from "../../selectors"
 import { useEffect, useRef, useState } from "react"
@@ -260,6 +260,7 @@ const ProductContainer = ({ className }) => {
                 </div>
 
                 <div className="info">
+                    <ProductBadges badges={product.badges} className="product-badges" />
                     <h1>{title}</h1>
 
                     <div className="rating-row">
@@ -341,6 +342,8 @@ const ProductContainer = ({ className }) => {
                     <p className="article">Артикул: {_id}</p>
                 </div>
             </div>
+
+            <RelatedProducts productId={_id} />
 
             <section className="reviews" id="reviews" aria-labelledby="reviews-title">
                 <div className="reviews-head">
@@ -473,7 +476,8 @@ export const Product = styled(ProductContainer)`
         align-items: start;
     }
 
-    .media {
+    /* Стили основной карточки товара ограничены .product, чтобы не перебивать ProductCard в блоках рекомендаций */
+    .product .media {
         position: sticky;
         top: 88px;
         display: flex;
@@ -487,7 +491,7 @@ export const Product = styled(ProductContainer)`
         overflow: hidden;
     }
 
-    .image {
+    .product .image {
         width: 100%;
         height: 100%;
         object-fit: contain;
@@ -507,7 +511,7 @@ export const Product = styled(ProductContainer)`
         letter-spacing: -0.015em;
     }
 
-    .rating-row {
+    .product .rating-row {
         display: flex;
         align-items: center;
         flex-wrap: wrap;
@@ -515,7 +519,7 @@ export const Product = styled(ProductContainer)`
         font-size: 14px;
     }
 
-    .rating-value {
+    .product .rating-value {
         font-weight: 600;
     }
 
@@ -539,19 +543,19 @@ export const Product = styled(ProductContainer)`
         gap: 12px;
     }
 
-    .price {
+    .product .price {
         font-size: 34px;
         font-weight: 800;
         letter-spacing: -0.02em;
         font-variant-numeric: tabular-nums;
     }
 
-    .old-price {
+    .product .old-price {
         font-size: 18px;
         color: var(--muted);
     }
 
-    .discount {
+    .product .discount {
         padding: 4px 10px;
         border-radius: 999px;
         background-color: var(--highlight);
@@ -1048,7 +1052,7 @@ export const Product = styled(ProductContainer)`
             gap: 20px;
         }
 
-        .media {
+        .product .media {
             position: static;
         }
 
@@ -1056,7 +1060,7 @@ export const Product = styled(ProductContainer)`
             font-size: 24px;
         }
 
-        .price {
+        .product .price {
             font-size: 28px;
         }
     }

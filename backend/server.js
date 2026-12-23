@@ -8,6 +8,7 @@ const {
     getProducts,
     getProductFacets,
     getProduct,
+    getRelatedProducts,
     addProduct,
     updateProduct,
     deleteProduct,
@@ -160,6 +161,17 @@ server.get("/product/:id", async (req, res) => {
 
     } catch (e) {
         res.send({ error: e.message || "Unknown error", data: null })
+    }
+})
+
+// Похожие товары и «С этим покупают» для карточки товара
+server.get("/product/:id/related", async (req, res) => {
+    try {
+        const data = await getRelatedProducts(req.params.id)
+        res.send({ error: null, data })
+    } catch (e) {
+        if (e.status) res.status(e.status).send({ error: e.message, data: null })
+        else res.status(500).send({ error: "Не удалось загрузить похожие товары", data: null })
     }
 })
 

@@ -138,6 +138,41 @@ const buildFilterClauses = (filters, { ignore = [] } = {}) => {
 
 const whereSql = (clauses) => (clauses.length ? `WHERE ${clauses.join(" AND ")}` : "")
 
+// Бейджи: «Хит продаж» — топ-3 по проданным штукам среди неотменённых заказов,
+// «Новинка» — три самых новых товара (по дате создания и id)
+const HIT_BADGES_LIMIT = 3
+const NEW_BADGES_LIMIT = 3
+
+const getBadgeIds = async () => {
+    const [hitsRes, newRes] = await Promise.all([
+        query(
+            `SELECT oi.product_id AS id
+             FROM order_items oi
+             JOIN orders o ON o.id = oi.order_id AND o.status <> 'cancelled'
+             WHERE oi.product_id IS NOT NULL
+             GROUP BY oi.product_id
+             HAVING SUM(oi.quantity) > 0
+             ORDER BY SUM(oi.quantity) DESC, oi.product_id ASC
+             LIMIT $1`,
+            [HIT_BADGES_LIMIT]
+        ),
+        query("SELECT id FROM products ORDER BY created_at DESC, id DESC LIMIT $1", [NEW_BADGES_LIMIT])
+    ])
+
+    return {
+        hitIds: new Set(hitsRes.rows.map((row) => row.id)),
+        newIds: new Set(newRes.rows.map((row) => row.id))
+    }
+}
+
+const attachBadges = (product, badgeIds) => {
+    if (!product) return product
+    const badges = []
+    if (badgeIds.hitIds.has(product._id)) badges.push("hit")
+    if (badgeIds.newIds.has(product._id)) badges.push("new")
+    return { ...product, badges }
+}
+
 // Возвращает страницу товаров и общее количество товаров под текущие фильтры
 const getProducts = async (params = {}) => {
     const limit = Math.min(Math.max(parseInt(params.limit_page, 10) || 5, 1), 100)
@@ -146,23 +181,26 @@ const getProducts = async (params = {}) => {
     const { clauses, params: filterParams } = buildFilterClauses(filters)
     const where = whereSql(clauses)
 
-    const countResult = await query(
-        `SELECT COUNT(*)::int AS count ${FROM_PRODUCTS} ${where}`,
-        filterParams
-    )
-    const total = countResult.rows[0].count
-
     const limitParam = filterParams.length + 1
     const offsetParam = filterParams.length + 2
-    const { rows } = await query(
-        `${PRODUCT_WITH_CATEGORY_SELECT}
-         ${where}
-         ORDER BY ${SORT_OPTIONS[filters.sort]}
-         LIMIT $${limitParam} OFFSET $${offsetParam}`,
-        [...filterParams, limit, (pageNumber - 1) * limit]
-    )
 
-    return { items: rows.map(mapProductWithCategory), total }
+    const [countResult, productsRes, badgeIds] = await Promise.all([
+        query(`SELECT COUNT(*)::int AS count ${FROM_PRODUCTS} ${where}`, filterParams),
+        query(
+            `${PRODUCT_WITH_CATEGORY_SELECT}
+             ${where}
+             ORDER BY ${SORT_OPTIONS[filters.sort]}
+             LIMIT $${limitParam} OFFSET $${offsetParam}`,
+            [...filterParams, limit, (pageNumber - 1) * limit]
+        ),
+        getBadgeIds()
+    ])
+
+    const total = countResult.rows[0].count
+    return {
+        items: productsRes.rows.map((row) => attachBadges(mapProductWithCategory(row), badgeIds)),
+        total
+    }
 }
 
 // Фасеты для панели фильтров. Счётчики каждого фасета считаются без учёта его собственного фильтра,
@@ -253,8 +291,63 @@ const getProduct = async (data) => {
     const id = Number(data.id)
     if (!Number.isInteger(id)) return null
 
-    const { rows } = await query(`${PRODUCT_WITH_CATEGORY_SELECT} WHERE p.id = $1`, [id])
-    return rows[0] ? mapProductWithCategory(rows[0]) : null
+    const [{ rows }, badgeIds] = await Promise.all([
+        query(`${PRODUCT_WITH_CATEGORY_SELECT} WHERE p.id = $1`, [id]),
+        getBadgeIds()
+    ])
+    return rows[0] ? attachBadges(mapProductWithCategory(rows[0]), badgeIds) : null
+}
+
+const productNotFoundError = () => {
+    const error = new Error("Товар не найден")
+    error.status = 404
+    return error
+}
+
+// Похожие товары (сначала та же категория, затем лучшие по рейтингу)
+// и «С этим покупают» (частота совместных покупок в неотменённых заказах)
+const getRelatedProducts = async (id) => {
+    const productId = Number(id)
+    if (!Number.isInteger(productId)) throw productNotFoundError()
+
+    const productRes = await query("SELECT id, category_id FROM products WHERE id = $1", [productId])
+    const current = productRes.rows[0]
+    if (!current) throw productNotFoundError()
+
+    const badgeIds = await getBadgeIds()
+
+    const [similarRes, togetherRes] = await Promise.all([
+        query(
+            `${PRODUCT_WITH_CATEGORY_SELECT}
+             WHERE p.id <> $1
+             ORDER BY (p.category_id IS NOT DISTINCT FROM $2) DESC,
+                      rating_average DESC, rating_count DESC, p.id ASC
+             LIMIT 4`,
+            [productId, current.category_id]
+        ),
+        query(
+            `WITH co AS (
+                SELECT oi2.product_id, COUNT(DISTINCT oi2.order_id)::int AS together_count
+                FROM order_items oi1
+                JOIN orders o ON o.id = oi1.order_id AND o.status <> 'cancelled'
+                JOIN order_items oi2 ON oi2.order_id = oi1.order_id
+                    AND oi2.product_id IS NOT NULL
+                    AND oi2.product_id <> oi1.product_id
+                WHERE oi1.product_id = $1
+                GROUP BY oi2.product_id
+             )
+             ${PRODUCT_WITH_CATEGORY_SELECT}
+             JOIN co ON co.product_id = p.id
+             ORDER BY co.together_count DESC, p.id ASC
+             LIMIT 4`,
+            [productId]
+        )
+    ])
+
+    return {
+        similar: similarRes.rows.map((row) => attachBadges(mapProductWithCategory(row), badgeIds)),
+        bought_together: togetherRes.rows.map((row) => attachBadges(mapProductWithCategory(row), badgeIds))
+    }
 }
 
 const normalizeSpecs = (specs) => {
@@ -310,6 +403,7 @@ module.exports = {
     getProducts,
     getProductFacets,
     getProduct,
+    getRelatedProducts,
     addProduct,
     updateProduct,
     deleteProduct,
