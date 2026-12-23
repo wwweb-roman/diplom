@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Футболка Basic Cotton">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="262" rx="104" ry="9" fill="#16211d" opacity="0.08"/>
+  <path d="M148 84 L88 118 L108 158 L138 142 L138 240 H262 V142 L292 158 L312 118 L252 84 C238 102 162 102 148 84 Z" fill="#ffffff" stroke="#cfd6d2" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M164 86 C174 106 226 106 236 86" fill="none" stroke="#16211d" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="226" cy="130" r="6" fill="#0e5c44"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Сковорода Grill 24 см">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="262" rx="98" ry="9" fill="#16211d" opacity="0.08"/>
+  <rect x="256" y="140" width="110" height="26" rx="13" fill="#16211d" transform="rotate(12 256 140)"/>
+  <circle cx="186" cy="162" r="94" fill="#16211d"/>
+  <circle cx="186" cy="162" r="78" fill="#24332e"/>
+  <path d="M124 140 H248 M118 162 H254 M124 184 H248" stroke="#f4f7f3" stroke-width="6" stroke-linecap="round" opacity="0.25"/>
+  <circle cx="354" cy="172" r="6" fill="#ffd447"/>
+</svg>

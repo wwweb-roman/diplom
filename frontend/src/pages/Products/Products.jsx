@@ -162,7 +162,6 @@ const ProductsContainer = ({ className }) => {
         return () => observer.disconnect()
     }, [hasMore, isLoading, isLoadingMore, loadMoreError, products.length, loadMore])
 
-    // При любом изменении фильтров перемонтируем панель, чтобы локальные поля цены синхронизировались со стором
     const filtersKey = [selectedCategory, query_text, priceMin, priceMax, colors.join(","), inStock, discounted, ratingMin, sort].join("|")
     const previousFiltersKey = useRef(filtersKey)
 
@@ -173,6 +172,10 @@ const ProductsContainer = ({ className }) => {
             if (window.scrollY > 0) window.scrollTo(0, 0)
         }
     }, [filtersKey])
+
+    // Панель фильтров перемонтируем только при внешнем изменении цены (сброс, чип фильтра),
+    // чтобы локальные поля цены синхронизировались со стором, но выбор цвета не сворачивал список цветов
+    const priceKey = [priceMin, priceMax].join("|")
 
     return (
         <div className={className}>
@@ -189,7 +192,7 @@ const ProductsContainer = ({ className }) => {
             <CatalogActiveFilters />
 
             <div className="catalog-layout">
-                <CatalogFilters key={filtersKey} />
+                <CatalogFilters key={priceKey} />
 
                 <div className="catalog-main">
                     <div className="toolbar">

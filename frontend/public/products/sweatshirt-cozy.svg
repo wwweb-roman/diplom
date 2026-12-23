@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Свитшот Cozy">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="262" rx="108" ry="9" fill="#16211d" opacity="0.08"/>
+  <path d="M150 92 L84 144 L106 206 L142 190 V242 H258 V190 L294 206 L316 144 L250 92 Z" fill="#9aa3a0"/>
+  <path d="M162 92 C170 118 230 118 238 92 Z" fill="#7c8683"/>
+  <rect x="140" y="230" width="120" height="16" rx="8" fill="#7c8683"/>
+  <path d="M158 190 H242 V222 H158 Z" fill="#7c8683" opacity="0.6"/>
+  <circle cx="232" cy="130" r="6" fill="#ffd447"/>
+</svg>

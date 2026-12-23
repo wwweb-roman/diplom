@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Мяч для фитнеса FitBall 65 см">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="262" rx="92" ry="9" fill="#16211d" opacity="0.08"/>
+  <circle cx="200" cy="156" r="92" fill="#8f7ad6"/>
+  <path d="M144 108 C158 86 186 74 214 76" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" opacity="0.35"/>
+  <path d="M200 64 C170 98 170 214 200 248 M200 64 C230 98 230 214 200 248 M110 148 H290" fill="none" stroke="#6d59b8" stroke-width="4" opacity="0.7"/>
+</svg>

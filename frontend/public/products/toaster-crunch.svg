@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Тостер Crunch Duo">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="262" rx="104" ry="9" fill="#16211d" opacity="0.08"/>
+  <rect x="128" y="84" width="58" height="64" rx="10" fill="#d9b27a"/>
+  <rect x="214" y="84" width="58" height="64" rx="10" fill="#d9b27a"/>
+  <rect x="92" y="126" width="216" height="118" rx="30" fill="#e9dfcf"/>
+  <rect x="124" y="122" width="66" height="12" rx="6" fill="#16211d"/>
+  <rect x="210" y="122" width="66" height="12" rx="6" fill="#16211d"/>
+  <rect x="262" y="176" width="12" height="52" rx="6" fill="#16211d"/>
+  <circle cx="268" cy="170" r="11" fill="#ffd447"/>
+  <rect x="112" y="240" width="26" height="10" rx="5" fill="#16211d"/>
+  <rect x="262" y="240" width="26" height="10" rx="5" fill="#16211d"/>
+</svg>

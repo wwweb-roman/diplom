@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Набор ножей Edge 5 шт.">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="262" rx="112" ry="9" fill="#16211d" opacity="0.08"/>
+  <path d="M120 168 L280 168 L296 242 H104 Z" fill="#e2cba5"/>
+  <rect x="116" y="196" width="168" height="10" rx="5" fill="#c9a878"/>
+  <rect x="138" y="70" width="16" height="34" rx="8" fill="#16211d"/>
+  <path d="M142 104 H150 L148 176 H144 Z" fill="#cfd6d2"/>
+  <rect x="184" y="60" width="16" height="34" rx="8" fill="#16211d"/>
+  <path d="M188 94 H196 L194 176 H190 Z" fill="#cfd6d2"/>
+  <rect x="230" y="66" width="16" height="34" rx="8" fill="#16211d"/>
+  <path d="M234 100 H242 L240 176 H236 Z" fill="#cfd6d2"/>
+  <rect x="262" y="94" width="16" height="34" rx="8" fill="#16211d"/>
+  <path d="M266 128 H274 L272 176 H268 Z" fill="#cfd6d2"/>
+  <circle cx="200" cy="216" r="8" fill="#ffd447"/>
+</svg>

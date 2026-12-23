@@ -2,9 +2,9 @@ import styled from "styled-components"
 import { useState } from "react"
 import { useNavigate } from "react-router"
 import { useDispatch, useSelector } from "react-redux"
-import { actionProduct, actionGlobalError, actionUser, actionFavorites } from "../../actions"
-import { selectorUser, selectorFavorites } from "../../selectors"
-import { postFavorite, deleteFavorite } from "../../api"
+import { actionProduct, actionGlobalError, actionUser, actionFavorites, actionBasket } from "../../actions"
+import { selectorUser, selectorFavorites, selectorBasket } from "../../selectors"
+import { postFavorite, deleteFavorite, postProductOnBasket } from "../../api"
 import { discountCalculation, formatPrice } from "../../utils"
 import { RatingStars } from "../RatingStars/RatingStars"
 import { ProductBadges } from "../ProductBadges/ProductBadges"
@@ -12,21 +12,62 @@ import HeartSVG from "../../assets/svg/heart.svg?react"
 
 const ProductCardContainer = ({ className, product }) => {
 
-    const { _id, title, price, image_url, discount, rating_average = 0, rating_count = 0, badges = [] } = product
+    const { _id, title, price, image_url, count, discount, rating_average = 0, rating_count = 0, badges = [] } = product
 
     const navigate = useNavigate()
     const dispatch = useDispatch()
     const user = useSelector(selectorUser)
     const favorites = useSelector(selectorFavorites)
+    const basket = useSelector(selectorBasket)
 
     const [favoritePending, setFavoritePending] = useState(false)
+    const [basketPending, setBasketPending] = useState(false)
 
     const finalPrice = discountCalculation(price, discount)
     const isFavorite = favorites.includes(_id)
+    const isOutOfStock = count === 0
+    const inBasket = (basket?.products || []).some(item => String(item.product?._id) === String(_id))
 
     const handleClickProduct = () => {
         dispatch(actionProduct(product))
         navigate(`/product/${_id}`)
+    }
+
+    const handleBasketClick = async () => {
+        if (!user) {
+            navigate("/login")
+            return
+        }
+        // Товар уже в корзине — кнопка ведёт к оформлению заказа
+        if (inBasket) {
+            navigate("/basket")
+            return
+        }
+        if (basketPending || isOutOfStock) return
+
+        setBasketPending(true)
+        try {
+            const result = await postProductOnBasket(user._id, _id)
+
+            if (result.status === 401) {
+                localStorage.removeItem("user")
+                dispatch(actionUser(null))
+                navigate("/login")
+                return
+            }
+            if (result.error) {
+                dispatch(actionGlobalError(result.error))
+                navigate("/errors")
+                return
+            }
+
+            dispatch(actionBasket(result.data))
+        } catch {
+            dispatch(actionGlobalError("Не удалось добавить товар в корзину"))
+            navigate("/errors")
+        } finally {
+            setBasketPending(false)
+        }
     }
 
     const handleToggleFavorite = async () => {
@@ -64,7 +105,14 @@ const ProductCardContainer = ({ className, product }) => {
     return (
         <article className={className}>
             <div className="media">
-                <img className="image" src={image_url} alt={title} loading="lazy" />
+                <button
+                    type="button"
+                    className="media-open"
+                    onClick={handleClickProduct}
+                    aria-label={`Открыть карточку товара «${title}»`}
+                >
+                    <img className="image" src={image_url} alt={title} loading="lazy" />
+                </button>
                 <div className="media-badges">
                     <ProductBadges badges={badges} />
                     {discount > 0 && <span className="discount">−{discount}%</span>}
@@ -94,7 +142,21 @@ const ProductCardContainer = ({ className, product }) => {
                     <span className="price">{formatPrice(finalPrice)}</span>
                     {discount > 0 && <s className="old-price">{formatPrice(price)}</s>}
                 </div>
-                <button type="button" className="btn-open-card" onClick={handleClickProduct}>Подробнее</button>
+                <div className="actions">
+                    <button
+                        type="button"
+                        className={inBasket ? "btn-basket in-basket" : "btn-basket"}
+                        onClick={handleBasketClick}
+                        disabled={basketPending || (!inBasket && isOutOfStock)}
+                    >
+                        {inBasket
+                            ? "В корзине"
+                            : isOutOfStock
+                                ? "Нет в наличии"
+                                : basketPending ? "Добавляем…" : "В корзину"}
+                    </button>
+                    <button type="button" className="btn-open-card" onClick={handleClickProduct}>Подробнее</button>
+                </div>
             </div>
         </article>
     )
@@ -120,6 +182,18 @@ export const ProductCard = styled(ProductCardContainer)`
         aspect-ratio: 4 / 3;
         background-color: #fff;
         border-bottom: 1px solid var(--border);
+        overflow: hidden;
+    }
+
+    .media-open {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        padding: 0;
+        background-color: #fff;
+        cursor: pointer;
     }
 
     .image {
@@ -127,17 +201,25 @@ export const ProductCard = styled(ProductCardContainer)`
         height: 100%;
         object-fit: contain;
         padding: 12px;
+        transition: transform 0.25s ease;
+    }
+
+    .media-open:hover .image,
+    .media-open:focus-visible .image {
+        transform: scale(1.04);
     }
 
     .media-badges {
         position: absolute;
         top: 12px;
         left: 12px;
+        z-index: 1;
         max-width: calc(100% - 68px);
         display: flex;
         flex-direction: column;
         align-items: flex-start;
         gap: 6px;
+        pointer-events: none;
     }
 
     .discount {
@@ -156,6 +238,7 @@ export const ProductCard = styled(ProductCardContainer)`
         position: absolute;
         top: 12px;
         right: 12px;
+        z-index: 2;
         width: 38px;
         height: 38px;
         display: inline-flex;
@@ -257,20 +340,61 @@ export const ProductCard = styled(ProductCardContainer)`
         color: var(--muted);
     }
 
-    .btn-open-card {
-        width: 100%;
-        height: 42px;
+    .actions {
+        display: flex;
+        gap: 8px;
         margin-top: 4px;
+    }
+
+    .btn-basket,
+    .btn-open-card {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 42px;
+        padding: 0 10px;
         border-radius: 12px;
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-basket {
+        border: 1px solid var(--accent);
         background-color: var(--accent);
         color: #fff;
-        font-size: 15px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: background-color 0.15s ease;
+    }
+
+    .btn-basket:hover:not(:disabled) {
+        border-color: var(--accent-hover);
+        background-color: var(--accent-hover);
+    }
+
+    .btn-basket.in-basket {
+        border-color: rgba(14, 92, 68, 0.25);
+        background-color: var(--accent-tint);
+        color: var(--accent);
+    }
+
+    .btn-basket.in-basket:hover:not(:disabled) {
+        border-color: var(--accent);
+        background-color: #d6e9e1;
+    }
+
+    .btn-basket:disabled {
+        opacity: 0.6;
+        cursor: default;
+    }
+
+    .btn-open-card {
+        border: 1px solid var(--border-strong);
+        background-color: var(--surface);
+        color: var(--ink);
     }
 
     .btn-open-card:hover {
-        background-color: var(--accent-hover);
+        border-color: var(--ink);
+        background-color: var(--surface-muted);
     }
 `

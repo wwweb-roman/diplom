@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Массажный мяч Trigger 8 см">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="262" rx="72" ry="9" fill="#16211d" opacity="0.08"/>
+  <circle cx="200" cy="158" r="78" fill="#7d9a70"/>
+  <circle cx="200" cy="80" r="7" fill="#65815c"/>
+  <circle cx="172" cy="96" r="7" fill="#65815c"/>
+  <circle cx="228" cy="96" r="7" fill="#65815c"/>
+  <circle cx="132" cy="142" r="7" fill="#65815c"/>
+  <circle cx="268" cy="142" r="7" fill="#65815c"/>
+  <circle cx="148" cy="196" r="7" fill="#65815c"/>
+  <circle cx="252" cy="196" r="7" fill="#65815c"/>
+  <circle cx="200" cy="212" r="7" fill="#65815c"/>
+  <path d="M166 114 C176 100 196 92 214 94" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity="0.35"/>
+</svg>

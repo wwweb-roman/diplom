@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Чайник Electric 1.7 л">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="262" rx="86" ry="9" fill="#16211d" opacity="0.08"/>
+  <path d="M132 236 C126 170 136 126 168 106 C186 96 214 96 232 106 C264 126 274 170 268 236 Z" fill="#cfd6d2"/>
+  <path d="M132 236 C126 170 136 126 168 106 L162 236 Z" fill="#aab4ae"/>
+  <path d="M266 134 C310 136 312 200 272 204" fill="none" stroke="#16211d" stroke-width="12" stroke-linecap="round"/>
+  <path d="M145 168 L116 190 L128 208 L152 190 Z" fill="#aab4ae"/>
+  <rect x="174" y="84" width="52" height="18" rx="9" fill="#16211d"/>
+  <rect x="108" y="236" width="184" height="20" rx="10" fill="#16211d"/>
+  <circle cx="236" cy="206" r="6" fill="#ffd447"/>
+</svg>

@@ -32,8 +32,48 @@ describe("CatalogFilters", () => {
         expect(screen.getByRole("checkbox", { name: /Только в наличии.*11/ })).toBeInTheDocument()
         expect(screen.getByRole("checkbox", { name: /Только со скидкой.*10/ })).toBeInTheDocument()
         expect(screen.getByRole("checkbox", { name: /4★ и выше.*6/ })).toBeInTheDocument()
+        expect(screen.queryByRole("button", { name: /Показать все цвета/ })).not.toBeInTheDocument()
         expect(screen.queryByRole("button", { name: "Сбросить фильтры" })).not.toBeInTheDocument()
         expect(container.querySelector(".reset-all")).toBeNull()
+    })
+
+    it("collapses a long color list and keeps selected hidden colors visible", async () => {
+        const user = userEvent.setup()
+        const manyColors = [
+            { value: "чёрный", count: 18 },
+            { value: "белый", count: 8 },
+            { value: "серый", count: 5 },
+            { value: "зелёный", count: 3 },
+            { value: "оливковый", count: 3 },
+            { value: "серебристый", count: 3 },
+            { value: "фиолетовый", count: 3 },
+            { value: "бежевый", count: 2 },
+            { value: "коричневый", count: 2 },
+            { value: "синий", count: 1 }
+        ]
+        const { store } = renderFilters({
+            facets: { ...facets, colors: manyColors },
+            colors: ["синий"]
+        })
+
+        expect(screen.getByRole("checkbox", { name: /чёрный/ })).toBeInTheDocument()
+        expect(screen.getByRole("checkbox", { name: /оливковый/ })).toBeInTheDocument()
+        expect(screen.queryByRole("checkbox", { name: /серебристый/ })).not.toBeInTheDocument()
+        expect(screen.getByRole("checkbox", { name: /синий/ })).toBeChecked()
+
+        const expand = screen.getByRole("button", { name: "Показать все цвета (10)" })
+        expect(expand).toHaveAttribute("aria-expanded", "false")
+        await user.click(expand)
+
+        expect(screen.getByRole("checkbox", { name: /серебристый/ })).toBeInTheDocument()
+        expect(screen.getByRole("checkbox", { name: /бежевый/ })).toBeInTheDocument()
+        const collapse = screen.getByRole("button", { name: "Свернуть цвета" })
+        expect(collapse).toHaveAttribute("aria-expanded", "true")
+        await user.click(collapse)
+
+        expect(screen.queryByRole("checkbox", { name: /серебристый/ })).not.toBeInTheDocument()
+        expect(screen.getByRole("checkbox", { name: /синий/ })).toBeChecked()
+        expect(store.getState().product.colors).toEqual(["синий"])
     })
 
     it("toggles multiple colors and reflects the store state", async () => {

@@ -5,8 +5,21 @@ import { CategoryCard } from "../CategoryCard/CategoryCard"
 import { Button } from "../Button/Button"
 import { getCategories } from "../../api"
 import { actionCategories, actionGlobalError, actionResetFilter, actionSelectedCategory } from "../../actions"
-import { selectorCategories, selectorFacets, selectorSelectedCategory } from "../../selectors"
+import {
+    selectorCategories,
+    selectorColors,
+    selectorDiscounted,
+    selectorFacets,
+    selectorInStock,
+    selectorPriceMax,
+    selectorPriceMin,
+    selectorQueryText,
+    selectorRatingMin,
+    selectorSelectedCategory
+} from "../../selectors"
 import { useFetchData } from "../../hooks"
+
+const toInputValue = (value) => (value === "" || value === null || value === undefined ? "" : String(value))
 
 const SectionCategoryContainer = ({ className }) => {
     const dispatch = useDispatch()
@@ -15,6 +28,22 @@ const SectionCategoryContainer = ({ className }) => {
     const categories = useSelector(selectorCategories)
     const selectedCategory = useSelector(selectorSelectedCategory)
     const facets = useSelector(selectorFacets)
+    const colors = useSelector(selectorColors)
+    const queryText = useSelector(selectorQueryText)
+    const priceMin = useSelector(selectorPriceMin)
+    const priceMax = useSelector(selectorPriceMax)
+    const inStock = useSelector(selectorInStock)
+    const discounted = useSelector(selectorDiscounted)
+    const ratingMin = useSelector(selectorRatingMin)
+
+    const hasActiveFilters = selectedCategory !== "all"
+        || queryText.trim() !== ""
+        || toInputValue(priceMin) !== ""
+        || toInputValue(priceMax) !== ""
+        || colors.length > 0
+        || inStock
+        || discounted
+        || ratingMin !== null
     const totalCount = facets?.categories
         ? facets.categories.reduce((sum, category) => sum + category.count, 0)
         : null
@@ -43,7 +72,9 @@ const SectionCategoryContainer = ({ className }) => {
                 </button>
                 {categories.map(category => <CategoryCard key={category._id} category={category} />)}
             </div>
-            <Button className="reset-btn" onClick={handleClickResetFilter}>Сбросить фильтр</Button>
+            {hasActiveFilters && (
+                <Button className="reset-btn" onClick={handleClickResetFilter}>Сбросить фильтры</Button>
+            )}
         </div>
     )
 }

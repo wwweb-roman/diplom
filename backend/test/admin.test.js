@@ -52,7 +52,7 @@ describe("admin: access control, products and categories", () => {
         ])
 
         const products = expectOk(await admin.get("/admin/products"))
-        assert.equal(products.length, 12)
+        assert.equal(products.length, 48)
         assert.ok(products.every((product) => typeof product.title === "string" && product.price >= 0))
     })
 
@@ -92,7 +92,7 @@ describe("admin: access control, products and categories", () => {
             description: "Описание для проверки",
             specs: [{ name: "Цвет", value: "зелёный" }]
         }))
-        assert.equal(created.length, 13)
+        assert.equal(created.length, 49)
         const product = created.find((item) => item.title === "Товар для админки")
         assert.ok(product)
         assert.equal(product.category, 1)
@@ -126,7 +126,7 @@ describe("admin: access control, products and categories", () => {
         assert.deepEqual(page.specs, [{ name: "Вес", value: "1 кг" }])
 
         const deleted = expectOk(await admin.delete(`/admin/products/${product._id}`))
-        assert.equal(deleted.length, 12)
+        assert.equal(deleted.length, 48)
         assert.ok(!deleted.some((item) => item._id === product._id))
 
         const gone = await demo.get(`/product/${product._id}`)

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Массажный ролл Recover">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="262" rx="94" ry="9" fill="#16211d" opacity="0.08"/>
+  <g transform="rotate(-24 200 150)">
+  <rect x="98" y="112" width="204" height="76" rx="38" fill="#16211d"/>
+  <path d="M130 112 V188 M156 112 V188 M182 112 V188 M208 112 V188 M234 112 V188 M260 112 V188" stroke="#f4f7f3" stroke-width="4" opacity="0.18"/>
+  <rect x="124" y="128" width="60" height="10" rx="5" fill="#ffd447"/>
+  </g>
+</svg>

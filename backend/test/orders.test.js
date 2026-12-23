@@ -370,7 +370,7 @@ describe("admin orders: statuses, cancellation and stock restore", () => {
         assert.ok(orders.every((order) => order.user === null && order.user_name === null && order.user_login === null))
 
         assert.equal(expectOk(await admin.get("/admin/users")).length, 3)
-        assert.equal(expectOk(await admin.get("/admin/products")).length, 12)
+        assert.equal(expectOk(await admin.get("/admin/products")).length, 48)
         assert.equal(expectOk(await admin.get("/admin/categories")).length, 4)
 
         const unsupported = await admin.post("/admin/orders", { _id: 1, status: "done" })

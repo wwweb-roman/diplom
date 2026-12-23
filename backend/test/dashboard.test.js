@@ -49,7 +49,7 @@ describe("admin dashboard overview", () => {
         assert.equal(dashboard.active_orders_count, 0)
         assert.deepEqual(dashboard.orders_by_status, { new: 0, processing: 0, done: 0, cancelled: 0 })
         assert.equal(dashboard.users_count, 3)
-        assert.equal(dashboard.products_count, 12)
+        assert.equal(dashboard.products_count, 48)
         assert.equal(dashboard.out_of_stock_count, 0)
         assert.equal(dashboard.low_stock_count, 0)
         assert.deepEqual(dashboard.low_stock, [])
@@ -128,7 +128,7 @@ describe("admin dashboard overview", () => {
         assert.equal(dashboard.low_stock.length, 1)
         assert.equal(dashboard.low_stock[0].title, "Бутылка для воды Aqua 750 мл")
         assert.equal(dashboard.out_of_stock_count, 1)
-        assert.equal(dashboard.products_count, 12)
+        assert.equal(dashboard.products_count, 48)
     })
 
     test("status changes keep revenue, cancellation recalculates it and the top", async () => {

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Мультиварка Chef 5 л">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="262" rx="98" ry="9" fill="#16211d" opacity="0.08"/>
+  <rect x="114" y="106" width="172" height="142" rx="32" fill="#f7f7f2" stroke="#16211d" stroke-width="6"/>
+  <rect x="106" y="86" width="188" height="36" rx="18" fill="#16211d"/>
+  <rect x="180" y="72" width="40" height="16" rx="8" fill="#16211d"/>
+  <rect x="146" y="158" width="108" height="42" rx="12" fill="#16211d"/>
+  <circle cx="170" cy="179" r="6" fill="#ffd447"/>
+  <rect x="186" y="172" width="48" height="6" rx="3" fill="#f4f7f3" opacity="0.5"/>
+  <rect x="158" y="214" width="84" height="8" rx="4" fill="#cfd6d2"/>
+</svg>

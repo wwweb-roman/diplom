@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Кистевой эспандер Power Grip">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="262" rx="72" ry="9" fill="#16211d" opacity="0.08"/>
+  <path d="M138 98 C120 120 128 150 154 162 L172 196 C180 210 204 206 206 188 L192 150" fill="none" stroke="#16211d" stroke-width="16" stroke-linecap="round"/>
+  <path d="M262 98 C280 120 272 150 246 162 L228 196 C220 210 196 206 194 188 L208 150" fill="none" stroke="#16211d" stroke-width="16" stroke-linecap="round"/>
+  <path d="M158 120 C176 104 224 104 242 120" fill="none" stroke="#cfd6d2" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="200" cy="116" r="14" fill="#ffd447"/>
+  <rect x="156" y="92" width="88" height="12" rx="6" fill="#0e5c44"/>
+</svg>

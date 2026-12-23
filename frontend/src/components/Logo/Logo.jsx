@@ -16,7 +16,7 @@ export const Logo = styled(LogoContainer)`
     padding: 4px 0;
 
     svg {
-        height: 30px;
+        height: 34px;
         width: auto;
     }
 `

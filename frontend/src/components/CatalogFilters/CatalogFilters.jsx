@@ -17,6 +17,9 @@ import { formatPrice } from "../../utils"
 
 const toInputValue = (value) => (value === "" || value === null || value === undefined ? "" : String(value))
 
+// Сколько цветов показываем в панели по умолчанию, остальные — по кнопке «Показать все цвета»
+const VISIBLE_COLORS = 5
+
 const CatalogFiltersContainer = ({ className }) => {
     const dispatch = useDispatch()
     const facets = useSelector(selectorFacets)
@@ -31,6 +34,14 @@ const CatalogFiltersContainer = ({ className }) => {
 
     const [priceFrom, setPriceFrom] = useState(() => toInputValue(priceMin))
     const [priceTo, setPriceTo] = useState(() => toInputValue(priceMax))
+    const [showAllColors, setShowAllColors] = useState(false)
+
+    const allColors = facets?.colors || []
+    const hiddenColorsCount = Math.max(0, allColors.length - VISIBLE_COLORS)
+    // Выбранные цвета остаются видимыми, даже если свёрнутый список их скрывает
+    const visibleColors = showAllColors || hiddenColorsCount === 0
+        ? allColors
+        : allColors.filter((color, index) => index < VISIBLE_COLORS || colors.includes(color.value))
 
     const hasActiveFilters = selectedCategory !== "all"
         || queryText.trim() !== ""
@@ -95,11 +106,11 @@ const CatalogFiltersContainer = ({ className }) => {
                 <button type="submit" className="price-apply">Применить</button>
             </form>
 
-            {facets?.colors?.length > 0 && (
+            {allColors.length > 0 && (
                 <div className="filter-section">
                     <h3>Цвет</h3>
                     <div className="options" role="group" aria-label="Цвет">
-                        {facets.colors.map(color => (
+                        {visibleColors.map(color => (
                             <label className="check-row" key={color.value}>
                                 <input
                                     type="checkbox"
@@ -111,6 +122,16 @@ const CatalogFiltersContainer = ({ className }) => {
                             </label>
                         ))}
                     </div>
+                    {hiddenColorsCount > 0 && (
+                        <button
+                            type="button"
+                            className="colors-toggle"
+                            aria-expanded={showAllColors}
+                            onClick={() => setShowAllColors(value => !value)}
+                        >
+                            {showAllColors ? "Свернуть цвета" : `Показать все цвета (${allColors.length})`}
+                        </button>
+                    )}
                 </div>
             )}
 
@@ -287,6 +308,22 @@ export const CatalogFilters = styled(CatalogFiltersContainer)`
         font-size: 12px;
         line-height: 1.6;
         font-variant-numeric: tabular-nums;
+    }
+
+    .colors-toggle {
+        align-self: flex-start;
+        padding: 2px 0;
+        color: var(--accent);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.4;
+        cursor: pointer;
+        transition: color 0.15s ease;
+    }
+
+    .colors-toggle:hover {
+        color: var(--accent-hover);
+        text-decoration: underline;
     }
 
     .reset-all {

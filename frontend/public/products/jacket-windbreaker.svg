@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Куртка Windbreaker">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="262" rx="108" ry="9" fill="#16211d" opacity="0.08"/>
+  <path d="M154 86 L74 140 L96 214 L140 196 L138 242 H262 V196 L304 214 L326 140 L246 86 Z" fill="#65815c"/>
+  <path d="M162 84 C162 50 238 50 238 84 C226 104 174 104 162 84 Z" fill="#7d9a70"/>
+  <path d="M200 92 V242" stroke="#f4f7f3" stroke-width="5" stroke-dasharray="6 6" opacity="0.8"/>
+  <path d="M150 176 L178 188 M250 176 L222 188" stroke="#16211d" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+  <rect x="138" y="232" width="124" height="14" rx="7" fill="#3f5840"/>
+  <circle cx="210" cy="120" r="5" fill="#ffd447"/>
+</svg>

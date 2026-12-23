@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Коврик для пилатеса Balance">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="262" rx="106" ry="9" fill="#16211d" opacity="0.08"/>
+  <rect x="112" y="150" width="188" height="44" rx="22" fill="#9aa3a0"/>
+  <rect x="112" y="150" width="188" height="14" rx="7" fill="#818b88"/>
+  <circle cx="122" cy="172" r="22" fill="#b6bfbb"/>
+  <path d="M122 172 C116 162 132 160 128 172 C124 182 112 178 116 168" fill="none" stroke="#16211d" stroke-width="4" stroke-linecap="round"/>
+  <rect x="168" y="146" width="14" height="52" rx="4" fill="#ffd447"/>
+  <rect x="242" y="146" width="14" height="52" rx="4" fill="#ffd447"/>
+</svg>

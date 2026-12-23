@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Клавиатура KeyPro 75">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="262" rx="126" ry="9" fill="#16211d" opacity="0.08"/>
+  <rect x="56" y="112" width="288" height="112" rx="18" fill="#16211d"/>
+  <rect x="72" y="132" width="38" height="18" rx="5" fill="#f4f7f3"/>
+  <rect x="118" y="132" width="38" height="18" rx="5" fill="#f4f7f3"/>
+  <rect x="164" y="132" width="38" height="18" rx="5" fill="#f4f7f3"/>
+  <rect x="210" y="132" width="38" height="18" rx="5" fill="#f4f7f3"/>
+  <rect x="256" y="132" width="38" height="18" rx="5" fill="#f4f7f3"/>
+  <rect x="72" y="156" width="38" height="18" rx="5" fill="#f4f7f3"/>
+  <rect x="118" y="156" width="38" height="18" rx="5" fill="#f4f7f3"/>
+  <rect x="164" y="156" width="38" height="18" rx="5" fill="#f4f7f3"/>
+  <rect x="210" y="156" width="38" height="18" rx="5" fill="#f4f7f3"/>
+  <rect x="256" y="156" width="38" height="18" rx="5" fill="#f4f7f3"/>
+  <rect x="72" y="180" width="38" height="18" rx="5" fill="#f4f7f3"/>
+  <rect x="118" y="180" width="38" height="18" rx="5" fill="#f4f7f3"/>
+  <rect x="164" y="180" width="38" height="18" rx="5" fill="#f4f7f3"/>
+  <rect x="210" y="180" width="38" height="18" rx="5" fill="#f4f7f3"/>
+  <rect x="140" y="180" width="120" height="18" rx="6" fill="#ffd447"/>
+</svg>
