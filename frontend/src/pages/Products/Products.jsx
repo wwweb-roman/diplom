@@ -1,9 +1,9 @@
 import styled from "styled-components"
-import { Search, SectionSorted, SectionCategory, CatalogFilters, CatalogActiveFilters, ProductCard, Pagination, Loader } from "../../components"
+import { Search, SectionSorted, SectionCategory, CatalogFilters, CatalogActiveFilters, ProductCard, Loader } from "../../components"
 import { getProducts, getProductFacets } from "../../api"
-import { useEffect, useRef } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
-import { actionFacets, actionGlobalError, actionProducts, actionResetFilter } from "../../actions"
+import { actionAppendProducts, actionFacets, actionProducts, actionResetFilter } from "../../actions"
 import {
     selectorColors,
     selectorCountProducts,
@@ -19,9 +19,10 @@ import {
     selectorSelectedCategory,
     selectorSort
 } from "../../selectors"
-import { useFetchData } from "../../hooks"
 
 const SEARCH_DEBOUNCE_MS = 400
+// Каталог подгружает товары порциями по 30 штук при прокрутке
+const BATCH_SIZE = 30
 
 const pluralizeProducts = (count) => {
     const mod10 = count % 10
@@ -33,7 +34,7 @@ const pluralizeProducts = (count) => {
 
 const ProductsContainer = ({ className }) => {
     const dispatch = useDispatch()
-    const limit_page = useSelector(selectorLimitPage)
+    const limit_page = Math.max(useSelector(selectorLimitPage), BATCH_SIZE)
     const query_text = useSelector(selectorQueryText)
     const page = useSelector(selectorPage)
     const sort = useSelector(selectorSort)
@@ -47,53 +48,131 @@ const ProductsContainer = ({ className }) => {
     const products = useSelector(selectorProducts)
     const countProducts = useSelector(selectorCountProducts)
 
-    const { fetchData, isLoading } = useFetchData()
-    const previousQuery = useRef(query_text)
+    const [isLoading, setIsLoading] = useState(true)
+    const [isLoadingMore, setIsLoadingMore] = useState(false)
+    const [loadError, setLoadError] = useState("")
+    const [loadMoreError, setLoadMoreError] = useState("")
 
+    const previousQuery = useRef(query_text)
+    const requestSeq = useRef(0)
+    const loadMoreButtonRef = useRef(null)
+
+    const hasMore = products.length < countProducts
+
+    const getFilterParams = useCallback(() => ({
+        query_text,
+        selected_category: selectedCategory,
+        price_min: priceMin,
+        price_max: priceMax,
+        color: colors,
+        in_stock: inStock,
+        discounted,
+        rating_min: ratingMin
+    }), [query_text, selectedCategory, priceMin, priceMax, colors, inStock, discounted, ratingMin])
+
+    const loadFirstPage = useCallback(async () => {
+        const seq = ++requestSeq.current
+        const filters = getFilterParams()
+
+        setIsLoading(true)
+        setIsLoadingMore(false)
+        setLoadError("")
+        setLoadMoreError("")
+
+        // Фасеты считаются под все активные фильтры — каждый фасет игнорирует только свой фильтр
+        getProductFacets(filters)
+            .then((result) => {
+                if (seq === requestSeq.current && !result.error && result.data) {
+                    dispatch(actionFacets(result.data))
+                }
+            })
+            .catch(() => {})
+
+        try {
+            const result = await getProducts({ ...filters, limit_page, page: 1, sort })
+            if (seq !== requestSeq.current) return
+
+            if (result.error) {
+                setLoadError(result.error)
+                return
+            }
+
+            dispatch(actionProducts({ items: result.data.items, total: result.data.total, page: 1 }))
+        } catch {
+            if (seq === requestSeq.current) setLoadError("Не удалось загрузить товары")
+        } finally {
+            if (seq === requestSeq.current) setIsLoading(false)
+        }
+    }, [getFilterParams, limit_page, sort, dispatch])
+
+    // Первая порция: при вводе в поиске — с задержкой, остальные фильтры применяем сразу
     useEffect(() => {
-        // Ввод в поиске дебаунсим, остальные фильтры (категория, сортировка, страница) применяем сразу
         const isSearchChanged = previousQuery.current !== query_text
         previousQuery.current = query_text
         const delay = isSearchChanged ? SEARCH_DEBOUNCE_MS : 0
-        let cancelled = false
 
         const timer = setTimeout(() => {
-            const filterParams = {
-                query_text,
-                selected_category: selectedCategory,
-                price_min: priceMin,
-                price_max: priceMax,
-                color: colors,
-                in_stock: inStock,
-                discounted,
-                rating_min: ratingMin
-            }
-
-            fetchData(getProducts, actionGlobalError, actionProducts, [{
-                ...filterParams,
-                limit_page,
-                page,
-                sort
-            }])
-
-            // Фасеты считаются под все активные фильтры — каждый фасет игнорирует только свой фильтр
-            getProductFacets(filterParams)
-                .then((result) => {
-                    if (!cancelled && !result.error && result.data) {
-                        dispatch(actionFacets(result.data))
-                    }
-                })
-                .catch(() => {})
+            loadFirstPage()
         }, delay)
 
-        return () => {
-            cancelled = true
-            clearTimeout(timer)
+        return () => clearTimeout(timer)
+    }, [query_text, loadFirstPage])
+
+    const loadMore = useCallback(async () => {
+        if (isLoading || isLoadingMore || !hasMore) return
+
+        const seq = requestSeq.current
+        const nextPage = page + 1
+        const filters = getFilterParams()
+
+        setIsLoadingMore(true)
+        setLoadMoreError("")
+
+        try {
+            const result = await getProducts({ ...filters, limit_page, page: nextPage, sort })
+            if (seq !== requestSeq.current) return
+
+            if (result.error) {
+                setLoadMoreError(result.error)
+                return
+            }
+
+            dispatch(actionAppendProducts({ items: result.data.items, total: result.data.total, page: nextPage }))
+        } catch {
+            if (seq === requestSeq.current) setLoadMoreError("Не удалось загрузить товары")
+        } finally {
+            if (seq === requestSeq.current) setIsLoadingMore(false)
         }
-    }, [query_text, page, limit_page, sort, selectedCategory, priceMin, priceMax, colors, inStock, discounted, ratingMin, fetchData, dispatch])
+    }, [isLoading, isLoadingMore, hasMore, page, getFilterParams, limit_page, sort, dispatch])
+
+    // Догрузка следующей порции, когда кнопка «Показать ещё» приближается к области просмотра
+    useEffect(() => {
+        if (!hasMore || isLoading || isLoadingMore || loadMoreError) return
+
+        const node = loadMoreButtonRef.current
+        if (!node || typeof IntersectionObserver === "undefined") return
+
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some(entry => entry.isIntersecting)) {
+                loadMore()
+            }
+        }, { rootMargin: "300px 0px" })
+
+        observer.observe(node)
+        return () => observer.disconnect()
+    }, [hasMore, isLoading, isLoadingMore, loadMoreError, products.length, loadMore])
 
     // При любом изменении фильтров перемонтируем панель, чтобы локальные поля цены синхронизировались со стором
-    const filtersKey = [selectedCategory, query_text, priceMin, priceMax, colors.join(","), inStock, discounted, ratingMin].join("|")
+    const filtersKey = [selectedCategory, query_text, priceMin, priceMax, colors.join(","), inStock, discounted, ratingMin, sort].join("|")
+    const previousFiltersKey = useRef(filtersKey)
+
+    // Смена фильтров или сортировки возвращает пользователя к началу ленты
+    useEffect(() => {
+        if (previousFiltersKey.current !== filtersKey) {
+            previousFiltersKey.current = filtersKey
+            if (window.scrollY > 0) window.scrollTo(0, 0)
+        }
+    }, [filtersKey])
 
     return (
         <div className={className}>
@@ -119,7 +198,15 @@ const ProductsContainer = ({ className }) => {
 
                     <div className="products-list">
                         {isLoading ? <Loader /> :
-                            products.length === 0 ? (
+                            loadError ? (
+                                <div className="empty">
+                                    <h2>Не удалось загрузить товары</h2>
+                                    <p role="alert">{loadError}</p>
+                                    <button type="button" className="reset-link" onClick={loadFirstPage}>
+                                        Повторить
+                                    </button>
+                                </div>
+                            ) : products.length === 0 ? (
                                 <div className="empty">
                                     <h2>Товары не найдены</h2>
                                     <p>Попробуйте изменить запрос или сбросить фильтры.</p>
@@ -128,13 +215,41 @@ const ProductsContainer = ({ className }) => {
                                     </button>
                                 </div>
                             ) : (
-                                <div className="block-products">
-                                    {products.map(product => <ProductCard key={product._id} product={product} />)}
-                                </div>
+                                <>
+                                    <div className="block-products">
+                                        {products.map(product => <ProductCard key={product._id} product={product} />)}
+                                    </div>
+
+                                    <div className="load-more">
+                                        {loadMoreError ? (
+                                            <div className="load-more-error">
+                                                <p role="alert">{loadMoreError}</p>
+                                                <button
+                                                    type="button"
+                                                    className="load-more-btn"
+                                                    onClick={loadMore}
+                                                    disabled={isLoadingMore}
+                                                >
+                                                    Повторить
+                                                </button>
+                                            </div>
+                                        ) : hasMore ? (
+                                            <button
+                                                type="button"
+                                                ref={loadMoreButtonRef}
+                                                className="load-more-btn"
+                                                onClick={loadMore}
+                                                disabled={isLoadingMore}
+                                            >
+                                                {isLoadingMore ? "Загружаем ещё…" : "Показать ещё"}
+                                            </button>
+                                        ) : null}
+
+                                        <p className="loaded-info">Показано {products.length} из {countProducts}</p>
+                                    </div>
+                                </>
                             )}
                     </div>
-
-                    {!isLoading && <Pagination />}
                 </div>
             </div>
         </div>
@@ -202,6 +317,57 @@ export const Products = styled(ProductsContainer)`
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 20px;
+    }
+
+    .load-more {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 22px 0 4px;
+    }
+
+    .load-more-btn {
+        min-width: 220px;
+        height: 44px;
+        padding: 0 22px;
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        background-color: var(--surface);
+        color: var(--ink);
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .load-more-btn:hover:not(:disabled) {
+        border-color: var(--ink);
+        background-color: var(--surface-muted);
+    }
+
+    .load-more-btn:disabled {
+        opacity: 0.65;
+        cursor: default;
+    }
+
+    .load-more-error {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+    }
+
+    .load-more-error p {
+        font-size: 14px;
+        color: var(--danger);
+    }
+
+    .loaded-info {
+        font-size: 13px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
     }
 
     .empty {

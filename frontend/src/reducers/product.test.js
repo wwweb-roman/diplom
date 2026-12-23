@@ -17,7 +17,7 @@ describe("product reducer", () => {
             user: null,
             adminData: null,
             showModalAdmin: false,
-            limit_page: 4,
+            limit_page: 30,
             query_text: "",
             page: 1,
             count_products: 0,
@@ -56,6 +56,39 @@ describe("product reducer", () => {
         const before = { ...getInitialState(), limit_page: 4, page: 2 }
         const state = product(before, { type: "CREATE_PRODUCTS", payload: { items: [], total: 12 } })
         expect(state.page).toBe(2)
+    })
+
+    it("CREATE_PRODUCTS with explicit page resets the loaded page (new filter batch)", () => {
+        const before = { ...getInitialState(), limit_page: 30, page: 3 }
+        const state = product(before, { type: "CREATE_PRODUCTS", payload: { items: [{ _id: 1 }], total: 100, page: 1 } })
+        expect(state.page).toBe(1)
+        expect(state.listProducts).toEqual([{ _id: 1 }])
+        expect(state.count_products).toBe(100)
+    })
+
+    it("APPEND_PRODUCTS appends the next batch without duplicates and updates page and total", () => {
+        const before = {
+            ...getInitialState(),
+            page: 1,
+            listProducts: [{ _id: 1 }, { _id: 2 }],
+            count_products: 45
+        }
+
+        const state = product(before, {
+            type: "APPEND_PRODUCTS",
+            payload: { items: [{ _id: 2 }, { _id: 3 }, { _id: 4 }], total: 45, page: 2 }
+        })
+
+        expect(state.listProducts).toEqual([{ _id: 1 }, { _id: 2 }, { _id: 3 }, { _id: 4 }])
+        expect(state.page).toBe(2)
+        expect(state.count_products).toBe(45)
+
+        const autoPage = product(before, {
+            type: "APPEND_PRODUCTS",
+            payload: { items: [{ _id: 3 }], total: 10 }
+        })
+        expect(autoPage.page).toBe(2)
+        expect(autoPage.count_products).toBe(10)
     })
 
     it("stores product, categories, basket, error and admin data", () => {
@@ -125,9 +158,6 @@ describe("product reducer", () => {
         state = product(state, { type: "SET_SORT", payload: "rating" })
         expect(state.sort).toBe("rating")
         expect(state.page).toBe(1)
-
-        state = product(state, { type: "SET_PAGE", payload: 2 })
-        expect(state.page).toBe(2)
 
         state = product(state, { type: "SET_COUNT_PRODUCTS", payload: 12 })
         expect(state.count_products).toBe(12)

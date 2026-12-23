@@ -1,0 +1,195 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
+import { act, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { Products } from "./Products"
+import { createTestStore, renderWithProviders } from "../../test/utils"
+
+vi.mock("../../api", async (importOriginal) => {
+    const actual = await importOriginal()
+    return {
+        ...actual,
+        getProducts: vi.fn(),
+        getProductFacets: vi.fn(),
+        getCategories: vi.fn(),
+        postFavorite: vi.fn(),
+        deleteFavorite: vi.fn()
+    }
+})
+
+import { getProducts, getProductFacets, getCategories } from "../../api"
+
+const TOTAL = 45
+const BATCH = 30
+
+const makeProduct = (id) => ({
+    _id: id,
+    title: `Товар ${id}`,
+    price: 1000 + id,
+    image_url: `/products/${id}.svg`,
+    count: 10,
+    discount: 0,
+    description: "Описание",
+    specs: [],
+    rating_average: 0,
+    rating_count: 0,
+    badges: [],
+    category: { _id: 1, title: "electronics", name: "Электроника" }
+})
+
+const allProducts = Array.from({ length: TOTAL }, (_, index) => makeProduct(index + 1))
+
+const pageItems = (page, size = BATCH) => allProducts.slice((page - 1) * size, page * size)
+
+const facets = {
+    categories: [{ title: "electronics", name: "Электроника", count: TOTAL }],
+    colors: [],
+    price: { min: 1001, max: 1045 },
+    stock: { in_stock: TOTAL, out_of_stock: 0 },
+    discount: { with_discount: 0, without_discount: TOTAL },
+    rating: { four_plus: 0, total: TOTAL }
+}
+
+let observerCallbacks = []
+
+class MockIntersectionObserver {
+    constructor(callback) {
+        this.callback = callback
+        observerCallbacks.push(callback)
+    }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+}
+
+const triggerIntersection = () => {
+    const callback = observerCallbacks[observerCallbacks.length - 1]
+    act(() => {
+        callback([{ isIntersecting: true }])
+    })
+}
+
+const renderProducts = () => {
+    const store = createTestStore()
+    return { store, ...renderWithProviders(<Products />, { store }) }
+}
+
+const cardsCount = (container) => container.querySelectorAll(".block-products article").length
+
+describe("Products page: infinite scroll", () => {
+    beforeEach(() => {
+        observerCallbacks = []
+        vi.stubGlobal("IntersectionObserver", MockIntersectionObserver)
+
+        getProducts.mockReset()
+        getProductFacets.mockReset()
+        getCategories.mockReset()
+
+        getProducts.mockImplementation(async (filters = {}) => {
+            const page = filters.page || 1
+            return { error: null, data: { items: pageItems(page, filters.limit_page), total: TOTAL }, status: 200 }
+        })
+        getProductFacets.mockResolvedValue({ error: null, data: facets, status: 200 })
+        getCategories.mockResolvedValue({ error: null, data: [], status: 200 })
+    })
+
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
+    it("loads the first 30 products and shows the progress counter", async () => {
+        const { store, container } = renderProducts()
+
+        expect(await screen.findByText("Показано 30 из 45")).toBeInTheDocument()
+        expect(screen.getByText("45 товаров")).toBeInTheDocument()
+        expect(cardsCount(container)).toBe(30)
+        expect(screen.getByRole("button", { name: "Показать ещё" })).toBeEnabled()
+
+        expect(getProducts).toHaveBeenCalledTimes(1)
+        expect(getProducts).toHaveBeenCalledWith(expect.objectContaining({
+            limit_page: 30,
+            page: 1,
+            sort: "popular"
+        }))
+        expect(store.getState().product.listProducts).toHaveLength(30)
+        expect(store.getState().product.count_products).toBe(45)
+        expect(store.getState().product.page).toBe(1)
+    })
+
+    it("automatically loads the next batch when the bottom sentinel becomes visible", async () => {
+        const { store, container } = renderProducts()
+        await screen.findByText("Показано 30 из 45")
+
+        triggerIntersection()
+
+        expect(await screen.findByText("Показано 45 из 45")).toBeInTheDocument()
+        expect(cardsCount(container)).toBe(45)
+        expect(getProducts).toHaveBeenCalledTimes(2)
+        expect(getProducts).toHaveBeenLastCalledWith(expect.objectContaining({ limit_page: 30, page: 2 }))
+        expect(store.getState().product.page).toBe(2)
+        expect(screen.queryByRole("button", { name: "Показать ещё" })).not.toBeInTheDocument()
+    })
+
+    it("loads the next batch on the 'Показать ещё' button click", async () => {
+        const user = userEvent.setup()
+        const { container } = renderProducts()
+        await screen.findByText("Показано 30 из 45")
+
+        await user.click(screen.getByRole("button", { name: "Показать ещё" }))
+
+        expect(await screen.findByText("Показано 45 из 45")).toBeInTheDocument()
+        expect(cardsCount(container)).toBe(45)
+        expect(getProducts).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }))
+    })
+
+    it("resets the feed to the first page when sorting or filters change", async () => {
+        const user = userEvent.setup()
+        const { store, container } = renderProducts()
+        await screen.findByText("Показано 30 из 45")
+
+        await user.click(screen.getByRole("button", { name: "Показать ещё" }))
+        await screen.findByText("Показано 45 из 45")
+        expect(store.getState().product.page).toBe(2)
+
+        await user.selectOptions(screen.getByLabelText("Сортировка"), "price_desc")
+
+        await waitFor(() => expect(getProducts).toHaveBeenLastCalledWith(expect.objectContaining({
+            page: 1,
+            sort: "price_desc",
+            limit_page: 30
+        })))
+        expect(await screen.findByText("Показано 30 из 45")).toBeInTheDocument()
+        expect(cardsCount(container)).toBe(30)
+        expect(store.getState().product.page).toBe(1)
+        expect(store.getState().product.sort).toBe("price_desc")
+    })
+
+    it("shows an error with retry when loading more fails", async () => {
+        const user = userEvent.setup()
+        let page2Attempts = 0
+        getProducts.mockImplementation(async (filters = {}) => {
+            const page = filters.page || 1
+            if (page === 2) {
+                page2Attempts += 1
+                if (page2Attempts === 1) {
+                    return { error: "Сервер временно недоступен", data: null, status: 500 }
+                }
+            }
+            return { error: null, data: { items: pageItems(page, filters.limit_page), total: TOTAL }, status: 200 }
+        })
+
+        const { container } = renderProducts()
+        await screen.findByText("Показано 30 из 45")
+
+        await user.click(screen.getByRole("button", { name: "Показать ещё" }))
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Сервер временно недоступен")
+        expect(cardsCount(container)).toBe(30)
+        expect(screen.getByRole("button", { name: "Повторить" })).toBeInTheDocument()
+
+        await user.click(screen.getByRole("button", { name: "Повторить" }))
+
+        expect(await screen.findByText("Показано 45 из 45")).toBeInTheDocument()
+        expect(cardsCount(container)).toBe(45)
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    })
+})

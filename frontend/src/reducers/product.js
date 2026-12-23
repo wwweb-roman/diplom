@@ -10,7 +10,7 @@ const initialStateProduct = {
     adminData: null,
     showModalAdmin: false,
     activeEditableContent: null,
-    limit_page: 4,
+    limit_page: 30,
     query_text: "",
     page: 1,
     count_products: 0,
@@ -28,14 +28,27 @@ export const product = (state = initialStateProduct, action) => {
     switch (action.type) {
         // cases
         case "CREATE_PRODUCTS": {
-            const { items, total } = action.payload
+            const { items, total, page } = action.payload
             // Если после смены фильтра/удаления товаров текущей страницы больше нет — поднимаемся на последнюю
             const totalPages = Math.max(1, Math.ceil(total / state.limit_page))
             return {
                 ...state,
                 listProducts: items,
                 count_products: total,
-                page: Math.min(state.page, totalPages)
+                page: page ?? Math.min(state.page, totalPages)
+            }
+        }
+
+        case "APPEND_PRODUCTS": {
+            const { items, total, page } = action.payload
+            // Лента бесконечной прокрутки: добавляем следующую порцию без дублей
+            const existingIds = new Set(state.listProducts.map(product => product._id))
+            const newItems = items.filter(product => !existingIds.has(product._id))
+            return {
+                ...state,
+                listProducts: [...state.listProducts, ...newItems],
+                count_products: total,
+                page: page ?? state.page + 1
             }
         }
 
@@ -125,13 +138,6 @@ export const product = (state = initialStateProduct, action) => {
                 ...state,
                 query_text: action.payload,
                 page: 1
-            }
-        }
-
-        case "SET_PAGE": {
-            return {
-                ...state,
-                page: action.payload
             }
         }
 
