@@ -136,4 +136,28 @@ export const SectionCategory = styled(SectionCategoryContainer)`
         color: var(--accent);
         background: transparent;
     }
+
+    @media (max-width: 640px) {
+        .chips {
+            flex-wrap: nowrap;
+            width: calc(100% + 32px);
+            margin: 0 -16px;
+            padding: 0 16px 4px;
+            overflow-x: auto;
+            scroll-snap-type: x proximity;
+            scroll-padding-left: 16px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .chips::-webkit-scrollbar {
+            display: none;
+        }
+
+        .chips > button {
+            flex: 0 0 auto;
+            white-space: nowrap;
+            scroll-snap-align: start;
+        }
+    }
 `

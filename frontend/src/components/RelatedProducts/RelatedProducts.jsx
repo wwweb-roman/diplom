@@ -93,10 +93,31 @@ export const RelatedProducts = styled(RelatedProductsContainer)`
         }
     }
 
-    @media (max-width: 560px) {
+    @media (max-width: 640px) {
+        .related-section {
+            gap: 10px;
+        }
+
         .related-grid {
-            grid-template-columns: 1fr;
-            gap: 14px;
+            display: flex;
+            gap: 12px;
+            margin: 0 -16px;
+            padding: 0 16px 6px;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scroll-padding-left: 16px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .related-grid::-webkit-scrollbar {
+            display: none;
+        }
+
+        .related-grid > * {
+            flex: 0 0 78vw;
+            max-width: 300px;
+            scroll-snap-align: start;
         }
 
         .related-section h2 {

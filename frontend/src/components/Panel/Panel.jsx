@@ -160,15 +160,63 @@ export const Panel = styled(PanelContainer)`
             display: none;
         }
 
+        & > button {
+            position: relative;
+            padding: 6px;
+        }
+
+        & > button svg {
+            width: 21px;
+            height: 21px;
+        }
+
         .user-chip {
+            width: 32px;
+            height: 32px;
             margin-right: 2px;
             padding: 0;
+            justify-content: center;
             border: 0;
             background: transparent;
         }
 
         .user-name {
             display: none;
+        }
+
+        .cart-badge,
+        .fav-badge {
+            position: absolute;
+            top: 0;
+            right: -2px;
+            min-width: 16px;
+            height: 16px;
+            padding: 0 4px;
+            font-size: 10px;
+            box-shadow: 0 0 0 2px var(--bg);
+        }
+    }
+
+    /* На самых узких телефонах (360px и меньше) ещё немного ужимаем иконки */
+    @media (max-width: 380px) {
+        & > button {
+            padding: 5px;
+        }
+
+        & > button svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .user-chip {
+            width: 30px;
+            height: 30px;
+            margin-right: 0;
+        }
+
+        .avatar {
+            width: 28px;
+            height: 28px;
         }
     }
 `

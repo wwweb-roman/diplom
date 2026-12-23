@@ -269,9 +269,28 @@ export const CollectionsShowcase = styled(CollectionsShowcaseContainer)`
         }
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 640px) {
         .collections-grid {
-            grid-template-columns: 1fr;
+            display: flex;
+            gap: 12px;
+            margin: 0 -16px;
+            padding: 0 16px 6px;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scroll-padding-left: 16px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .collections-grid::-webkit-scrollbar {
+            display: none;
+        }
+
+        .collection-card {
+            flex: 0 0 82vw;
+            max-width: 340px;
+            min-height: 172px;
+            scroll-snap-align: start;
         }
 
         .collections-head {
@@ -281,10 +300,6 @@ export const CollectionsShowcase = styled(CollectionsShowcaseContainer)`
 
         .collections-head h2 {
             font-size: 20px;
-        }
-
-        .collection-card {
-            min-height: 170px;
         }
     }
 `

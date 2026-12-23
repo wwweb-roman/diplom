@@ -36,9 +36,10 @@ export const Header = styled(HeaderContainer)`
         gap: 16px;
     }
 
-    @media (max-width: 640px) {
+    @media (max-width: 720px) {
         .header-inner {
-            padding: 10px 16px;
+            padding: 10px 12px;
+            gap: 8px;
         }
     }
 `

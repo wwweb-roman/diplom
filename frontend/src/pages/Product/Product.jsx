@@ -775,7 +775,7 @@ export const Product = styled(ProductContainer)`
         color: var(--danger);
     }
 
-    .actions {
+    .product .actions {
         display: flex;
         align-items: center;
         flex-wrap: wrap;
@@ -1407,6 +1407,23 @@ export const Product = styled(ProductContainer)`
         .review-rating {
             margin-left: 44px;
             flex-basis: 100%;
+        }
+
+        .product .actions {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+        }
+
+        .product .actions .btn,
+        .product .actions .fav-btn {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .product .actions .link-btn {
+            padding: 4px 0;
+            text-align: center;
         }
     }
 `

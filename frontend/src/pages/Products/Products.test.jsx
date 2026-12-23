@@ -260,6 +260,31 @@ describe("Products page: infinite scroll", () => {
         expect(locationParams.get("discounted")).toBe("1")
     })
 
+    it("toggles the mobile filters panel and shows the number of active filters", async () => {
+        const user = userEvent.setup()
+        const { container } = renderProducts()
+        await screen.findByText("Показано 30 из 45")
+
+        const toggle = container.querySelector(".filters-toggle")
+        expect(toggle).toHaveAttribute("aria-expanded", "false")
+        expect(toggle).toHaveTextContent("Фильтры")
+        expect(toggle).toHaveTextContent("Показать")
+        expect(container.querySelector(".filters-wrap")).not.toHaveClass("open")
+
+        await user.click(toggle)
+        expect(toggle).toHaveAttribute("aria-expanded", "true")
+        expect(toggle).toHaveTextContent("Скрыть")
+        expect(container.querySelector(".filters-wrap")).toHaveClass("open")
+
+        await user.click(screen.getByRole("checkbox", { name: /Только со скидкой/ }))
+        await waitFor(() => expect(container.querySelector(".filters-count")).toHaveTextContent("1"))
+        expect(toggle).toHaveTextContent("1")
+
+        await user.click(toggle)
+        expect(toggle).toHaveAttribute("aria-expanded", "false")
+        expect(container.querySelector(".filters-wrap")).not.toHaveClass("open")
+    })
+
     it("writes changed filters and sort into the URL and clears them on reset", async () => {
         const user = userEvent.setup()
         const { store } = renderProducts()

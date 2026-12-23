@@ -63,6 +63,7 @@ const ProductsContainer = ({ className }) => {
     const initialSearchRef = useRef(searchParams.toString())
 
     const [isUrlReady, setIsUrlReady] = useState(false)
+    const [filtersOpen, setFiltersOpen] = useState(false)
     const [isLoading, setIsLoading] = useState(true)
     const [isLoadingMore, setIsLoadingMore] = useState(false)
     const [loadError, setLoadError] = useState("")
@@ -251,6 +252,16 @@ const ProductsContainer = ({ className }) => {
     // чтобы локальные поля цены синхронизировались со стором, но выбор цвета не сворачивал список цветов
     const priceKey = [priceMin, priceMax].join("|")
 
+    const activeFiltersCount = [
+        selectedCategory !== "all",
+        query_text.trim() !== "",
+        priceMin !== "" || priceMax !== "",
+        colors.length > 0,
+        inStock,
+        discounted,
+        ratingMin !== null
+    ].filter(Boolean).length
+
     return (
         <div className={className}>
             <div className="catalog-head">
@@ -270,7 +281,23 @@ const ProductsContainer = ({ className }) => {
             <RecentlyViewed />
 
             <div className="catalog-layout">
-                <CatalogFilters key={priceKey} />
+                <button
+                    type="button"
+                    className="filters-toggle"
+                    onClick={() => setFiltersOpen((value) => !value)}
+                    aria-expanded={filtersOpen}
+                    aria-controls="catalog-filters"
+                >
+                    <span className="filters-toggle-label">
+                        Фильтры
+                        {activeFiltersCount > 0 && <span className="filters-count">{activeFiltersCount}</span>}
+                    </span>
+                    <span className="filters-toggle-action">{filtersOpen ? "Скрыть" : "Показать"}</span>
+                </button>
+
+                <div id="catalog-filters" className={filtersOpen ? "filters-wrap open" : "filters-wrap"}>
+                    <CatalogFilters key={priceKey} />
+                </div>
 
                 <div className="catalog-main">
                     <div className="toolbar">
@@ -372,6 +399,14 @@ export const Products = styled(ProductsContainer)`
         grid-template-columns: 264px minmax(0, 1fr);
         gap: 24px;
         align-items: start;
+    }
+
+    .filters-toggle {
+        display: none;
+    }
+
+    .filters-wrap {
+        min-width: 0;
     }
 
     .catalog-main {
@@ -501,10 +536,73 @@ export const Products = styled(ProductsContainer)`
     @media (max-width: 900px) {
         .catalog-layout {
             grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .filters-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            width: 100%;
+            min-height: 46px;
+            padding: 0 14px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            background-color: var(--surface);
+            color: var(--ink);
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color 0.15s ease;
+        }
+
+        .filters-toggle:hover {
+            border-color: var(--border-strong);
+        }
+
+        .filters-toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filters-count {
+            min-width: 22px;
+            height: 22px;
+            padding: 0 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            background-color: var(--accent);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .filters-toggle-action {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .filters-wrap {
+            display: none;
+        }
+
+        .filters-wrap.open {
+            display: block;
+        }
+
+        /* Заголовок «Фильтры» уже есть на кнопке-переключателе — в раскрытой панели он лишний */
+        .filters-wrap > aside > h2 {
+            display: none;
         }
 
         .toolbar {
-            justify-content: flex-start;
+            justify-content: space-between;
         }
     }
 

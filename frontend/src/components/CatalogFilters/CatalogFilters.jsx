@@ -484,5 +484,18 @@ export const CatalogFilters = styled(CatalogFiltersContainer)`
 
     @media (max-width: 900px) {
         position: static;
+
+        .check-row {
+            min-height: 34px;
+            padding: 3px 0;
+        }
+
+        .colors-toggle {
+            padding: 8px 0;
+        }
+
+        .reset-all {
+            height: 44px;
+        }
     }
 `
