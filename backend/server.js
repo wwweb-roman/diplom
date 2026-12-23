@@ -15,7 +15,7 @@ const {
     getProductsNoPopulate
 } = require("./controllers/Product")
 const { getBasket, addProductOnBasket, deleteProductOnBasket, putProductOnBasketSelectedCount } = require("./controllers/Basket")
-const { createOrder, getOrders, getAllOrders, updateOrderStatus, repeatOrder } = require("./controllers/Order")
+const { createOrder, getOrders, getAllOrders, updateOrderStatus, cancelOrderByUser, repeatOrder } = require("./controllers/Order")
 const { getReviewBundle, createReview, updateReview, deleteReview, getAllReviews, deleteReviewByAdmin } = require("./controllers/Review")
 const { getFavorites, addFavorite, removeFavorite } = require("./controllers/Favorite")
 const { getDashboard } = require("./controllers/Dashboard")
@@ -324,6 +324,17 @@ server.post("/orders", authenticated, async (req, res) => {
     }
 })
 
+// Отмена заказа покупателем (только свой заказ в статусе «Новый» или «В обработке»)
+server.post("/orders/:id/cancel", authenticated, async (req, res) => {
+    try {
+        const data = await cancelOrderByUser(req.user, Number(req.params.id), req.body)
+        res.send({ error: null, data })
+    } catch (e) {
+        if (e.status) res.status(e.status).send({ error: e.message, data: null })
+        else res.status(500).send({ error: "Не удалось отменить заказ", data: null })
+    }
+})
+
 // Повторить заказ: товары из заказа попадают в корзину
 server.post("/orders/:id/repeat", authenticated, async (req, res) => {
     try {
@@ -484,7 +495,7 @@ server.put("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, r
             const categories = await updateCategory(data)
             res.send({error: null, data: categories})
         } else if (model == "orders") {
-            const orders = await updateOrderStatus(data._id, data.status)
+            const orders = await updateOrderStatus(data._id, data.status, req.user)
             res.send({ error: null, data: orders })
         } else if (model == "promo-codes") {
             const promoCodes = await updatePromoCode(data)

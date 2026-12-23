@@ -2,8 +2,8 @@ import styled from "styled-components"
 import { useEffect, useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
 import { useNavigate } from "react-router"
-import { getOrders, repeatOrder, createPayment } from "../../api"
-import { Loader } from "../../components"
+import { getOrders, repeatOrder, createPayment, cancelOrder } from "../../api"
+import { Loader, OrderStatusHistory } from "../../components"
 import { actionBasket, actionUser } from "../../actions"
 import { selectorUser } from "../../selectors"
 import { discountCalculation, formatPrice, PAYMENT_LABELS, PAYMENT_STATUS_LABELS, PICKUP_ADDRESS } from "../../utils"
@@ -14,6 +14,9 @@ const STATUS_LABELS = {
     done: "Выполнен",
     cancelled: "Отменён"
 }
+
+const CANCEL_REASONS = ["Передумал", "Не могу оплатить", "Изменились сроки доставки", "Другое"]
+const CANCELLABLE_STATUSES = ["new", "processing"]
 
 const formatDate = (value) => new Date(value).toLocaleString("ru-RU", {
     day: "2-digit",
@@ -40,6 +43,9 @@ const OrdersContainer = ({ className }) => {
     const [error, setError] = useState("")
     const [repeatingId, setRepeatingId] = useState(null)
     const [payingId, setPayingId] = useState(null)
+    const [cancellingId, setCancellingId] = useState(null)
+    const [cancelOrderId, setCancelOrderId] = useState(null)
+    const [cancelReason, setCancelReason] = useState(CANCEL_REASONS[0])
     const [actionError, setActionError] = useState({ orderId: null, text: "" })
 
     const handleRepeat = async (order) => {
@@ -110,6 +116,44 @@ const OrdersContainer = ({ className }) => {
             setActionError({ orderId: order._id, text: "Не удалось перейти к оплате. Попробуйте позже" })
         } finally {
             setPayingId(null)
+        }
+    }
+
+    const handleOpenCancel = (order) => {
+        setActionError({ orderId: null, text: "" })
+        setCancelReason(CANCEL_REASONS[0])
+        setCancelOrderId(order._id)
+    }
+
+    const handleCancelOrder = async (order) => {
+        if (cancellingId) return
+
+        setCancellingId(order._id)
+        setActionError({ orderId: null, text: "" })
+
+        try {
+            const result = await cancelOrder(order._id, cancelReason)
+
+            if (result.status === 401) {
+                localStorage.removeItem("user")
+                dispatch(actionUser(null))
+                navigate("/login")
+                return
+            }
+
+            if (result.error) {
+                setCancelOrderId(null)
+                setActionError({ orderId: order._id, text: result.error })
+                return
+            }
+
+            setOrders((prev) => prev.map((item) => (item._id === order._id ? result.data : item)))
+            setCancelOrderId(null)
+        } catch {
+            setCancelOrderId(null)
+            setActionError({ orderId: order._id, text: "Не удалось отменить заказ. Попробуйте позже" })
+        } finally {
+            setCancellingId(null)
         }
     }
 
@@ -246,6 +290,16 @@ const OrdersContainer = ({ className }) => {
                                             >
                                                 {repeatingId === order._id ? "Добавляем…" : "Повторить заказ"}
                                             </button>
+                                            {CANCELLABLE_STATUSES.includes(order.status) && (
+                                                <button
+                                                    type="button"
+                                                    className="cancel-order-btn"
+                                                    onClick={() => handleOpenCancel(order)}
+                                                    disabled={cancellingId === order._id}
+                                                >
+                                                    Отменить заказ
+                                                </button>
+                                            )}
                                         </div>
 
                                         <div className="order-summary">
@@ -270,9 +324,48 @@ const OrdersContainer = ({ className }) => {
                                         </div>
                                     </div>
 
+                                    {cancelOrderId === order._id && (
+                                        <div className="cancel-panel" role="group" aria-label={`Отмена заказа №${order._id}`}>
+                                            <label htmlFor={`cancel-reason-${order._id}`}>Причина отмены</label>
+                                            <select
+                                                id={`cancel-reason-${order._id}`}
+                                                value={cancelReason}
+                                                onChange={(event) => setCancelReason(event.target.value)}
+                                                disabled={cancellingId === order._id}
+                                            >
+                                                {CANCEL_REASONS.map(reason => (
+                                                    <option key={reason} value={reason}>{reason}</option>
+                                                ))}
+                                            </select>
+                                            <p className="cancel-hint">
+                                                Товары вернутся на склад, а оплата (если заказ оплачен) будет возвращена.
+                                            </p>
+                                            <div className="cancel-actions">
+                                                <button
+                                                    type="button"
+                                                    className="confirm-cancel-btn"
+                                                    onClick={() => handleCancelOrder(order)}
+                                                    disabled={cancellingId === order._id}
+                                                >
+                                                    {cancellingId === order._id ? "Отменяем…" : "Подтвердить отмену"}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="keep-order-btn"
+                                                    onClick={() => setCancelOrderId(null)}
+                                                    disabled={cancellingId === order._id}
+                                                >
+                                                    Оставить заказ
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+
                                     {actionError.orderId === order._id && (
                                         <p className="order-action-error" role="alert">{actionError.text}</p>
                                     )}
+
+                                    <OrderStatusHistory history={order.status_history} />
                                 </article>
                             ))}
                         </div>
@@ -549,8 +642,113 @@ export const Orders = styled(OrdersContainer)`
         background-color: var(--surface-muted);
     }
 
+    .cancel-order-btn {
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 12px;
+        border: 1px solid var(--border-strong);
+        background-color: var(--surface);
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .cancel-order-btn:hover:not(:disabled) {
+        border-color: var(--danger);
+        background-color: var(--danger-tint);
+        color: var(--danger);
+    }
+
     .pay-btn:disabled,
-    .repeat-btn:disabled {
+    .repeat-btn:disabled,
+    .cancel-order-btn:disabled {
+        opacity: 0.55;
+        cursor: default;
+    }
+
+    .cancel-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px 14px;
+        border: 1px solid #f1c7c2;
+        border-radius: var(--radius-md);
+        background-color: #fdf3f1;
+    }
+
+    .cancel-panel label {
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .cancel-panel select {
+        width: 100%;
+        max-width: 320px;
+        height: 40px;
+        padding: 0 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        background-color: #fff;
+        color: var(--ink);
+        font-size: 14px;
+        cursor: pointer;
+    }
+
+    .cancel-panel select:focus {
+        outline: 0;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(14, 92, 68, 0.14);
+    }
+
+    .cancel-hint {
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--muted);
+    }
+
+    .cancel-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .confirm-cancel-btn,
+    .keep-order-btn {
+        height: 38px;
+        padding: 0 14px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .confirm-cancel-btn {
+        border: 1px solid var(--danger);
+        background-color: var(--danger);
+        color: #fff;
+    }
+
+    .confirm-cancel-btn:hover:not(:disabled) {
+        background-color: #a93227;
+        border-color: #a93227;
+    }
+
+    .keep-order-btn {
+        border: 1px solid var(--border-strong);
+        background-color: #fff;
+        color: var(--ink);
+    }
+
+    .keep-order-btn:hover:not(:disabled) {
+        background-color: var(--surface-muted);
+        border-color: var(--ink);
+    }
+
+    .confirm-cancel-btn:disabled,
+    .keep-order-btn:disabled {
         opacity: 0.55;
         cursor: default;
     }

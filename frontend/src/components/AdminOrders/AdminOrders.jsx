@@ -2,6 +2,7 @@ import styled from "styled-components"
 import { useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
 import { Loader } from "../Loader/Loader"
+import { OrderStatusHistory } from "../OrderStatusHistory/OrderStatusHistory"
 import { putAdminData } from "../../api"
 import { actionAdminData } from "../../actions"
 import { selectorAdminData } from "../../selectors"
@@ -145,6 +146,8 @@ const AdminOrdersContainer = ({ className }) => {
                                     <span>{formatPrice(order.total)}</span>
                                 </p>
                             </div>
+
+                            <OrderStatusHistory history={order.status_history} />
                         </article>
                     ))}
                 </div>

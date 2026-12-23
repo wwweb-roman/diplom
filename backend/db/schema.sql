@@ -136,6 +136,19 @@ CREATE TABLE IF NOT EXISTS order_items (
 
 CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items (order_id);
 
+-- История статусов заказа: кто и когда изменил статус (снимок имени сохраняется после удаления пользователя)
+CREATE TABLE IF NOT EXISTS order_status_history (
+    id              SERIAL PRIMARY KEY,
+    order_id        INTEGER      NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    status          VARCHAR(20)  NOT NULL CHECK (status IN ('new', 'processing', 'done', 'cancelled')),
+    comment         TEXT         NOT NULL DEFAULT '',
+    changed_by      INTEGER      REFERENCES users(id) ON DELETE SET NULL,
+    changed_by_name VARCHAR(100) NOT NULL DEFAULT '',
+    created_at      TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_order_status_history_order_id ON order_status_history (order_id);
+
 -- Отзывы и рейтинг: один отзыв на пользователя и товар
 CREATE TABLE IF NOT EXISTS reviews (
     id          SERIAL PRIMARY KEY,
