@@ -1879,5 +1879,43 @@
       "is_active": false,
       "expires_at": null
     }
+  ],
+  "collections": [
+    {
+      "title": "Хиты продаж",
+      "subtitle": "То, что покупают чаще всего",
+      "badge_text": "Выбор покупателей",
+      "rule": "hit",
+      "filter_value": null,
+      "is_active": true,
+      "sort_order": 1
+    },
+    {
+      "title": "Новинки",
+      "subtitle": "Свежие поступления в каталоге",
+      "badge_text": "Только что привезли",
+      "rule": "new",
+      "filter_value": null,
+      "is_active": true,
+      "sort_order": 2
+    },
+    {
+      "title": "Скидки недели",
+      "subtitle": "Лучшие предложения с максимальной выгодой",
+      "badge_text": "Выгодно",
+      "rule": "discounted",
+      "filter_value": null,
+      "is_active": true,
+      "sort_order": 3
+    },
+    {
+      "title": "Товары до 2 000 ₽",
+      "subtitle": "Приятные покупки без больших затрат",
+      "badge_text": "Бюджетно",
+      "rule": "price_max",
+      "filter_value": 2000,
+      "is_active": true,
+      "sort_order": 4
+    }
   ]
 }

@@ -11,12 +11,13 @@ vi.mock("../../api", async (importOriginal) => {
         getProducts: vi.fn(),
         getProductFacets: vi.fn(),
         getCategories: vi.fn(),
+        getCollections: vi.fn(),
         postFavorite: vi.fn(),
         deleteFavorite: vi.fn()
     }
 })
 
-import { getProducts, getProductFacets, getCategories } from "../../api"
+import { getProducts, getProductFacets, getCategories, getCollections } from "../../api"
 
 const TOTAL = 45
 const BATCH = 30
@@ -83,7 +84,9 @@ describe("Products page: infinite scroll", () => {
         getProducts.mockReset()
         getProductFacets.mockReset()
         getCategories.mockReset()
+        getCollections.mockReset()
 
+        getCollections.mockResolvedValue({ error: null, data: [], status: 200 })
         getProducts.mockImplementation(async (filters = {}) => {
             const page = filters.page || 1
             return { error: null, data: { items: pageItems(page, filters.limit_page), total: TOTAL }, status: 200 }

@@ -42,6 +42,7 @@ const {
     resetPassword
 } = require("./controllers/PasswordReset")
 const { getCategories, addCategory, updateCategory, deleteCategory } = require("./controllers/Category")
+const { getPublicCollections, getAllCollections, addCollection, updateCollection, deleteCollection } = require("./controllers/Collection")
 const authenticated = require("./middlewares/authenticated")
 const hasRole = require("./middlewares/hasRole")
 const ROLES = require("./constants/roles")
@@ -158,6 +159,16 @@ server.get("/search/suggestions", async (req, res) => {
         res.send({ error: null, data })
     } catch (e) {
         res.status(500).send({ error: "Не удалось загрузить подсказки поиска", data: null })
+    }
+})
+
+// Подборки и баннеры на главной: только активные, с превью товаров
+server.get("/collections", async (req, res) => {
+    try {
+        const data = await getPublicCollections()
+        res.send({ error: null, data })
+    } catch (e) {
+        res.status(500).send({ error: "Не удалось загрузить подборки", data: null })
     }
 })
 
@@ -514,6 +525,8 @@ server.get("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, r
         } else if (model == "emails") {
             const emails = await getEmailLog()
             res.send({ error: null, data: emails })
+        } else if (model == "collections") {
+            res.send({ error: null, data: await getAllCollections() })
         } else {
             res.send({ error: "No data model", data: null })
         }
@@ -539,6 +552,8 @@ server.post("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, 
         } else if (model == "promo-codes") {
             const promoCodes = await addPromoCode(data)
             res.send({ error: null, data: promoCodes })
+        } else if (model == "collections") {
+            res.send({ error: null, data: await addCollection(data) })
         } else {
             res.send({ error: "No data model", data: null })
         }
@@ -571,6 +586,8 @@ server.put("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, r
         } else if (model == "email-templates") {
             const templates = await updateEmailTemplate(data)
             res.send({ error: null, data: templates })
+        } else if (model == "collections") {
+            res.send({ error: null, data: await updateCollection(data) })
         } else {
             res.send({ error: "No data model", data: null })
         }
@@ -598,6 +615,8 @@ server.delete("/admin/:model/:id", authenticated, hasRole([ROLES.ADMIN]), async 
         } else if (model == "promo-codes") {
             const promoCodes = await deletePromoCode(id)
             res.send({ error: null, data: promoCodes })
+        } else if (model == "collections") {
+            res.send({ error: null, data: await deleteCollection(id) })
         } else {
             res.send({ error: "No data model", data: null })
         }

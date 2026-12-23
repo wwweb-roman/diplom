@@ -184,6 +184,20 @@ ALTER TABLE reviews ADD COLUMN IF NOT EXISTS photos JSONB NOT NULL DEFAULT '[]':
 
 CREATE INDEX IF NOT EXISTS idx_reviews_product_id ON reviews (product_id);
 
+-- Подборки и баннеры на главной: правило отбора товаров и оформление карточки
+CREATE TABLE IF NOT EXISTS collections (
+    id           SERIAL PRIMARY KEY,
+    title        VARCHAR(100) NOT NULL,
+    subtitle     VARCHAR(200) NOT NULL DEFAULT '',
+    badge_text   VARCHAR(40)  NOT NULL DEFAULT '',
+    rule         VARCHAR(30)  NOT NULL CHECK (rule IN ('hit', 'new', 'discounted', 'price_max')),
+    filter_value INTEGER      CHECK (filter_value IS NULL OR filter_value > 0),
+    is_active    BOOLEAN      NOT NULL DEFAULT true,
+    sort_order   INTEGER      NOT NULL DEFAULT 0,
+    created_at   TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    updated_at   TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
 -- Настраиваемые шаблоны писем о статусах заказа
 CREATE TABLE IF NOT EXISTS email_templates (
     key        VARCHAR(50)  PRIMARY KEY,

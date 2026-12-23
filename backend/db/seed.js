@@ -9,7 +9,7 @@ const seedData = JSON.parse(fs.readFileSync(path.join(__dirname, "seed-data.json
 const seed = async ({ silent = false } = {}) => {
     await withTransaction(async (client) => {
         await client.query(
-            "TRUNCATE password_resets, order_status_history, payments, promo_codes, favorites, reviews, order_items, orders, basket_items, baskets, products, categories, users, email_log, email_templates RESTART IDENTITY CASCADE"
+            "TRUNCATE password_resets, order_status_history, payments, promo_codes, favorites, reviews, order_items, orders, basket_items, baskets, products, categories, users, email_log, email_templates, collections RESTART IDENTITY CASCADE"
         )
 
         const categoryIds = new Map()
@@ -79,6 +79,22 @@ const seed = async ({ silent = false } = {}) => {
             await client.query(
                 "INSERT INTO favorites (user_id, product_id) VALUES ($1, $2) ON CONFLICT (user_id, product_id) DO NOTHING",
                 [user.id, productId]
+            )
+        }
+
+        for (const collection of seedData.collections ?? []) {
+            await client.query(
+                `INSERT INTO collections (title, subtitle, badge_text, rule, filter_value, is_active, sort_order)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+                [
+                    collection.title,
+                    collection.subtitle ?? "",
+                    collection.badge_text ?? "",
+                    collection.rule,
+                    collection.filter_value ?? null,
+                    collection.is_active ?? true,
+                    collection.sort_order ?? 0
+                ]
             )
         }
 

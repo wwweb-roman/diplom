@@ -1,5 +1,5 @@
 import styled from "styled-components"
-import { Search, SectionSorted, SectionCategory, CatalogFilters, CatalogActiveFilters, ProductCard, Loader, RecentlyViewed } from "../../components"
+import { Search, SectionSorted, SectionCategory, CatalogFilters, CatalogActiveFilters, ProductCard, Loader, RecentlyViewed, CollectionsShowcase } from "../../components"
 import { getProducts, getProductFacets } from "../../api"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
@@ -188,6 +188,8 @@ const ProductsContainer = ({ className }) => {
             </div>
 
             <SectionCategory />
+
+            <CollectionsShowcase />
 
             <CatalogActiveFilters />
 
