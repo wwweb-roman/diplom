@@ -9,7 +9,7 @@ const seedData = JSON.parse(fs.readFileSync(path.join(__dirname, "seed-data.json
 const seed = async ({ silent = false } = {}) => {
     await withTransaction(async (client) => {
         await client.query(
-            "TRUNCATE password_resets, order_status_history, payments, promo_codes, favorites, reviews, order_items, orders, basket_items, baskets, products, categories, users, email_log, email_templates, collections RESTART IDENTITY CASCADE"
+            "TRUNCATE password_resets, order_status_history, payments, promo_codes, favorites, review_helpful, reviews, order_items, orders, basket_items, baskets, products, categories, users, email_log, email_templates, collections RESTART IDENTITY CASCADE"
         )
 
         const categoryIds = new Map()
@@ -63,10 +63,19 @@ const seed = async ({ silent = false } = {}) => {
                 throw new Error(`Cannot seed review: unknown product "${review.product}" or user "${review.user}"`)
             }
             await client.query(
-                `INSERT INTO reviews (product_id, user_id, author_name, rating, text, photos)
-                 VALUES ($1, $2, $3, $4, $5, $6)
+                `INSERT INTO reviews (product_id, user_id, author_name, rating, text, photos, admin_reply, admin_reply_at)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
                  ON CONFLICT (product_id, user_id) DO NOTHING`,
-                [productId, user.id, user.name, review.rating, review.text ?? "", JSON.stringify(review.photos ?? [])]
+                [
+                    productId,
+                    user.id,
+                    user.name,
+                    review.rating,
+                    review.text ?? "",
+                    JSON.stringify(review.photos ?? []),
+                    review.admin_reply ?? "",
+                    review.admin_reply ? (review.admin_reply_at ?? new Date()) : null
+                ]
             )
         }
 

@@ -175,14 +175,28 @@ CREATE TABLE IF NOT EXISTS reviews (
     rating      SMALLINT     NOT NULL CHECK (rating BETWEEN 1 AND 5),
     text        TEXT         NOT NULL DEFAULT '',
     photos      JSONB        NOT NULL DEFAULT '[]'::jsonb,
+    admin_reply TEXT         NOT NULL DEFAULT '',
+    admin_reply_at TIMESTAMPTZ,
     created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
     updated_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
     UNIQUE (product_id, user_id)
 );
 
 ALTER TABLE reviews ADD COLUMN IF NOT EXISTS photos JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS admin_reply TEXT NOT NULL DEFAULT '';
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS admin_reply_at TIMESTAMPTZ;
 
 CREATE INDEX IF NOT EXISTS idx_reviews_product_id ON reviews (product_id);
+
+-- Отметки «Полезный отзыв»: один голос пользователя на отзыв
+CREATE TABLE IF NOT EXISTS review_helpful (
+    review_id  INTEGER     NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+    user_id    INTEGER     NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (review_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_review_helpful_review_id ON review_helpful (review_id);
 
 -- Подборки и баннеры на главной: правило отбора товаров и оформление карточки
 CREATE TABLE IF NOT EXISTS collections (

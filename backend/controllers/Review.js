@@ -27,6 +27,10 @@ const mapReview = (row) => ({
     rating: row.rating,
     text: row.text,
     photos: normalizePhotos(row.photos),
+    helpful_count: Number(row.helpful_count) || 0,
+    helpful_by_me: Boolean(row.helpful_by_me),
+    admin_reply: row.admin_reply || "",
+    admin_reply_at: row.admin_reply_at || null,
     createdAt: row.created_at,
     updatedAt: row.updated_at
 })
@@ -75,11 +79,20 @@ const getReviewsSummary = async (productId) => {
     return { average: rows[0].average, count: rows[0].count }
 }
 
-// Отзывы товара + средний рейтинг и количество
-const getReviewBundle = async (productId) => {
+// Отзывы товара + средний рейтинг и количество. Для авторизованного пользователя — его отметки «Полезно».
+const getReviewBundle = async (productId, user = null) => {
+    const userId = Number.isInteger(user?._id) ? user._id : null
     const reviewsRes = await query(
-        "SELECT * FROM reviews WHERE product_id = $1 ORDER BY created_at DESC, id DESC",
-        [productId]
+        `SELECT r.*,
+                (SELECT COUNT(*)::int FROM review_helpful rh WHERE rh.review_id = r.id) AS helpful_count,
+                EXISTS (
+                    SELECT 1 FROM review_helpful rh
+                    WHERE rh.review_id = r.id AND rh.user_id = $2
+                ) AS helpful_by_me
+         FROM reviews r
+         WHERE r.product_id = $1
+         ORDER BY r.created_at DESC, r.id DESC`,
+        [productId, userId]
     )
     const summary = await getReviewsSummary(productId)
     return { reviews: reviewsRes.rows.map(mapReview), ...summary }
@@ -129,7 +142,7 @@ const createReview = async (user, productId, data, files = []) => {
         [productId, user._id, user.name, rating, text, JSON.stringify(photos)]
     )
 
-    return await getReviewBundle(productId)
+    return await getReviewBundle(productId, user)
 }
 
 const updateReview = async (user, productId, data, files = []) => {
@@ -165,7 +178,7 @@ const updateReview = async (user, productId, data, files = []) => {
     )
 
     await removeReviewPhotoUrls(removedPhotos)
-    return await getReviewBundle(productId)
+    return await getReviewBundle(productId, user)
 }
 
 // Удалить отзыв может автор или администратор
@@ -186,7 +199,57 @@ const deleteReview = async (user, productId, reviewId) => {
 
     await query("DELETE FROM reviews WHERE id = $1", [reviewId])
     await removeReviewPhotoUrls(normalizePhotos(review.photos))
-    return await getReviewBundle(productId)
+    return await getReviewBundle(productId, user)
+}
+
+// Отметка «Полезный отзыв»: повторный клик снимает отметку. Свой отзыв отмечать нельзя.
+const toggleReviewHelpful = async (user, productId, reviewId) => {
+    if (!Number.isInteger(reviewId)) throw new ReviewError("Отзыв не найден", 404)
+    const reviewRes = await query(
+        "SELECT id, user_id FROM reviews WHERE id = $1 AND product_id = $2",
+        [reviewId, productId]
+    )
+    const review = reviewRes.rows[0]
+    if (!review) throw new ReviewError("Отзыв не найден", 404)
+    if (review.user_id === user._id) {
+        throw new ReviewError("Нельзя отметить свой отзыв полезным", 400)
+    }
+
+    const existing = await query(
+        "SELECT 1 FROM review_helpful WHERE review_id = $1 AND user_id = $2",
+        [reviewId, user._id]
+    )
+    if (existing.rows[0]) {
+        await query("DELETE FROM review_helpful WHERE review_id = $1 AND user_id = $2", [reviewId, user._id])
+    } else {
+        await query(
+            "INSERT INTO review_helpful (review_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+            [reviewId, user._id]
+        )
+    }
+
+    return await getReviewBundle(productId, user)
+}
+
+// Ответ магазина на отзыв (админ). Пустая строка убирает ответ.
+const replyToReview = async (data = {}) => {
+    const id = Number(data._id)
+    if (!Number.isInteger(id)) throw new ReviewError("Отзыв не найден", 404)
+
+    const existing = await query("SELECT id FROM reviews WHERE id = $1", [id])
+    if (!existing.rows[0]) throw new ReviewError("Отзыв не найден", 404)
+
+    const reply = typeof data.admin_reply === "string" ? data.admin_reply.trim() : ""
+    if (reply.length > 1000) throw new ReviewError("Ответ не длиннее 1000 символов", 400)
+
+    await query(
+        `UPDATE reviews
+         SET admin_reply = $1, admin_reply_at = CASE WHEN $1 = '' THEN NULL ELSE now() END
+         WHERE id = $2`,
+        [reply, id]
+    )
+
+    return await getAllReviews()
 }
 
 // Все отзывы для админки (новые сверху) с названием товара
@@ -215,6 +278,8 @@ module.exports = {
     createReview,
     updateReview,
     deleteReview,
+    toggleReviewHelpful,
+    replyToReview,
     getAllReviews,
     deleteReviewByAdmin,
     ReviewError

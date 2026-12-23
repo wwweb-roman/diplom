@@ -12,13 +12,14 @@ import {
     postProductReview,
     putProductReview,
     deleteProductReview,
+    postReviewHelpful,
     postFavorite,
     deleteFavorite
 } from "../../api"
 import { useParams, useNavigate } from "react-router"
 import { actionProduct, actionGlobalError, actionBasket, actionUser, actionFavorites, actionToast } from "../../actions"
 import { useFetchData } from "../../hooks"
-import { discountCalculation, formatPrice, saveRecentlyViewedProduct } from "../../utils"
+import { compressImageFile, discountCalculation, formatPrice, saveRecentlyViewedProduct } from "../../utils"
 import HeartSVG from "../../assets/svg/heart.svg?react"
 
 const pluralizeReviews = (count) => {
@@ -64,6 +65,8 @@ const ProductContainer = ({ className }) => {
     const [reviewDeletingId, setReviewDeletingId] = useState(null)
     const [newReviewPhotos, setNewReviewPhotos] = useState([])
     const [removedReviewPhotos, setRemovedReviewPhotos] = useState([])
+    const [photoOnly, setPhotoOnly] = useState(false)
+    const [helpfulPendingId, setHelpfulPendingId] = useState(null)
     const newReviewPhotosRef = useRef([])
 
     useEffect(() => {
@@ -104,6 +107,8 @@ const ProductContainer = ({ className }) => {
                 revokePhotoPreviews(newReviewPhotosRef.current)
                 setNewReviewPhotos([])
                 setRemovedReviewPhotos([])
+                setPhotoOnly(false)
+                setHelpfulPendingId(null)
                 setReviewDraft(null)
                 setReviewError("")
                 setReviewNotice("")
@@ -135,6 +140,47 @@ const ProductContainer = ({ className }) => {
     const textValue = reviewDraft ? reviewDraft.text : (ownReview ? ownReview.text : "")
     const ownPhotos = Array.isArray(ownReview?.photos) ? ownReview.photos : []
     const keptOwnPhotos = ownPhotos.filter((photo) => !removedReviewPhotos.includes(photo))
+
+    const allReviews = reviewsData?.reviews || []
+    const photoReviewsCount = allReviews.filter((review) => Array.isArray(review.photos) && review.photos.length > 0).length
+    const visibleReviews = photoOnly
+        ? allReviews.filter((review) => Array.isArray(review.photos) && review.photos.length > 0)
+        : allReviews
+
+    const handleToggleHelpful = async (review) => {
+        if (!user) {
+            navigate("/login")
+            return
+        }
+        if (!review?._id || helpfulPendingId) return
+
+        setHelpfulPendingId(review._id)
+        setReviewError("")
+        setReviewNotice("")
+        try {
+            const result = await postReviewHelpful(id, review._id)
+            if (result.status === 401) {
+                localStorage.removeItem("user")
+                dispatch(actionUser(null))
+                navigate("/login")
+                return
+            }
+            if (result.error) {
+                setReviewError(result.error)
+                return
+            }
+            setReviewsState({ productId: String(id), data: result.data, error: "" })
+            const updated = (result.data.reviews || []).find((item) => item._id === review._id)
+            dispatch(actionToast({
+                message: updated?.helpful_by_me ? "Спасибо! Отметка «Полезно» учтена" : "Отметка «Полезно» снята",
+                type: "info"
+            }))
+        } catch {
+            setReviewError("Не удалось обновить отметку полезности. Попробуйте позже")
+        } finally {
+            setHelpfulPendingId(null)
+        }
+    }
 
     const handleAddReviewPhotos = (files) => {
         const added = files.map((file) => ({
@@ -182,7 +228,11 @@ const ProductContainer = ({ className }) => {
             if (ownReview) {
                 payload.keep_photos = keptOwnPhotos
             }
-            const photoFiles = newReviewPhotos.map((photo) => photo.file)
+            // Большие фото сжимаем на клиенте до отправки (при ошибке останется исходный файл)
+            const photoFiles = []
+            for (const photo of newReviewPhotos) {
+                photoFiles.push(await compressImageFile(photo.file))
+            }
             const result = ownReview
                 ? await putProductReview(id, payload, photoFiles)
                 : await postProductReview(id, payload, photoFiles)
@@ -434,13 +484,26 @@ const ProductContainer = ({ className }) => {
             <section className="reviews" id="reviews" aria-labelledby="reviews-title">
                 <div className="reviews-head">
                     <h2 id="reviews-title">Отзывы</h2>
-                    {reviewCount > 0 && (
-                        <div className="reviews-summary">
-                            <RatingStars rating={reviewAverage} size={18} />
-                            <span className="reviews-average">{reviewAverage.toFixed(1)}</span>
-                            <span>на основе {reviewCount} {pluralizeReviews(reviewCount)}</span>
-                        </div>
-                    )}
+                    <div className="reviews-head-tools">
+                        {reviewCount > 0 && (
+                            <div className="reviews-summary">
+                                <RatingStars rating={reviewAverage} size={18} />
+                                <span className="reviews-average">{reviewAverage.toFixed(1)}</span>
+                                <span>на основе {reviewCount} {pluralizeReviews(reviewCount)}</span>
+                            </div>
+                        )}
+                        {!reviewsLoading && !reviewsLoadError && allReviews.length > 0 && (
+                            <button
+                                type="button"
+                                className={photoOnly ? "photos-only-btn active" : "photos-only-btn"}
+                                onClick={() => setPhotoOnly((value) => !value)}
+                                aria-pressed={photoOnly}
+                            >
+                                Только с фото
+                                <span className="photos-only-count">{photoReviewsCount}</span>
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 <div className="reviews-layout">
@@ -449,9 +512,11 @@ const ProductContainer = ({ className }) => {
                             <p className="reviews-note">Загружаем отзывы…</p>
                         ) : reviewsLoadError ? (
                             <p className="reviews-note error" role="alert">{reviewsLoadError}</p>
-                        ) : reviewsData.reviews.length === 0 ? (
+                        ) : allReviews.length === 0 ? (
                             <p className="reviews-note">Пока нет отзывов. Купите товар и поделитесь впечатлением первым.</p>
-                        ) : reviewsData.reviews.map((review) => (
+                        ) : visibleReviews.length === 0 ? (
+                            <p className="reviews-note">Пока нет отзывов с фото. Снимите фильтр, чтобы увидеть все отзывы.</p>
+                        ) : visibleReviews.map((review) => (
                             <article className="review" key={review._id}>
                                 <div className="review-head">
                                     <span className="review-avatar" aria-hidden="true">
@@ -480,6 +545,29 @@ const ProductContainer = ({ className }) => {
                                 </div>
                                 {review.text && <p className="review-text">{review.text}</p>}
                                 <ReviewPhotos photos={review.photos} author={review.author_name} />
+                                {review.admin_reply && (
+                                    <div className="review-reply">
+                                        <p className="review-reply-label">Ответ магазина</p>
+                                        <p className="review-reply-text">{review.admin_reply}</p>
+                                        {review.admin_reply_at && (
+                                            <p className="review-reply-date">{formatReviewDate(review.admin_reply_at)}</p>
+                                        )}
+                                    </div>
+                                )}
+                                <div className="review-actions">
+                                    <button
+                                        type="button"
+                                        className={review.helpful_by_me ? "helpful-btn active" : "helpful-btn"}
+                                        onClick={() => handleToggleHelpful(review)}
+                                        disabled={helpfulPendingId === review._id || (user && review.user === user._id)}
+                                        aria-pressed={Boolean(review.helpful_by_me)}
+                                        title={user && review.user === user._id ? "Нельзя отметить свой отзыв полезным" : "Отметить отзыв полезным"}
+                                    >
+                                        <span aria-hidden="true">👍</span>
+                                        <span>Полезно</span>
+                                        {review.helpful_count > 0 && <span className="helpful-count">{review.helpful_count}</span>}
+                                    </button>
+                                </div>
                             </article>
                         ))}
                     </div>
@@ -886,6 +974,14 @@ export const Product = styled(ProductContainer)`
         letter-spacing: -0.015em;
     }
 
+    .reviews-head-tools {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px 16px;
+        margin-left: auto;
+    }
+
     .reviews-summary {
         display: flex;
         align-items: center;
@@ -893,6 +989,54 @@ export const Product = styled(ProductContainer)`
         gap: 8px;
         font-size: 14px;
         color: var(--muted);
+    }
+
+    .photos-only-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 34px;
+        padding: 0 12px;
+        border: 1px solid var(--border-strong);
+        border-radius: 999px;
+        background-color: var(--surface);
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .photos-only-btn:hover {
+        border-color: var(--ink);
+    }
+
+    .photos-only-btn.active {
+        background-color: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        font-weight: 600;
+    }
+
+    .photos-only-count {
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+        background-color: var(--surface-muted);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .photos-only-btn.active .photos-only-count {
+        background-color: rgba(255, 255, 255, 0.22);
+        color: #fff;
     }
 
     .reviews-average {
@@ -1009,6 +1153,84 @@ export const Product = styled(ProductContainer)`
     .review-text {
         font-size: 14px;
         line-height: 1.55;
+    }
+
+    .review-reply {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: 4px;
+        padding: 10px 12px;
+        border-left: 3px solid var(--accent);
+        border-radius: 0 10px 10px 0;
+        background-color: var(--accent-tint);
+    }
+
+    .review-reply-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--accent);
+    }
+
+    .review-reply-text {
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .review-reply-date {
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+    .review-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 2px;
+    }
+
+    .helpful-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 12px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background-color: var(--surface);
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .helpful-btn:hover:not(:disabled) {
+        border-color: var(--accent);
+        background-color: var(--surface-muted);
+        color: var(--accent);
+    }
+
+    .helpful-btn.active {
+        border-color: var(--accent);
+        background-color: var(--accent-tint);
+        color: var(--accent);
+        font-weight: 600;
+    }
+
+    .helpful-btn:disabled {
+        opacity: 0.55;
+        cursor: default;
+    }
+
+    .helpful-count {
+        min-width: 20px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background-color: rgba(14, 92, 68, 0.12);
+        font-size: 12px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
     }
 
     .review-form-card {

@@ -118,7 +118,9 @@ const ReviewPhotoPickerContainer = ({
                 </ul>
             )}
 
-            <p className="photo-hint">JPG, PNG или WebP, до 5 МБ каждое, не больше {maxPhotos} фото</p>
+            <p className="photo-hint">
+                JPG, PNG или WebP, до 5 МБ каждое, не больше {maxPhotos} фото. Большие фото сжимаются автоматически.
+            </p>
             {error && <p className="photo-error" role="alert">{error}</p>}
         </div>
     )

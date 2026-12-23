@@ -17,7 +17,8 @@ const {
 } = require("./controllers/Product")
 const { getBasket, addProductOnBasket, deleteProductOnBasket, putProductOnBasketSelectedCount } = require("./controllers/Basket")
 const { createOrder, getOrders, getAllOrders, updateOrderStatus, cancelOrderByUser, repeatOrder } = require("./controllers/Order")
-const { getReviewBundle, createReview, updateReview, deleteReview, getAllReviews, deleteReviewByAdmin } = require("./controllers/Review")
+const { getReviewBundle, createReview, updateReview, deleteReview, toggleReviewHelpful, replyToReview, getAllReviews, deleteReviewByAdmin } = require("./controllers/Review")
+const optionalAuthenticated = require("./middlewares/optionalAuthenticated")
 const { UPLOADS_ROOT, SEED_PHOTOS_DIR, handleReviewPhotoUpload, removeUploadedFiles } = require("./helpers/uploads")
 const { getEmailTemplates, updateEmailTemplate, getEmailLog } = require("./helpers/order-emails")
 const { getFavorites, addFavorite, removeFavorite } = require("./controllers/Favorite")
@@ -209,17 +210,27 @@ server.get("/product/:id/related", async (req, res) => {
 })
 
 // Отзывы товара: читать могут все, оставлять и менять — только авторизованные
-server.get("/product/:id/reviews", async (req, res) => {
+server.get("/product/:id/reviews", optionalAuthenticated, async (req, res) => {
     try {
         const productId = Number(req.params.id)
         if (!Number.isInteger(productId)) {
             res.send({ error: "Товар не найден", data: null })
             return
         }
-        const data = await getReviewBundle(productId)
+        const data = await getReviewBundle(productId, req.user || null)
         res.send({ error: null, data })
     } catch (e) {
         res.status(500).send({ error: "Не удалось загрузить отзывы", data: null })
+    }
+})
+
+// Отметка «Полезный отзыв» (переключается повторным запросом)
+server.post("/product/:id/reviews/:reviewId/helpful", authenticated, async (req, res) => {
+    try {
+        const data = await toggleReviewHelpful(req.user, Number(req.params.id), Number(req.params.reviewId))
+        sendReviewResult(res, data)
+    } catch (e) {
+        sendReviewError(res, e, "Не удалось обновить отметку полезности")
     }
 })
 
@@ -588,6 +599,8 @@ server.put("/admin/:model", authenticated, hasRole([ROLES.ADMIN]), async (req, r
             res.send({ error: null, data: templates })
         } else if (model == "collections") {
             res.send({ error: null, data: await updateCollection(data) })
+        } else if (model == "reviews") {
+            res.send({ error: null, data: await replyToReview(data) })
         } else {
             res.send({ error: "No data model", data: null })
         }
