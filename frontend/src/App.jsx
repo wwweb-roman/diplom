@@ -1,7 +1,7 @@
 import './App.css'
 import { Basket, Checkout, Orders, Payment, Favorites, Profile, Products, Product, Login, Registration, ForgotPassword, ResetPassword, Admin, NotFound, ErrorPage } from './pages'
 import { Routes, Route } from "react-router"
-import { Header, Loader } from './components'
+import { Header, Loader, Toasts } from './components'
 import { useDispatch } from 'react-redux'
 import { useEffect, useState } from 'react'
 import { actionUser, actionFavorites } from './actions'
@@ -64,6 +64,7 @@ function App() {
         <Route path='/errors' element={<ErrorPage />} />
         <Route path='*' element={<NotFound />} />
       </Routes>
+      <Toasts />
     </div>
     </>
   )

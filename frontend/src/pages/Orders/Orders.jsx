@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from "react-redux"
 import { useNavigate } from "react-router"
 import { getOrders, repeatOrder, createPayment, cancelOrder } from "../../api"
 import { Loader, OrderStatusHistory } from "../../components"
-import { actionBasket, actionUser } from "../../actions"
+import { actionBasket, actionUser, actionToast } from "../../actions"
 import { selectorUser } from "../../selectors"
 import { discountCalculation, formatPrice, PAYMENT_LABELS, PAYMENT_STATUS_LABELS, PICKUP_ADDRESS } from "../../utils"
 
@@ -78,6 +78,7 @@ const OrdersContainer = ({ className }) => {
             }
 
             dispatch(actionBasket(basket))
+            dispatch(actionToast({ message: "Товары из заказа добавлены в корзину", type: "success" }))
             navigate("/basket", {
                 state: {
                     repeatNotice: { orderId: order._id, addedCount: added.length, adjusted, skipped }

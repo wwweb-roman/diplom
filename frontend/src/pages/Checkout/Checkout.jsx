@@ -7,7 +7,7 @@ import { useDispatch, useSelector } from "react-redux"
 import { useNavigate } from "react-router"
 import { getBasket, postOrder, postValidatePromo } from "../../api"
 import { Loader, ErrorMessage } from "../../components"
-import { actionBasket, actionGlobalError, actionUser } from "../../actions"
+import { actionBasket, actionGlobalError, actionUser, actionToast } from "../../actions"
 import { selectorBasket, selectorUser } from "../../selectors"
 import { useFetchData } from "../../hooks"
 import {
@@ -153,6 +153,7 @@ const CheckoutContainer = ({ className }) => {
 
             setAppliedPromo(result.data)
             setPromoInput("")
+            dispatch(actionToast({ message: `Промокод ${result.data.code} применён`, type: "success" }))
         } catch {
             setPromoError("Не удалось проверить промокод. Попробуйте позже")
         } finally {
@@ -195,6 +196,7 @@ const CheckoutContainer = ({ className }) => {
 
             setPlacedOrder(result.data)
             dispatch(actionBasket({ ...basket, products: [] }))
+            dispatch(actionToast({ message: `Заказ №${result.data._id} оформлен`, type: "success" }))
 
             // Онлайн-оплата: переходим на страницу эмулятора платёжного шлюза
             if (result.data.payment_method === "online" && result.data.payment) {

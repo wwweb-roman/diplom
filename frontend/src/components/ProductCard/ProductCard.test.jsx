@@ -123,6 +123,10 @@ describe("ProductCard", () => {
 
         await waitFor(() => expect(postProductOnBasket).toHaveBeenCalledWith(2, 1))
         expect(store.getState().product.basket).toEqual(basketWithPhone)
+        expect(store.getState().product.toasts[0]).toMatchObject({
+            message: "«Смартфон Nova» добавлен в корзину",
+            type: "success"
+        })
         expect(await screen.findByRole("button", { name: "В корзине" })).toBeInTheDocument()
 
         await user.click(screen.getByRole("button", { name: "В корзине" }))

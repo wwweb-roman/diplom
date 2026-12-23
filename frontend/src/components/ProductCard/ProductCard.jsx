@@ -2,7 +2,7 @@ import styled from "styled-components"
 import { useState } from "react"
 import { useNavigate } from "react-router"
 import { useDispatch, useSelector } from "react-redux"
-import { actionProduct, actionGlobalError, actionUser, actionFavorites, actionBasket } from "../../actions"
+import { actionProduct, actionGlobalError, actionUser, actionFavorites, actionBasket, actionToast } from "../../actions"
 import { selectorUser, selectorFavorites, selectorBasket } from "../../selectors"
 import { postFavorite, deleteFavorite, postProductOnBasket } from "../../api"
 import { discountCalculation, formatPrice } from "../../utils"
@@ -62,6 +62,7 @@ const ProductCardContainer = ({ className, product }) => {
             }
 
             dispatch(actionBasket(result.data))
+            dispatch(actionToast({ message: `«${title}» добавлен в корзину`, type: "success" }))
         } catch {
             dispatch(actionGlobalError("Не удалось добавить товар в корзину"))
             navigate("/errors")
@@ -94,6 +95,10 @@ const ProductCardContainer = ({ className, product }) => {
             }
 
             dispatch(actionFavorites(result.data.ids))
+            dispatch(actionToast({
+                message: isFavorite ? `«${title}» удалён из избранного` : `«${title}» добавлен в избранное`,
+                type: isFavorite ? "info" : "success"
+            }))
         } catch {
             dispatch(actionGlobalError("Не удалось обновить избранное"))
             navigate("/errors")

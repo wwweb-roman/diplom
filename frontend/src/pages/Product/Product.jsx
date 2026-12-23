@@ -16,7 +16,7 @@ import {
     deleteFavorite
 } from "../../api"
 import { useParams, useNavigate } from "react-router"
-import { actionProduct, actionGlobalError, actionBasket, actionUser, actionFavorites } from "../../actions"
+import { actionProduct, actionGlobalError, actionBasket, actionUser, actionFavorites, actionToast } from "../../actions"
 import { useFetchData } from "../../hooks"
 import { discountCalculation, formatPrice, saveRecentlyViewedProduct } from "../../utils"
 import HeartSVG from "../../assets/svg/heart.svg?react"
@@ -160,6 +160,7 @@ const ProductContainer = ({ className }) => {
         setNewReviewPhotos((previous) => previous.filter((_, itemIndex) => itemIndex !== index))
         setReviewError("")
         setReviewNotice("")
+        dispatch(actionToast({ message: "Фото удалено", type: "info" }))
     }
 
     const clearNewReviewPhotos = () => {
@@ -198,10 +199,18 @@ const ProductContainer = ({ className }) => {
                 return
             }
 
+            const hadRemovedPhotos = removedReviewPhotos.length > 0
             clearNewReviewPhotos()
             setReviewsState({ productId: String(id), data: result.data, error: "" })
             setReviewDraft(null)
             setReviewNotice(ownReview ? "Отзыв обновлён" : "Спасибо! Отзыв опубликован")
+            dispatch(actionToast({
+                message: ownReview ? "Отзыв обновлён" : "Отзыв опубликован",
+                type: "success"
+            }))
+            if (hadRemovedPhotos) {
+                dispatch(actionToast({ message: "Фото удалено из отзыва", type: "info" }))
+            }
         } catch {
             setReviewError("Не удалось сохранить отзыв. Попробуйте позже")
         } finally {
@@ -235,6 +244,7 @@ const ProductContainer = ({ className }) => {
             setReviewsState({ productId: String(id), data: result.data, error: "" })
             setReviewDraft(null)
             setReviewNotice("Отзыв удалён")
+            dispatch(actionToast({ message: "Отзыв удалён", type: "info" }))
         } catch {
             setReviewError("Не удалось удалить отзыв. Попробуйте позже")
         } finally {
@@ -267,6 +277,10 @@ const ProductContainer = ({ className }) => {
                 return
             }
             dispatch(actionFavorites(result.data.ids))
+            dispatch(actionToast({
+                message: isFavorite ? "Товар удалён из избранного" : "Товар добавлен в избранное",
+                type: isFavorite ? "info" : "success"
+            }))
         } catch {
             dispatch(actionGlobalError("Не удалось обновить избранное"))
             navigate("/errors")

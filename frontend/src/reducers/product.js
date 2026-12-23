@@ -21,7 +21,8 @@ const initialStateProduct = {
     inStock: false,
     discounted: false,
     ratingMin: null,
-    facets: null
+    facets: null,
+    toasts: []
 }
 
 export const product = (state = initialStateProduct, action) => {
@@ -161,6 +162,21 @@ export const product = (state = initialStateProduct, action) => {
                 ...state,
                 ...action.payload,
                 page: 1
+            }
+        }
+
+        case "ADD_TOAST": {
+            // Показываем не больше четырёх уведомлений одновременно
+            return {
+                ...state,
+                toasts: [...state.toasts, action.payload].slice(-4)
+            }
+        }
+
+        case "REMOVE_TOAST": {
+            return {
+                ...state,
+                toasts: state.toasts.filter(toast => toast.id !== action.payload)
             }
         }
 
