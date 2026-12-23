@@ -174,10 +174,13 @@ CREATE TABLE IF NOT EXISTS reviews (
     author_name VARCHAR(100) NOT NULL,
     rating      SMALLINT     NOT NULL CHECK (rating BETWEEN 1 AND 5),
     text        TEXT         NOT NULL DEFAULT '',
+    photos      JSONB        NOT NULL DEFAULT '[]'::jsonb,
     created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
     updated_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
     UNIQUE (product_id, user_id)
 );
+
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS photos JSONB NOT NULL DEFAULT '[]'::jsonb;
 
 CREATE INDEX IF NOT EXISTS idx_reviews_product_id ON reviews (product_id);
 

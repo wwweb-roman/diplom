@@ -1,5 +1,6 @@
 const { query } = require("../db")
 const { mapProductWithCategory, mapProductRow } = require("../helpers/mappers")
+const { removeReviewPhotoUrls } = require("../helpers/uploads")
 
 const RATING_COLUMNS = `
     COALESCE((SELECT ROUND(AVG(r.rating)::numeric, 1) FROM reviews r WHERE r.product_id = p.id), 0)::float AS rating_average,
@@ -394,8 +395,13 @@ const updateProduct = async (data) => {
 }
 
 const deleteProduct = async (id) => {
+    // Фото из отзывов удалим с диска после каскадного удаления самого товара и отзывов
+    const reviewsRes = await query("SELECT photos FROM reviews WHERE product_id = $1", [id])
+    const reviewPhotos = reviewsRes.rows.flatMap((row) => (Array.isArray(row.photos) ? row.photos : []))
+
     // Позиции корзин с этим товаром удаляются каскадно (ON DELETE CASCADE)
     await query("DELETE FROM products WHERE id = $1", [id])
+    await removeReviewPhotoUrls(reviewPhotos)
     return await getProductsNoPopulate()
 }
 

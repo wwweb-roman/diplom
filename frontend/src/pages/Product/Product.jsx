@@ -1,5 +1,5 @@
 import styled from "styled-components"
-import { Loader, Search, SectionPathToProduct, RatingStars, ProductBadges, RelatedProducts } from "../../components"
+import { Loader, Search, SectionPathToProduct, RatingStars, ProductBadges, RelatedProducts, ReviewPhotos, ReviewPhotoPicker } from "../../components"
 import { useSelector, useDispatch } from "react-redux"
 import { selectorBasket, selectorProduct, selectorUser, selectorFavorites } from "../../selectors"
 import { useEffect, useRef, useState } from "react"
@@ -35,6 +35,14 @@ const formatReviewDate = (value) => new Date(value).toLocaleDateString("ru-RU", 
     year: "numeric"
 })
 
+// Освобождает blob-ссылки предпросмотра выбранных, но ещё не отправленных фото
+const revokePhotoPreviews = (photos = []) => {
+    if (typeof URL === "undefined" || typeof URL.revokeObjectURL !== "function") return
+    photos.forEach((photo) => {
+        if (photo?.preview) URL.revokeObjectURL(photo.preview)
+    })
+}
+
 const ProductContainer = ({ className }) => {
     const navigate = useNavigate()
     const dispatch = useDispatch()
@@ -54,6 +62,18 @@ const ProductContainer = ({ className }) => {
     const [reviewNotice, setReviewNotice] = useState("")
     const [reviewSubmitting, setReviewSubmitting] = useState(false)
     const [reviewDeletingId, setReviewDeletingId] = useState(null)
+    const [newReviewPhotos, setNewReviewPhotos] = useState([])
+    const [removedReviewPhotos, setRemovedReviewPhotos] = useState([])
+    const newReviewPhotosRef = useRef([])
+
+    useEffect(() => {
+        newReviewPhotosRef.current = newReviewPhotos
+    }, [newReviewPhotos])
+
+    // При уходе со страницы не оставляем неосвобождённые blob-ссылки превью
+    useEffect(() => {
+        return () => revokePhotoPreviews(newReviewPhotosRef.current)
+    }, [])
 
     // Карточка товара доступна всем: гостю показываем товар, а корзину грузим только для авторизованных
     useEffect(() => {
@@ -74,6 +94,9 @@ const ProductContainer = ({ className }) => {
         getProductReviews(id)
             .then((result) => {
                 if (cancelled) return
+                revokePhotoPreviews(newReviewPhotosRef.current)
+                setNewReviewPhotos([])
+                setRemovedReviewPhotos([])
                 setReviewDraft(null)
                 setReviewError("")
                 setReviewNotice("")
@@ -103,6 +126,40 @@ const ProductContainer = ({ className }) => {
     const isAdmin = user && String(user.role) === "0"
     const ratingValue = reviewDraft ? reviewDraft.rating : (ownReview ? ownReview.rating : 5)
     const textValue = reviewDraft ? reviewDraft.text : (ownReview ? ownReview.text : "")
+    const ownPhotos = Array.isArray(ownReview?.photos) ? ownReview.photos : []
+    const keptOwnPhotos = ownPhotos.filter((photo) => !removedReviewPhotos.includes(photo))
+
+    const handleAddReviewPhotos = (files) => {
+        const added = files.map((file) => ({
+            file,
+            preview: typeof URL !== "undefined" && typeof URL.createObjectURL === "function"
+                ? URL.createObjectURL(file)
+                : ""
+        }))
+        setNewReviewPhotos((previous) => [...previous, ...added])
+        setReviewError("")
+        setReviewNotice("")
+    }
+
+    const handleRemoveExistingReviewPhoto = (url) => {
+        setRemovedReviewPhotos((previous) => (previous.includes(url) ? previous : [...previous, url]))
+        setReviewError("")
+        setReviewNotice("")
+    }
+
+    const handleRemoveNewReviewPhoto = (index) => {
+        const target = newReviewPhotos[index]
+        if (target) revokePhotoPreviews([target])
+        setNewReviewPhotos((previous) => previous.filter((_, itemIndex) => itemIndex !== index))
+        setReviewError("")
+        setReviewNotice("")
+    }
+
+    const clearNewReviewPhotos = () => {
+        revokePhotoPreviews(newReviewPhotos)
+        setNewReviewPhotos([])
+        setRemovedReviewPhotos([])
+    }
 
     const handleReviewSubmit = async (event) => {
         event.preventDefault()
@@ -114,9 +171,13 @@ const ProductContainer = ({ className }) => {
 
         try {
             const payload = { rating: ratingValue, text: textValue.trim() }
+            if (ownReview) {
+                payload.keep_photos = keptOwnPhotos
+            }
+            const photoFiles = newReviewPhotos.map((photo) => photo.file)
             const result = ownReview
-                ? await putProductReview(id, payload)
-                : await postProductReview(id, payload)
+                ? await putProductReview(id, payload, photoFiles)
+                : await postProductReview(id, payload, photoFiles)
 
             if (result.status === 401) {
                 localStorage.removeItem("user")
@@ -130,6 +191,7 @@ const ProductContainer = ({ className }) => {
                 return
             }
 
+            clearNewReviewPhotos()
             setReviewsState({ productId: String(id), data: result.data, error: "" })
             setReviewDraft(null)
             setReviewNotice(ownReview ? "Отзыв обновлён" : "Спасибо! Отзыв опубликован")
@@ -162,6 +224,7 @@ const ProductContainer = ({ className }) => {
                 return
             }
 
+            clearNewReviewPhotos()
             setReviewsState({ productId: String(id), data: result.data, error: "" })
             setReviewDraft(null)
             setReviewNotice("Отзыв удалён")
@@ -393,6 +456,7 @@ const ProductContainer = ({ className }) => {
                                     )}
                                 </div>
                                 {review.text && <p className="review-text">{review.text}</p>}
+                                <ReviewPhotos photos={review.photos} author={review.author_name} />
                             </article>
                         ))}
                     </div>
@@ -431,6 +495,16 @@ const ProductContainer = ({ className }) => {
                                         rating: draft ? draft.rating : (ownReview ? ownReview.rating : 5),
                                         text: event.target.value
                                     }))}
+                                />
+
+                                <ReviewPhotoPicker
+                                    existingPhotos={ownReview ? keptOwnPhotos : []}
+                                    newPhotos={newReviewPhotos}
+                                    maxPhotos={4}
+                                    onAddFiles={handleAddReviewPhotos}
+                                    onRemoveExisting={handleRemoveExistingReviewPhoto}
+                                    onRemoveNew={handleRemoveNewReviewPhoto}
+                                    disabled={reviewSubmitting}
                                 />
 
                                 {reviewError && <p className="review-error" role="alert">{reviewError}</p>}

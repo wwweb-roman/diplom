@@ -74,6 +74,19 @@ const AdminReviewsContainer = ({ className }) => {
                                 </button>
                             </div>
                             {review.text && <p className="review-text">{review.text}</p>}
+                            {Array.isArray(review.photos) && review.photos.length > 0 && (
+                                <div className="admin-review-photos">
+                                    {review.photos.map((photo, index) => (
+                                        <a key={`${photo}-${index}`} href={photo} target="_blank" rel="noreferrer">
+                                            <img
+                                                src={photo}
+                                                alt={`Фото ${index + 1} из отзыва: ${review.author_name}`}
+                                                loading="lazy"
+                                            />
+                                        </a>
+                                    ))}
+                                </div>
+                            )}
                         </article>
                     ))}
                 </div>
@@ -165,6 +178,34 @@ export const AdminReviews = styled(AdminReviewsContainer)`
     .review-text {
         font-size: 14px;
         line-height: 1.5;
+    }
+
+    .admin-review-photos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 2px;
+    }
+
+    .admin-review-photos a {
+        width: 64px;
+        height: 64px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        background-color: var(--surface-muted);
+        transition: border-color 0.15s ease;
+    }
+
+    .admin-review-photos a:hover {
+        border-color: var(--accent);
+    }
+
+    .admin-review-photos img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
     }
 
     @media (max-width: 640px) {

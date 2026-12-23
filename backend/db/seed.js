@@ -62,10 +62,10 @@ const seed = async ({ silent = false } = {}) => {
                 throw new Error(`Cannot seed review: unknown product "${review.product}" or user "${review.user}"`)
             }
             await client.query(
-                `INSERT INTO reviews (product_id, user_id, author_name, rating, text)
-                 VALUES ($1, $2, $3, $4, $5)
+                `INSERT INTO reviews (product_id, user_id, author_name, rating, text, photos)
+                 VALUES ($1, $2, $3, $4, $5, $6)
                  ON CONFLICT (product_id, user_id) DO NOTHING`,
-                [productId, user.id, user.name, review.rating, review.text ?? ""]
+                [productId, user.id, user.name, review.rating, review.text ?? "", JSON.stringify(review.photos ?? [])]
             )
         }
 

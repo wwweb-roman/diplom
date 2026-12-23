@@ -27,3 +27,9 @@ export const jsonRequest = (path, method, data) => request(path, {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data)
 })
+
+// multipart/form-data: Content-Type с boundary браузер выставит сам
+export const formRequest = (path, method, formData) => request(path, {
+    method,
+    body: formData
+})

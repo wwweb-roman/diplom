@@ -1,3 +1,4 @@
+const os = require("os")
 const path = require("path")
 const dotenv = require("dotenv")
 
@@ -22,5 +23,8 @@ const testDatabaseUrl = buildTestDatabaseUrl()
 
 // Подменяем DATABASE_URL до первого require("../../db"): пул создаётся при загрузке модуля
 process.env.DATABASE_URL = testDatabaseUrl
+
+// Загруженные в тестах фото пишем во временную папку, а не в рабочий backend/uploads
+process.env.UPLOADS_DIR = path.join(os.tmpdir(), "diplom-test-uploads")
 
 module.exports = { testDatabaseUrl }

@@ -1,10 +1,21 @@
 const { query } = require("../db")
+const { removeReviewPhotoUrls, MAX_REVIEW_PHOTOS, photoUrl } = require("../helpers/uploads")
 
 class ReviewError extends Error {
     constructor(message, status) {
         super(message)
         this.status = status
     }
+}
+
+const MAX_PHOTOS_ERROR = "К отзыву можно прикрепить не больше 4 фото"
+
+// Список фото отзыва: только строковые URL, без пустых значений
+const normalizePhotos = (value) => {
+    if (!Array.isArray(value)) return []
+    return value
+        .filter((item) => typeof item === "string" && item.trim())
+        .map((item) => item.trim())
 }
 
 const mapReview = (row) => ({
@@ -15,9 +26,29 @@ const mapReview = (row) => ({
     author_name: row.author_name,
     rating: row.rating,
     text: row.text,
+    photos: normalizePhotos(row.photos),
     createdAt: row.created_at,
     updatedAt: row.updated_at
 })
+
+// При редактировании отзыва клиент присылает, какие из сохранённых фото оставить.
+// null — поле не передано, значит сохраняем все прежние фото.
+const parseKeepPhotos = (value) => {
+    if (value === undefined || value === null) return null
+    let list = value
+    if (typeof value === "string") {
+        if (value.trim() === "") return []
+        try {
+            list = JSON.parse(value)
+        } catch {
+            throw new ReviewError("Некорректный список фото", 400)
+        }
+    }
+    if (!Array.isArray(list)) {
+        throw new ReviewError("Некорректный список фото", 400)
+    }
+    return [...new Set(list.filter((item) => typeof item === "string"))]
+}
 
 const validateReviewInput = (data = {}) => {
     const rating = Number(data.rating)
@@ -62,8 +93,12 @@ const ensureProductExists = async (productId) => {
     if (!rows[0]) throw new ReviewError("Товар не найден", 404)
 }
 
-const createReview = async (user, productId, data) => {
+const createReview = async (user, productId, data, files = []) => {
     const { rating, text } = validateReviewInput(data)
+    const uploadedPhotos = Array.isArray(files) ? files : []
+    if (uploadedPhotos.length > MAX_REVIEW_PHOTOS) {
+        throw new ReviewError(MAX_PHOTOS_ERROR, 400)
+    }
     await ensureProductExists(productId)
 
     // Оставить отзыв можно только после покупки товара (заказ не отменён)
@@ -87,33 +122,49 @@ const createReview = async (user, productId, data) => {
         throw new ReviewError("Вы уже оставляли отзыв об этом товаре", 409)
     }
 
+    const photos = uploadedPhotos.map(photoUrl)
+
     await query(
-        "INSERT INTO reviews (product_id, user_id, author_name, rating, text) VALUES ($1, $2, $3, $4, $5)",
-        [productId, user._id, user.name, rating, text]
+        "INSERT INTO reviews (product_id, user_id, author_name, rating, text, photos) VALUES ($1, $2, $3, $4, $5, $6)",
+        [productId, user._id, user.name, rating, text, JSON.stringify(photos)]
     )
 
     return await getReviewBundle(productId)
 }
 
-const updateReview = async (user, productId, data) => {
+const updateReview = async (user, productId, data, files = []) => {
     const { rating, text } = validateReviewInput(data)
     if (!Number.isInteger(productId)) {
         throw new ReviewError("Товар не найден", 404)
     }
 
     const existing = await query(
-        "SELECT id FROM reviews WHERE product_id = $1 AND user_id = $2",
+        "SELECT id, photos FROM reviews WHERE product_id = $1 AND user_id = $2",
         [productId, user._id]
     )
     if (!existing.rows[0]) {
         throw new ReviewError("Отзыв не найден", 404)
     }
 
+    const previousPhotos = normalizePhotos(existing.rows[0].photos)
+    const keepPhotos = parseKeepPhotos(data.keep_photos)
+    const keptPhotos = keepPhotos === null
+        ? previousPhotos
+        : previousPhotos.filter((photo) => keepPhotos.includes(photo))
+    const removedPhotos = previousPhotos.filter((photo) => !keptPhotos.includes(photo))
+    const uploadedPhotos = Array.isArray(files) ? files : []
+    const photos = [...keptPhotos, ...uploadedPhotos.map(photoUrl)]
+
+    if (photos.length > MAX_REVIEW_PHOTOS) {
+        throw new ReviewError(MAX_PHOTOS_ERROR, 400)
+    }
+
     await query(
-        "UPDATE reviews SET rating = $1, text = $2, author_name = $3, updated_at = now() WHERE id = $4",
-        [rating, text, user.name, existing.rows[0].id]
+        "UPDATE reviews SET rating = $1, text = $2, author_name = $3, photos = $4, updated_at = now() WHERE id = $5",
+        [rating, text, user.name, JSON.stringify(photos), existing.rows[0].id]
     )
 
+    await removeReviewPhotoUrls(removedPhotos)
     return await getReviewBundle(productId)
 }
 
@@ -123,7 +174,7 @@ const deleteReview = async (user, productId, reviewId) => {
         throw new ReviewError("Отзыв не найден", 404)
     }
     const { rows } = await query(
-        "SELECT * FROM reviews WHERE id = $1 AND product_id = $2",
+        "SELECT id, user_id, photos FROM reviews WHERE id = $1 AND product_id = $2",
         [reviewId, productId]
     )
     const review = rows[0]
@@ -134,6 +185,7 @@ const deleteReview = async (user, productId, reviewId) => {
     }
 
     await query("DELETE FROM reviews WHERE id = $1", [reviewId])
+    await removeReviewPhotoUrls(normalizePhotos(review.photos))
     return await getReviewBundle(productId)
 }
 
@@ -151,7 +203,9 @@ const getAllReviews = async () => {
 const deleteReviewByAdmin = async (reviewId) => {
     const id = Number(reviewId)
     if (Number.isInteger(id)) {
+        const { rows } = await query("SELECT photos FROM reviews WHERE id = $1", [id])
         await query("DELETE FROM reviews WHERE id = $1", [id])
+        if (rows[0]) await removeReviewPhotoUrls(normalizePhotos(rows[0].photos))
     }
     return await getAllReviews()
 }

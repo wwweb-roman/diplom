@@ -17,6 +17,7 @@ const {
 const { getBasket, addProductOnBasket, deleteProductOnBasket, putProductOnBasketSelectedCount } = require("./controllers/Basket")
 const { createOrder, getOrders, getAllOrders, updateOrderStatus, cancelOrderByUser, repeatOrder } = require("./controllers/Order")
 const { getReviewBundle, createReview, updateReview, deleteReview, getAllReviews, deleteReviewByAdmin } = require("./controllers/Review")
+const { UPLOADS_ROOT, SEED_PHOTOS_DIR, handleReviewPhotoUpload, removeUploadedFiles } = require("./helpers/uploads")
 const { getFavorites, addFavorite, removeFavorite } = require("./controllers/Favorite")
 const { getDashboard } = require("./controllers/Dashboard")
 const {
@@ -53,6 +54,10 @@ server.use(cors({
 }));
 server.use(cookieParser())
 server.use(express.json())
+
+// Статика: демо-фото отзывов из репозитория и загруженные пользователями файлы
+server.use("/uploads/seed", express.static(SEED_PHOTOS_DIR))
+server.use("/uploads", express.static(UPLOADS_ROOT))
 
 server.post("/register", async (req, res) => {
     try {
@@ -201,20 +206,23 @@ const sendReviewError = (res, e, fallback) => {
     else res.status(500).send({ error: fallback, data: null })
 }
 
-server.post("/product/:id/reviews", authenticated, async (req, res) => {
+server.post("/product/:id/reviews", authenticated, handleReviewPhotoUpload, async (req, res) => {
     try {
-        const data = await createReview(req.user, Number(req.params.id), req.body)
+        const data = await createReview(req.user, Number(req.params.id), req.body, req.files || [])
         sendReviewResult(res, data, 201)
     } catch (e) {
+        // Отзыв не сохранился — только что загруженные фото не должны остаться на диске
+        await removeUploadedFiles(req.files || [])
         sendReviewError(res, e, "Не удалось сохранить отзыв")
     }
 })
 
-server.put("/product/:id/reviews", authenticated, async (req, res) => {
+server.put("/product/:id/reviews", authenticated, handleReviewPhotoUpload, async (req, res) => {
     try {
-        const data = await updateReview(req.user, Number(req.params.id), req.body)
+        const data = await updateReview(req.user, Number(req.params.id), req.body, req.files || [])
         sendReviewResult(res, data)
     } catch (e) {
+        await removeUploadedFiles(req.files || [])
         sendReviewError(res, e, "Не удалось сохранить отзыв")
     }
 })
