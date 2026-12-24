@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
-import { screen, waitFor } from "@testing-library/react"
+import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { Route, Routes } from "react-router"
 import { ForgotPassword } from "./ForgotPassword"
@@ -107,5 +107,26 @@ describe("ForgotPassword page", () => {
         await user.click(screen.getByRole("button", { name: "Отправить ссылку" }))
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Не удалось отправить запрос. Попробуйте позже")
+    })
+
+    it("suggests popular e-mail domains while typing", async () => {
+        const user = userEvent.setup()
+        requestPasswordReset.mockResolvedValue({
+            error: null,
+            data: { message: "Если такой e-mail зарегистрирован, мы отправили инструкцию" },
+            status: 200
+        })
+        renderForgot()
+
+        const emailInput = screen.getByRole("combobox", { name: "E-mail" })
+        await user.type(emailInput, "demo")
+        const listbox = screen.getByRole("listbox", { name: "Домены e-mail" })
+        await user.click(within(listbox).getByRole("option", { name: /demo@mail\.ru/ }))
+
+        expect(emailInput).toHaveValue("demo@mail.ru")
+        expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
+
+        await user.click(screen.getByRole("button", { name: "Отправить ссылку" }))
+        await waitFor(() => expect(requestPasswordReset).toHaveBeenCalledWith("demo@mail.ru"))
     })
 })

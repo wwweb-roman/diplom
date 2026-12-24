@@ -207,4 +207,30 @@ describe("AdminCollections", () => {
         expect(store.getState().product.adminData).toHaveLength(2)
         expect(screen.queryByText("Товары до 2 000 ₽")).not.toBeInTheDocument()
     })
+
+    it("suggests collection title, subtitle and badge templates while typing", async () => {
+        const user = userEvent.setup()
+        renderAdminCollections()
+
+        await user.click(screen.getByRole("button", { name: "Добавить подборку" }))
+        const dialog = screen.getByRole("dialog", { name: "Новая подборка" })
+
+        const titleInput = within(dialog).getByRole("combobox", { name: "Название" })
+        await user.type(titleInput, "Хит")
+        const titlesList = within(dialog).getByRole("listbox", { name: "Названия подборок" })
+        await user.click(within(titlesList).getByRole("option", { name: /Хиты продаж/ }))
+        expect(titleInput).toHaveValue("Хиты продаж")
+
+        const subtitleInput = within(dialog).getByRole("combobox", { name: "Подзаголовок" })
+        await user.type(subtitleInput, "Свеж")
+        const subtitlesList = within(dialog).getByRole("listbox", { name: "Подзаголовки подборок" })
+        await user.click(within(subtitlesList).getByRole("option", { name: "Свежие поступления в каталоге" }))
+        expect(subtitleInput).toHaveValue("Свежие поступления в каталоге")
+
+        const badgeInput = within(dialog).getByRole("combobox", { name: "Текст бейджа" })
+        await user.type(badgeInput, "Нов")
+        const badgesList = within(dialog).getByRole("listbox", { name: "Тексты бейджей" })
+        await user.click(within(badgesList).getByRole("option", { name: "Новинка" }))
+        expect(badgeInput).toHaveValue("Новинка")
+    })
 })

@@ -71,6 +71,15 @@ describe("AutocompleteInput: filtering helpers", () => {
         expect(byHint).toEqual([{ value: "spb", label: "Санкт-Петербург", hint: "на Неве" }])
         expect(filterAutocompleteOptions(options, "")).toEqual([])
     })
+
+    it("can return all normalized options for empty query when allowEmpty is enabled", () => {
+        const options = ["demo", "anna", "demo", { value: "ivan", label: "Иван" }]
+        expect(filterAutocompleteOptions(options, "", 2, true)).toEqual([
+            { value: "demo", label: "demo", hint: "" },
+            { value: "anna", label: "anna", hint: "" }
+        ])
+        expect(filterAutocompleteOptions(options, "", 10, true)).toHaveLength(3)
+    })
 })
 
 describe("AutocompleteInput: dropdown and keyboard", () => {
@@ -229,6 +238,48 @@ describe("AutocompleteInput: dropdown and keyboard", () => {
 
         await user.click(option)
         expect(input).toHaveValue("Москва")
+    })
+
+    it("shows saved options on focus when minChars is 0 and filters them while typing", async () => {
+        const user = userEvent.setup()
+        render(<ControlledField suggestions={["demo", "anna", "admin"]} minChars={0} listboxLabel="Сохранённые логины" />)
+
+        const input = screen.getByRole("combobox", { name: "Город" })
+        await user.click(input)
+
+        const listbox = screen.getByRole("listbox", { name: "Сохранённые логины" })
+        expect(within(listbox).getAllByRole("option").map((option) => option.textContent)).toEqual([
+            "demo",
+            "anna",
+            "admin"
+        ])
+
+        await user.keyboard("{ArrowDown}{ArrowDown}{Enter}")
+        expect(input).toHaveValue("anna")
+
+        await user.clear(input)
+        await user.type(input, "ad")
+        expect(within(screen.getByRole("listbox", { name: "Сохранённые логины" })).getAllByRole("option")).toHaveLength(1)
+        expect(screen.getByRole("option", { name: "admin" })).toBeInTheDocument()
+    })
+
+    it("accepts a function for dynamic suggestions based on the current query", async () => {
+        const user = userEvent.setup()
+        const suggestions = vi.fn((query) => (
+            query ? [`${query}@yandex.ru`, `${query}@mail.ru`] : []
+        ))
+        render(<ControlledField suggestions={suggestions} listboxLabel="Домены e-mail" />)
+
+        const input = screen.getByRole("combobox", { name: "Город" })
+        await user.type(input, "ann")
+
+        expect(suggestions).toHaveBeenLastCalledWith("ann")
+        expect(screen.getByRole("option", { name: "ann@yandex.ru" })).toBeInTheDocument()
+        expect(screen.getByRole("option", { name: "ann@mail.ru" })).toBeInTheDocument()
+
+        await user.click(screen.getByRole("option", { name: "ann@yandex.ru" }))
+        expect(input).toHaveValue("ann@yandex.ru")
+        expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
     })
 
     it("does not open the list for empty or too short queries", async () => {

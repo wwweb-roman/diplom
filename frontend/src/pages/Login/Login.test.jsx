@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
-import { screen, waitFor } from "@testing-library/react"
+import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { Route, Routes } from "react-router"
 import { Login } from "./Login"
@@ -37,6 +37,7 @@ const renderAuth = (route = "/login") => {
 
 describe("Login page", () => {
     beforeEach(() => {
+        localStorage.removeItem("savedLogins")
         postAuth.mockReset()
         postRegistr.mockReset()
         getBasket.mockReset()
@@ -149,10 +150,34 @@ describe("Login page", () => {
 
         expect(await screen.findByText("Восстановление пароля")).toBeInTheDocument()
     })
+
+    it("suggests saved logins on focus and remembers the login after a successful sign in", async () => {
+        const user = userEvent.setup()
+        const demoUser = { _id: 2, name: "Демо", login: "demo", role: "2" }
+        localStorage.setItem("savedLogins", JSON.stringify(["anna", "demo"]))
+        postAuth.mockResolvedValue({ error: null, data: demoUser, status: 200 })
+        renderAuth()
+
+        const loginInput = screen.getByRole("combobox", { name: "Логин" })
+        await user.click(loginInput)
+
+        const listbox = screen.getByRole("listbox", { name: "Сохранённые логины" })
+        expect(within(listbox).getAllByRole("option").map((option) => option.textContent)).toEqual(["anna", "demo"])
+
+        await user.click(within(listbox).getByRole("option", { name: "demo" }))
+        expect(loginInput).toHaveValue("demo")
+
+        await user.type(screen.getByLabelText("Пароль"), "demo123")
+        await user.click(screen.getByRole("button", { name: "Войти" }))
+        await screen.findByText("Каталог магазина")
+
+        expect(JSON.parse(localStorage.getItem("savedLogins"))).toEqual(["demo", "anna"])
+    })
 })
 
 describe("Registration page", () => {
     beforeEach(() => {
+        localStorage.removeItem("savedLogins")
         postRegistr.mockReset()
         getBasket.mockReset()
         getFavorites.mockReset()
@@ -238,5 +263,22 @@ describe("Registration page", () => {
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Пользователь с таким e-mail уже зарегистрирован")
         expect(screen.getByText("Регистрация")).toBeInTheDocument()
+    })
+
+    it("suggests names and popular e-mail domains while registering", async () => {
+        const user = userEvent.setup()
+        renderAuth("/registration")
+
+        const nameInput = screen.getByRole("combobox", { name: "Имя" })
+        await user.type(nameInput, "Анн")
+        const namesList = screen.getByRole("listbox", { name: "Имена" })
+        await user.click(within(namesList).getByRole("option", { name: "Анна" }))
+        expect(nameInput).toHaveValue("Анна")
+
+        const emailInput = screen.getByRole("combobox", { name: "E-mail" })
+        await user.type(emailInput, "anna")
+        const domainsList = screen.getByRole("listbox", { name: "Домены e-mail" })
+        await user.click(within(domainsList).getByRole("option", { name: /anna@yandex\.ru/ }))
+        expect(emailInput).toHaveValue("anna@yandex.ru")
     })
 })

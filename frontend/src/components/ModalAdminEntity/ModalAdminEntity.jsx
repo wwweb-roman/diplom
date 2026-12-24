@@ -1,14 +1,19 @@
 import styled from "styled-components"
 import { useDispatch, useSelector } from "react-redux"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { postAdminData, putAdminData } from "../../api"
 import { actionAdminData, actionShowModalAdmin } from "../../actions"
-import { selectorActiveEditableContent, selectorCategories } from "../../selectors"
+import { selectorActiveEditableContent, selectorCategories, selectorAdminData } from "../../selectors"
 import { useForm } from "react-hook-form"
 import { yupResolver } from "@hookform/resolvers/yup"
 import * as yup from "yup"
 import { ErrorMessage } from "../ErrorMessage/ErrorMessage"
 import { Loader } from "../Loader/Loader"
+import { FormAutocomplete } from "../AutocompleteInput/AutocompleteInput"
+import UserSVG from "../../assets/svg/user.svg?react"
+import MailSVG from "../../assets/svg/mail.svg?react"
+import ImageSVG from "../../assets/svg/image.svg?react"
+import { NAME_SUGGESTIONS, buildEmailSuggestions } from "../../utils"
 
 // При создании пароль обязателен, при редактировании — необязателен (пустое поле = не менять)
 const getUserSchema = (isEdit) => yup.object().shape({
@@ -178,6 +183,20 @@ const toFormValues = (content) => ({ ...content, specs: specsToText(content.spec
 const ModalAdminEntityContainer = ({ className, type }) => {
     const activeEditableContent = useSelector(selectorActiveEditableContent)
     const categories = useSelector(selectorCategories)
+    const adminData = useSelector(selectorAdminData)
+
+    // Для поля «Ссылка на изображение» подсказываем уже используемые в каталоге картинки товаров
+    const imageSuggestions = useMemo(() => (
+        Array.isArray(adminData)
+            ? adminData
+                .filter((item) => item && typeof item.image_url === "string" && item.image_url.trim())
+                .map((item) => ({
+                    value: item.image_url.trim(),
+                    label: item.image_url.trim(),
+                    hint: item.title || ""
+                }))
+            : []
+    ), [adminData])
     // Модалка монтируется заново при каждом открытии, поэтому способ сохранения
     // (создание или редактирование) можно определить один раз при инициализации
     const [method] = useState(() =>
@@ -197,6 +216,7 @@ const ModalAdminEntityContainer = ({ className, type }) => {
 
     const { register,
         handleSubmit,
+        control,
         formState: { errors } } = useForm({
             defaultValues: toFormValues(activeEditableContent),
             resolver: yupResolver(validationSchema)
@@ -236,6 +256,25 @@ const ModalAdminEntityContainer = ({ className, type }) => {
         }
     }
 
+    // Подсказки только для полей, где есть осмысленный справочник (имена, e-mail, картинки товаров)
+    const getAutocompleteProps = (key) => {
+        if (type === "users" && key === "name") {
+            return { suggestions: NAME_SUGGESTIONS, listboxLabel: "Имена", icon: <UserSVG /> }
+        }
+        if (type === "users" && key === "email") {
+            return {
+                type: "email",
+                suggestions: buildEmailSuggestions,
+                listboxLabel: "Домены e-mail",
+                icon: <MailSVG />
+            }
+        }
+        if (type === "products" && key === "image_url") {
+            return { suggestions: imageSuggestions, listboxLabel: "Изображения товаров", icon: <ImageSVG /> }
+        }
+        return null
+    }
+
     const entityTitle = ENTITY_TITLES[type] || type
     const fieldKeys = Object.keys(activeEditableContent)
         .filter(key => !HIDDEN_FIELDS.includes(key))
@@ -256,47 +295,58 @@ const ModalAdminEntityContainer = ({ className, type }) => {
                     </div>
 
                     <div className="items">
-                        {fieldKeys.map((key) => (
-                            <div className={WIDE_FIELDS.includes(key) ? "block-label-input wide" : "block-label-input"} key={key}>
-                                <label htmlFor={`field-${key}`}>
-                                    {key === "password" && method === "PUT"
-                                        ? "Новый пароль (необязательно)"
-                                        : FIELD_LABELS[key] || key}
-                                </label>
+                        {fieldKeys.map((key) => {
+                            const autocompleteProps = getAutocompleteProps(key)
+                            return (
+                                <div className={WIDE_FIELDS.includes(key) ? "block-label-input wide" : "block-label-input"} key={key}>
+                                    <label htmlFor={`field-${key}`}>
+                                        {key === "password" && method === "PUT"
+                                            ? "Новый пароль (необязательно)"
+                                            : FIELD_LABELS[key] || key}
+                                    </label>
 
-                                {key === "role" ? (
-                                    <select id={`field-${key}`} {...register(key)}>
-                                        <option value="0">Администратор</option>
-                                        <option value="1">Модератор</option>
-                                        <option value="2">Пользователь</option>
-                                    </select>
-                                ) : key === "category" ? (
-                                    <select id={`field-${key}`} {...register(key)}>
-                                        <option value="">Выберите категорию</option>
-                                        {categories.map(category => (
-                                            <option key={category._id} value={category._id}>{category.name}</option>
-                                        ))}
-                                    </select>
-                                ) : TEXTAREA_FIELDS.includes(key) ? (
-                                    <textarea
-                                        id={`field-${key}`}
-                                        rows={key === "description" ? 3 : 4}
-                                        placeholder={key === "specs" ? "Экран: 6.5″ OLED\nПамять: 256 ГБ" : undefined}
-                                        {...register(key)}
-                                    />
-                                ) : (
-                                    <input
-                                        id={`field-${key}`}
-                                        type={key === "password" ? "password" : "text"}
-                                        inputMode={NUMERIC_FIELDS.includes(key) ? "decimal" : undefined}
-                                        autoComplete={key === "password" ? "new-password" : "off"}
-                                        {...register(key)}
-                                    />
-                                )}
+                                    {key === "role" ? (
+                                        <select id={`field-${key}`} {...register(key)}>
+                                            <option value="0">Администратор</option>
+                                            <option value="1">Модератор</option>
+                                            <option value="2">Пользователь</option>
+                                        </select>
+                                    ) : key === "category" ? (
+                                        <select id={`field-${key}`} {...register(key)}>
+                                            <option value="">Выберите категорию</option>
+                                            {categories.map(category => (
+                                                <option key={category._id} value={category._id}>{category.name}</option>
+                                            ))}
+                                        </select>
+                                    ) : TEXTAREA_FIELDS.includes(key) ? (
+                                        <textarea
+                                            id={`field-${key}`}
+                                            rows={key === "description" ? 3 : 4}
+                                            placeholder={key === "specs" ? "Экран: 6.5″ OLED\nПамять: 256 ГБ" : undefined}
+                                            {...register(key)}
+                                        />
+                                    ) : autocompleteProps ? (
+                                        <FormAutocomplete
+                                            control={control}
+                                            name={key}
+                                            id={`field-${key}`}
+                                            autoComplete={key === "email" ? "email" : "off"}
+                                            {...autocompleteProps}
+                                        />
+                                    ) : (
+                                        <input
+                                            id={`field-${key}`}
+                                            type={key === "password" ? "password" : "text"}
+                                            inputMode={NUMERIC_FIELDS.includes(key) ? "decimal" : undefined}
+                                            autoComplete={key === "password" ? "new-password" : "off"}
+                                            {...register(key)}
+                                        />
+                                    )}
 
-                                {errors[key] && <ErrorMessage errorMessage={errors[key].message} />}
-                            </div>
-                        ))}
+                                    {errors[key] && <ErrorMessage errorMessage={errors[key].message} />}
+                                </div>
+                            )
+                        })}
                     </div>
 
                     {serverError && <p className="server-error" role="alert">{serverError}</p>}

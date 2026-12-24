@@ -1,13 +1,16 @@
 import styled from "styled-components"
 import { useEffect, useState } from "react"
-import { Controller, useForm, useWatch } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { yupResolver } from "@hookform/resolvers/yup"
 import * as yup from "yup"
 import { useDispatch, useSelector } from "react-redux"
 import { useNavigate } from "react-router"
-import { getBasket, postOrder, postValidatePromo } from "../../api"
-import { Loader, ErrorMessage, AutocompleteInput } from "../../components"
+import { getBasket, getPublicPromoCodes, postOrder, postValidatePromo } from "../../api"
+import { Loader, ErrorMessage, AutocompleteInput, FormAutocomplete } from "../../components"
 import PinSVG from "../../assets/svg/pin.svg?react"
+import UserSVG from "../../assets/svg/user.svg?react"
+import HomeSVG from "../../assets/svg/home.svg?react"
+import DiscountSVG from "../../assets/svg/discount.svg?react"
 import { actionBasket, actionGlobalError, actionUser, actionToast } from "../../actions"
 import { selectorBasket, selectorUser } from "../../selectors"
 import { useFetchData } from "../../hooks"
@@ -22,7 +25,9 @@ import {
     formatPrice,
     selectPriceToBasket,
     getDiscount,
-    CITY_SUGGESTIONS
+    CITY_SUGGESTIONS,
+    NAME_SUGGESTIONS,
+    STREET_SUGGESTIONS
 } from "../../utils"
 
 const checkoutSchema = yup.object().shape({
@@ -85,6 +90,7 @@ const CheckoutContainer = ({ className }) => {
     const [appliedPromo, setAppliedPromo] = useState(null)
     const [promoError, setPromoError] = useState("")
     const [isApplyingPromo, setIsApplyingPromo] = useState(false)
+    const [publicPromos, setPublicPromos] = useState([])
 
     const {
         register,
@@ -114,6 +120,20 @@ const CheckoutContainer = ({ className }) => {
         }
     }, [user, basket, fetchData, navigate])
 
+    // Действующие промокоды для подсказок в поле «Промокод» (ошибки загрузки не мешают оформлению)
+    useEffect(() => {
+        let cancelled = false
+        getPublicPromoCodes()
+            .then((result) => {
+                if (cancelled) return
+                if (!result?.error && Array.isArray(result?.data)) setPublicPromos(result.data)
+            })
+            .catch(() => {})
+        return () => {
+            cancelled = true
+        }
+    }, [])
+
     const deliveryMethod = useWatch({ control, name: "delivery_method" })
     const paymentMethod = useWatch({ control, name: "payment_method" })
 
@@ -125,6 +145,11 @@ const CheckoutContainer = ({ className }) => {
     const promoDiscount = appliedPromo ? Math.floor((priceDiscountResult * appliedPromo.discount_percent) / 100) : 0
     const deliveryCost = getDeliveryCost(deliveryMethod, priceDiscountResult)
     const total = priceDiscountResult - promoDiscount + deliveryCost
+    const promoSuggestions = publicPromos.map((promo) => ({
+        value: promo.code,
+        label: promo.code,
+        hint: `−${promo.discount_percent}%${promo.min_order_total > 0 ? ` · от ${formatPrice(promo.min_order_total)}` : ""}`
+    }))
 
     const handleApplyPromo = async () => {
         if (isApplyingPromo) return
@@ -287,7 +312,16 @@ const CheckoutContainer = ({ className }) => {
                         <div className="grid-2">
                             <div className="field">
                                 <label htmlFor="customer_name">Имя и фамилия</label>
-                                <input id="customer_name" type="text" autoComplete="name" {...register("customer_name")} />
+                                <FormAutocomplete
+                                    control={control}
+                                    name="customer_name"
+                                    id="customer_name"
+                                    type="text"
+                                    autoComplete="name"
+                                    suggestions={NAME_SUGGESTIONS}
+                                    listboxLabel="Имена"
+                                    icon={<UserSVG />}
+                                />
                                 {errors.customer_name && <ErrorMessage errorMessage={errors.customer_name.message} />}
                             </div>
                             <div className="field">
@@ -321,26 +355,30 @@ const CheckoutContainer = ({ className }) => {
                             <div className="grid-2">
                                 <div className="field">
                                     <label htmlFor="city">Город</label>
-                                    <Controller
+                                    <FormAutocomplete
                                         control={control}
                                         name="city"
-                                        render={({ field }) => (
-                                            <AutocompleteInput
-                                                {...field}
-                                                id="city"
-                                                placeholder="Начните вводить название"
-                                                suggestions={CITY_SUGGESTIONS}
-                                                listboxLabel="Города"
-                                                emptyMessage="Такого города нет в списке — можно ввести свой"
-                                                icon={<PinSVG />}
-                                            />
-                                        )}
+                                        id="city"
+                                        placeholder="Начните вводить название"
+                                        suggestions={CITY_SUGGESTIONS}
+                                        listboxLabel="Города"
+                                        emptyMessage="Такого города нет в списке — можно ввести свой"
+                                        icon={<PinSVG />}
                                     />
                                     {errors.city && <ErrorMessage errorMessage={errors.city.message} />}
                                 </div>
                                 <div className="field">
                                     <label htmlFor="address">Улица, дом, квартира</label>
-                                    <input id="address" type="text" autoComplete="street-address" {...register("address")} />
+                                    <FormAutocomplete
+                                        control={control}
+                                        name="address"
+                                        id="address"
+                                        type="text"
+                                        autoComplete="street-address"
+                                        suggestions={STREET_SUGGESTIONS}
+                                        listboxLabel="Улицы"
+                                        icon={<HomeSVG />}
+                                    />
                                     {errors.address && <ErrorMessage errorMessage={errors.address.message} />}
                                 </div>
                             </div>
@@ -435,18 +473,23 @@ const CheckoutContainer = ({ className }) => {
                         ) : (
                             <>
                                 <div className="promo-form">
-                                    <input
+                                    <AutocompleteInput
                                         id="promo-code"
                                         type="text"
-                                        className="promo-input"
+                                        className="promo-autocomplete"
+                                        inputClassName="promo-input"
                                         placeholder="Промокод"
                                         aria-label="Промокод"
                                         autoComplete="off"
                                         maxLength={30}
                                         value={promoInput}
                                         onChange={(event) => setPromoInput(event.target.value)}
+                                        suggestions={promoSuggestions}
+                                        listboxLabel="Доступные промокоды"
+                                        icon={<DiscountSVG />}
                                         onKeyDown={(event) => {
-                                            if (event.key === "Enter") {
+                                            // При открытом списке Enter выбирает подсказку, а применяет промокод только без списка
+                                            if (event.key === "Enter" && event.currentTarget.getAttribute("aria-expanded") !== "true") {
                                                 event.preventDefault()
                                                 handleApplyPromo()
                                             }
@@ -740,8 +783,16 @@ export const Checkout = styled(CheckoutContainer)`
         gap: 8px;
     }
 
-    .promo-input {
+    .promo-autocomplete {
         flex: 1;
+        min-width: 0;
+    }
+
+    .promo-autocomplete .autocomplete-list {
+        min-width: 240px;
+    }
+
+    .promo-input {
         min-width: 0;
         text-transform: uppercase;
     }

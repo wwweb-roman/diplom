@@ -1,5 +1,6 @@
 import styled from "styled-components"
 import { forwardRef, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from "react"
+import { Controller } from "react-hook-form"
 
 // Нормализация для поиска подсказок: регистр, «ё» → «е», лишние пробелы
 export const normalizeAutocompleteText = (value) => String(value ?? "").toLowerCase().replace(/ё/g, "е").trim()
@@ -31,10 +32,14 @@ const normalizeOptions = (options = []) => {
     return result
 }
 
-// Фильтрует подсказки по всем словам запроса (например, «ниж нов» → «Нижний Новгород») и сортирует совпадения с начала
-export const filterAutocompleteOptions = (options = [], query = "", limit = 6) => {
+// Фильтрует подсказки по всем словам запроса (например, «ниж нов» → «Нижний Новгород») и сортирует совпадения с начала.
+// allowEmpty нужен для полей, где список показывается сразу при фокусе на пустом поле (например, сохранённые логины).
+export const filterAutocompleteOptions = (options = [], query = "", limit = 6, allowEmpty = false) => {
     const normalizedQuery = normalizeAutocompleteText(query)
-    if (!normalizedQuery) return []
+    const safeLimit = Math.max(1, Number(limit) || 6)
+    if (!normalizedQuery) {
+        return allowEmpty ? normalizeOptions(options).slice(0, safeLimit) : []
+    }
 
     const tokens = normalizedQuery.split(/\s+/).filter(Boolean)
     const matched = normalizeOptions(options).filter((option) => {
@@ -49,7 +54,6 @@ export const filterAutocompleteOptions = (options = [], query = "", limit = 6) =
         return a.label.localeCompare(b.label, "ru")
     })
 
-    const safeLimit = Math.max(1, Number(limit) || 6)
     return matched.slice(0, safeLimit)
 }
 
@@ -88,10 +92,11 @@ const AutocompleteInputComponent = forwardRef(({
 
     const query = typeof value === "string" ? value : ""
     const normalizedQuery = normalizeAutocompleteText(query)
-    const filteredOptions = useMemo(
-        () => filterAutocompleteOptions(suggestions, query, maxSuggestions),
-        [suggestions, query, maxSuggestions]
-    )
+    // suggestions может быть массивом или функцией (query) => массив — для динамических подсказок вроде e-mail-доменов
+    const filteredOptions = useMemo(() => {
+        const options = typeof suggestions === "function" ? suggestions(query) : suggestions
+        return filterAutocompleteOptions(options, query, maxSuggestions, minChars === 0)
+    }, [suggestions, query, maxSuggestions, minChars])
 
     const safeActiveIndex = activeIndex >= 0 && activeIndex < filteredOptions.length ? activeIndex : -1
     const hasExactMatch = filteredOptions.some((option) => (
@@ -351,3 +356,14 @@ export const AutocompleteInput = styled(AutocompleteInputComponent)`
         line-height: 1.45;
     }
 `
+
+// Вариант для форм на react-hook-form: связывает поле с контроллером и пробрасывает остальные пропсы в input
+export const FormAutocomplete = ({ control, name, suggestions, ...props }) => (
+    <Controller
+        control={control}
+        name={name}
+        render={({ field }) => (
+            <AutocompleteInput {...field} {...props} suggestions={suggestions} />
+        )}
+    />
+)

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
-import { screen, waitFor } from "@testing-library/react"
+import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { AdminPromoCodes } from "./AdminPromoCodes"
 import { createTestStore, renderWithProviders } from "../../test/utils"
@@ -184,5 +184,21 @@ describe("AdminPromoCodes", () => {
         await waitFor(() => expect(deleteAdminData).toHaveBeenCalledWith("promo-codes", 2))
         await waitFor(() => expect(screen.queryByText("HIT20")).not.toBeInTheDocument())
         expect(document.querySelectorAll(".promo-row")).toHaveLength(3)
+    })
+
+    it("suggests promo code templates while typing", async () => {
+        const user = userEvent.setup()
+        renderPromoCodes()
+
+        await user.click(screen.getByRole("button", { name: "Добавить промокод" }))
+        const codeInput = screen.getByRole("combobox", { name: "Код" })
+        await user.type(codeInput, "sal")
+
+        const listbox = screen.getByRole("listbox", { name: "Шаблоны промокодов" })
+        expect(within(listbox).getAllByRole("option")).toHaveLength(3)
+        await user.click(within(listbox).getByRole("option", { name: /SALE20/ }))
+
+        expect(codeInput).toHaveValue("SALE20")
+        expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
     })
 })

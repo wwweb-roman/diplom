@@ -2,9 +2,12 @@ import styled from "styled-components"
 import { useEffect, useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
 import { Loader } from "../Loader/Loader"
+import { AutocompleteInput } from "../AutocompleteInput/AutocompleteInput"
+import MailSVG from "../../assets/svg/mail.svg?react"
 import { getAdminData, putAdminData } from "../../api"
 import { actionAdminData } from "../../actions"
 import { selectorAdminData } from "../../selectors"
+import { EMAIL_SUBJECT_SUGGESTIONS } from "../../utils"
 
 const STATUS_LABELS = {
     sent: "Отправлено",
@@ -154,12 +157,15 @@ const AdminEmailsContainer = ({ className }) => {
                         <form className="email-form" onSubmit={handleSave} noValidate>
                             <div className="field">
                                 <label htmlFor="email-template-subject">Тема письма</label>
-                                <input
+                                <AutocompleteInput
                                     id="email-template-subject"
                                     type="text"
                                     maxLength={200}
                                     value={subject}
                                     onChange={(event) => setSubject(event.target.value)}
+                                    suggestions={EMAIL_SUBJECT_SUGGESTIONS}
+                                    listboxLabel="Темы писем"
+                                    icon={<MailSVG />}
                                 />
                             </div>
 

@@ -6,10 +6,11 @@ import * as yup from "yup"
 import { useDispatch, useSelector } from "react-redux"
 import { useNavigate } from "react-router"
 import { putProfile, putProfilePassword, getOrders } from "../../api"
-import { Loader, ErrorMessage } from "../../components"
+import { Loader, ErrorMessage, FormAutocomplete } from "../../components"
+import UserSVG from "../../assets/svg/user.svg?react"
 import { actionUser } from "../../actions"
 import { selectorUser } from "../../selectors"
-import { formatPrice } from "../../utils"
+import { formatPrice, NAME_SUGGESTIONS } from "../../utils"
 
 const ROLE_LABELS = {
     "0": "Администратор",
@@ -213,7 +214,16 @@ const ProfileContainer = ({ className }) => {
                         <form className="form" onSubmit={nameForm.handleSubmit(onSaveName)} noValidate>
                             <div className="field">
                                 <label htmlFor="profile-name">Имя</label>
-                                <input id="profile-name" type="text" autoComplete="name" {...nameForm.register("name")} />
+                                <FormAutocomplete
+                                    control={nameForm.control}
+                                    name="name"
+                                    id="profile-name"
+                                    type="text"
+                                    autoComplete="name"
+                                    suggestions={NAME_SUGGESTIONS}
+                                    listboxLabel="Имена"
+                                    icon={<UserSVG />}
+                                />
                                 {nameErrors.name && <ErrorMessage errorMessage={nameErrors.name.message} />}
                             </div>
                             <div className="field">

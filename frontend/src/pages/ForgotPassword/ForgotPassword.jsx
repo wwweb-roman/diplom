@@ -5,7 +5,9 @@ import { yupResolver } from "@hookform/resolvers/yup"
 import * as yup from "yup"
 import { useNavigate } from "react-router"
 import { requestPasswordReset } from "../../api"
-import { ErrorMessage } from "../../components"
+import { ErrorMessage, FormAutocomplete } from "../../components"
+import MailSVG from "../../assets/svg/mail.svg?react"
+import { buildEmailSuggestions } from "../../utils"
 
 const forgotSchema = yup.object().shape({
     email: yup
@@ -23,8 +25,8 @@ const ForgotPasswordContainer = ({ className }) => {
     const [isSubmitting, setIsSubmitting] = useState(false)
 
     const {
-        register,
         handleSubmit,
+        control,
         formState: { errors }
     } = useForm({
         defaultValues: { email: "" },
@@ -89,12 +91,16 @@ const ForgotPasswordContainer = ({ className }) => {
 
                         <div className="field">
                             <label htmlFor="forgot-email">E-mail</label>
-                            <input
+                            <FormAutocomplete
+                                control={control}
+                                name="email"
                                 id="forgot-email"
                                 type="email"
                                 autoComplete="email"
                                 placeholder="name@example.com"
-                                {...register("email")}
+                                suggestions={buildEmailSuggestions}
+                                listboxLabel="Домены e-mail"
+                                icon={<MailSVG />}
                             />
                             {errors.email && <ErrorMessage errorMessage={errors.email.message} />}
                         </div>

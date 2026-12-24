@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
-import { screen, waitFor, fireEvent } from "@testing-library/react"
+import { screen, waitFor, fireEvent, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { AdminEmails } from "./AdminEmails"
 import { createTestStore, renderWithProviders } from "../../test/utils"
@@ -153,5 +153,20 @@ describe("AdminEmails", () => {
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Укажите тему письма")
         expect(screen.queryByRole("status")).not.toBeInTheDocument()
+    })
+
+    it("suggests order e-mail subjects while typing", async () => {
+        const user = userEvent.setup()
+        renderEmails()
+
+        const subjectInput = await screen.findByRole("combobox", { name: "Тема письма" })
+        await user.clear(subjectInput)
+        await user.type(subjectInput, "передан")
+
+        const listbox = screen.getByRole("listbox", { name: "Темы писем" })
+        await user.click(within(listbox).getByRole("option", { name: /передан в доставку/ }))
+
+        expect(subjectInput).toHaveValue("Заказ №{{order_id}} передан в доставку")
+        expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
     })
 })

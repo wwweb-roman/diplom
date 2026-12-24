@@ -2,10 +2,17 @@ import styled from "styled-components"
 import { useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
 import { Loader } from "../Loader/Loader"
+import { AutocompleteInput } from "../AutocompleteInput/AutocompleteInput"
+import TagSVG from "../../assets/svg/tag.svg?react"
 import { deleteAdminData, postAdminData, putAdminData } from "../../api"
 import { actionAdminData } from "../../actions"
 import { selectorAdminData } from "../../selectors"
-import { formatPrice } from "../../utils"
+import {
+    formatPrice,
+    COLLECTION_TITLE_SUGGESTIONS,
+    COLLECTION_SUBTITLE_SUGGESTIONS,
+    COLLECTION_BADGE_SUGGESTIONS
+} from "../../utils"
 
 const RULE_OPTIONS = [
     { value: "hit", label: "Хиты продаж — по продажам и рейтингу" },
@@ -238,38 +245,47 @@ const AdminCollectionsContainer = ({ className }) => {
 
                         <div className="field">
                             <label htmlFor="collection-title">Название</label>
-                            <input
+                            <AutocompleteInput
                                 id="collection-title"
                                 type="text"
                                 maxLength={100}
                                 value={form.title}
                                 onChange={(event) => setField("title", event.target.value)}
                                 placeholder="Например, Хиты продаж"
+                                suggestions={COLLECTION_TITLE_SUGGESTIONS}
+                                listboxLabel="Названия подборок"
+                                icon={<TagSVG />}
                             />
                         </div>
 
                         <div className="field">
                             <label htmlFor="collection-subtitle">Подзаголовок</label>
-                            <input
+                            <AutocompleteInput
                                 id="collection-subtitle"
                                 type="text"
                                 maxLength={200}
                                 value={form.subtitle}
                                 onChange={(event) => setField("subtitle", event.target.value)}
                                 placeholder="Короткое описание подборки"
+                                suggestions={COLLECTION_SUBTITLE_SUGGESTIONS}
+                                listboxLabel="Подзаголовки подборок"
+                                icon={<TagSVG />}
                             />
                         </div>
 
                         <div className="grid-2">
                             <div className="field">
                                 <label htmlFor="collection-badge">Текст бейджа</label>
-                                <input
+                                <AutocompleteInput
                                     id="collection-badge"
                                     type="text"
                                     maxLength={40}
                                     value={form.badge_text}
                                     onChange={(event) => setField("badge_text", event.target.value)}
                                     placeholder="Например, Выгодно"
+                                    suggestions={COLLECTION_BADGE_SUGGESTIONS}
+                                    listboxLabel="Тексты бейджей"
+                                    icon={<TagSVG />}
                                 />
                             </div>
 

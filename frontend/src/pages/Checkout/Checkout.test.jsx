@@ -10,13 +10,14 @@ vi.mock("../../api", async (importOriginal) => {
     return {
         ...actual,
         getBasket: vi.fn(),
+        getPublicPromoCodes: vi.fn(),
         postOrder: vi.fn(),
         postValidatePromo: vi.fn(),
         postLogout: vi.fn()
     }
 })
 
-import { getBasket, postOrder, postValidatePromo } from "../../api"
+import { getBasket, getPublicPromoCodes, postOrder, postValidatePromo } from "../../api"
 
 const demoUser = { _id: 2, name: "Демо", login: "demo", role: "2" }
 const basket = {
@@ -88,6 +89,8 @@ const chooseOfflinePayment = async (user) => {
 describe("Checkout page: promo codes", () => {
     beforeEach(() => {
         getBasket.mockReset()
+        getPublicPromoCodes.mockReset()
+        getPublicPromoCodes.mockResolvedValue({ error: null, data: [], status: 200 })
         postOrder.mockReset()
         postValidatePromo.mockReset()
         postValidatePromo.mockResolvedValue({ error: null, data: promoResult, status: 200 })
@@ -231,6 +234,8 @@ describe("Checkout page: promo codes", () => {
 describe("Checkout page: city autocomplete", () => {
     beforeEach(() => {
         getBasket.mockReset()
+        getPublicPromoCodes.mockReset()
+        getPublicPromoCodes.mockResolvedValue({ error: null, data: [], status: 200 })
         postOrder.mockReset()
         postValidatePromo.mockReset()
     })
@@ -331,5 +336,103 @@ describe("Checkout page: city autocomplete", () => {
 
         expect(await screen.findByText("Укажите город")).toBeInTheDocument()
         expect(postOrder).not.toHaveBeenCalled()
+    })
+})
+
+describe("Checkout page: autocomplete for recipient, address and promo", () => {
+    beforeEach(() => {
+        getBasket.mockReset()
+        getPublicPromoCodes.mockReset()
+        getPublicPromoCodes.mockResolvedValue({
+            error: null,
+            data: [
+                { code: "SALE10", discount_percent: 10, min_order_total: 0 },
+                { code: "HIT20", discount_percent: 20, min_order_total: 5000 }
+            ],
+            status: 200
+        })
+        postOrder.mockReset()
+        postValidatePromo.mockReset()
+        postValidatePromo.mockResolvedValue({ error: null, data: promoResult, status: 200 })
+    })
+
+    it("suggests a name, a street and an active promo code, then submits the selected values", async () => {
+        const user = userEvent.setup()
+        postOrder.mockResolvedValue({
+            error: null,
+            data: placedOrder({
+                delivery_method: "courier",
+                city: "Москва",
+                address: "ул. Тверская, 1",
+                payment_method: "card",
+                promo_code: "SALE10",
+                promo_discount: 129,
+                total: 1660
+            }),
+            status: 201
+        })
+        renderCheckout()
+
+        const nameInput = screen.getByRole("combobox", { name: "Имя и фамилия" })
+        await user.clear(nameInput)
+        await user.type(nameInput, "Ан")
+        const namesList = screen.getByRole("listbox", { name: "Имена" })
+        await user.click(within(namesList).getByRole("option", { name: "Анна" }))
+        expect(nameInput).toHaveValue("Анна")
+
+        await user.click(screen.getByRole("radio", { name: /Курьер/ }))
+        const cityInput = screen.getByRole("combobox", { name: "Город" })
+        await user.type(cityInput, "мос")
+        await user.click(within(screen.getByRole("listbox", { name: "Города" })).getByRole("option", { name: "Москва" }))
+
+        const addressInput = screen.getByRole("combobox", { name: "Улица, дом, квартира" })
+        await user.type(addressInput, "твер")
+        const streetsList = screen.getByRole("listbox", { name: "Улицы" })
+        await user.click(within(streetsList).getByRole("option", { name: /ул\. Тверская/ }))
+        await user.type(addressInput, ", 1")
+        expect(addressInput).toHaveValue("ул. Тверская, 1")
+
+        const promoInput = screen.getByLabelText("Промокод")
+        await user.type(promoInput, "sal")
+        const promoList = await screen.findByRole("listbox", { name: "Доступные промокоды" })
+        expect(within(promoList).getByRole("option", { name: /SALE10/ })).toBeInTheDocument()
+        expect(within(promoList).queryByRole("option", { name: /HIT20/ })).not.toBeInTheDocument()
+        await user.click(within(promoList).getByRole("option", { name: /SALE10/ }))
+
+        expect(promoInput).toHaveValue("SALE10")
+        expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
+        await user.click(screen.getByRole("button", { name: "Применить" }))
+        expect(await screen.findByText("Промокод SALE10 применён")).toBeInTheDocument()
+
+        await fillPhone(user)
+        await chooseOfflinePayment(user)
+        await user.click(screen.getByRole("button", { name: "Подтвердить заказ" }))
+
+        await waitFor(() => expect(postOrder).toHaveBeenCalledWith(expect.objectContaining({
+            customer_name: "Анна",
+            delivery_method: "courier",
+            city: "Москва",
+            address: "ул. Тверская, 1",
+            payment_method: "card",
+            promo_code: "SALE10"
+        })))
+        expect(await screen.findByText("Заказ оформлен")).toBeInTheDocument()
+    })
+
+    it("selects a promo suggestion with Enter before applying it", async () => {
+        const user = userEvent.setup()
+        renderCheckout()
+
+        const promoInput = screen.getByLabelText("Промокод")
+        await user.type(promoInput, "sal")
+        await screen.findByRole("option", { name: /SALE10/ })
+
+        await user.keyboard("{Enter}")
+        expect(promoInput).toHaveValue("SALE10")
+        expect(postValidatePromo).not.toHaveBeenCalled()
+
+        await user.keyboard("{Enter}")
+        await waitFor(() => expect(postValidatePromo).toHaveBeenCalledWith({ code: "SALE10", items_total: 1290 }))
+        expect(await screen.findByText("Промокод SALE10 применён")).toBeInTheDocument()
     })
 })

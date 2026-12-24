@@ -6,11 +6,13 @@ import * as yup from "yup"
 import { useDispatch, useSelector } from "react-redux"
 import { Button } from "../Button/Button"
 import { ErrorMessage } from "../ErrorMessage/ErrorMessage"
+import { FormAutocomplete } from "../AutocompleteInput/AutocompleteInput"
 import { Loader } from "../Loader/Loader"
+import DiscountSVG from "../../assets/svg/discount.svg?react"
 import { deleteAdminData, postAdminData, putAdminData } from "../../api"
 import { actionAdminData } from "../../actions"
 import { selectorAdminData } from "../../selectors"
-import { formatPrice } from "../../utils"
+import { formatPrice, PROMO_CODE_SUGGESTIONS } from "../../utils"
 
 const promoSchema = yup.object().shape({
     code: yup
@@ -88,6 +90,7 @@ const PromoModal = ({ promo, onClose, onSaved }) => {
     const {
         register,
         handleSubmit,
+        control,
         formState: { errors }
     } = useForm({
         defaultValues: toFormValues(promo),
@@ -137,7 +140,18 @@ const PromoModal = ({ promo, onClose, onSaved }) => {
                 <div className="modal-grid">
                     <div className="field">
                         <label htmlFor="promo-field-code">Код</label>
-                        <input id="promo-field-code" type="text" autoComplete="off" maxLength={30} placeholder="Например, SALE10" {...register("code")} />
+                        <FormAutocomplete
+                            control={control}
+                            name="code"
+                            id="promo-field-code"
+                            type="text"
+                            autoComplete="off"
+                            maxLength={30}
+                            placeholder="Например, SALE10"
+                            suggestions={PROMO_CODE_SUGGESTIONS}
+                            listboxLabel="Шаблоны промокодов"
+                            icon={<DiscountSVG />}
+                        />
                         {errors.code && <ErrorMessage errorMessage={errors.code.message} />}
                     </div>
                     <div className="field">

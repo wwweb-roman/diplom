@@ -1,10 +1,19 @@
 import styled from "styled-components"
 import { useNavigate, useLocation } from "react-router"
 import { ErrorMessage } from "../ErrorMessage/ErrorMessage"
+import { FormAutocomplete } from "../AutocompleteInput/AutocompleteInput"
 import { getBasket, getFavorites, postAuth, postRegistr } from "../../api"
 import { useDispatch } from "react-redux"
 import { actionBasket, actionFavorites, actionGlobalError, actionUser } from "../../actions"
 import { useState } from "react"
+import UserSVG from "../../assets/svg/user.svg?react"
+import MailSVG from "../../assets/svg/mail.svg?react"
+import {
+    NAME_SUGGESTIONS,
+    buildEmailSuggestions,
+    readSavedLogins,
+    rememberLogin
+} from "../../utils"
 
 const AUTH_ERROR_MESSAGES = {
     "Invalid login or password": "Неверный логин или пароль",
@@ -29,8 +38,10 @@ const AuthRegisterContainer = ({ className, htmlInfo, formHook }) => {
     const {
         register,
         handleSubmit,
+        control,
         formState: { errors }
     } = formHook
+    const savedLogins = readSavedLogins()
 
     const onSubmit = async (data) => {
         setIsLoading(true)
@@ -47,6 +58,7 @@ const AuthRegisterContainer = ({ className, htmlInfo, formHook }) => {
 
             dispatch(actionUser(loaded.data))
             localStorage.setItem("user", JSON.stringify(loaded.data))
+            rememberLogin(loaded.data.login || data.login)
 
             const basketResponse = await getBasket(loaded.data._id)
             if (basketResponse.error) {
@@ -77,19 +89,47 @@ const AuthRegisterContainer = ({ className, htmlInfo, formHook }) => {
 
                 {isRegistration && <div className="block-label-inp">
                     <label htmlFor="auth-name">Имя</label>
-                    <input id="auth-name" type="text" autoComplete="name" {...register("name")} />
+                    <FormAutocomplete
+                        control={control}
+                        name="name"
+                        id="auth-name"
+                        type="text"
+                        autoComplete="name"
+                        suggestions={NAME_SUGGESTIONS}
+                        listboxLabel="Имена"
+                        icon={<UserSVG />}
+                    />
                     {errors.name && <ErrorMessage errorMessage={errors.name.message} />}
                 </div>}
 
                 <div className="block-label-inp">
                     <label htmlFor="auth-login">Логин</label>
-                    <input id="auth-login" type="text" autoComplete="username" {...register("login")} />
+                    <FormAutocomplete
+                        control={control}
+                        name="login"
+                        id="auth-login"
+                        type="text"
+                        autoComplete="username"
+                        suggestions={isRegistration ? [] : savedLogins}
+                        minChars={isRegistration ? 1 : 0}
+                        listboxLabel="Сохранённые логины"
+                        icon={<UserSVG />}
+                    />
                     {errors.login && <ErrorMessage errorMessage={errors.login.message} />}
                 </div>
 
                 {isRegistration && <div className="block-label-inp">
                     <label htmlFor="auth-email">E-mail</label>
-                    <input id="auth-email" type="email" autoComplete="email" {...register("email")} />
+                    <FormAutocomplete
+                        control={control}
+                        name="email"
+                        id="auth-email"
+                        type="email"
+                        autoComplete="email"
+                        suggestions={buildEmailSuggestions}
+                        listboxLabel="Домены e-mail"
+                        icon={<MailSVG />}
+                    />
                     {errors.email && <ErrorMessage errorMessage={errors.email.message} />}
                 </div>}
 
