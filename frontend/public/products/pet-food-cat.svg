@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Корм для кошек «Индейка» 2 кг">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="86" ry="9" fill="#16211d" opacity="0.08"/>
+  <path d="M146 82 L254 82 L272 248 H128 Z" fill="#0e5c44"/>
+  <path d="M146 82 L160 62 H240 L254 82 Z" fill="#0b4a37"/>
+  <rect x="156" y="108" width="88" height="58" rx="14" fill="#ffd447"/>
+  <path d="M176 132 C176 116 188 110 200 116 C212 110 224 116 224 132 C224 146 212 152 200 156 C188 152 176 146 176 132 Z" fill="#0e5c44"/>
+  <circle cx="190" cy="130" r="3.5" fill="#ffd447"/><circle cx="210" cy="130" r="3.5" fill="#ffd447"/>
+  <path d="M192 140 C196 144 204 144 208 140" fill="none" stroke="#ffd447" stroke-width="4" stroke-linecap="round"/>
+  <rect x="164" y="182" width="72" height="9" rx="4.5" fill="#ffffff" opacity="0.8"/>
+  <rect x="176" y="200" width="48" height="7" rx="3.5" fill="#ffffff" opacity="0.5"/>
+  <circle cx="168" cy="228" r="8" fill="#b7d8cb"/><circle cx="184" cy="228" r="8" fill="#b7d8cb"/><circle cx="200" cy="228" r="8" fill="#b7d8cb"/><circle cx="216" cy="228" r="8" fill="#b7d8cb"/><circle cx="232" cy="228" r="8" fill="#b7d8cb"/>
+</svg>

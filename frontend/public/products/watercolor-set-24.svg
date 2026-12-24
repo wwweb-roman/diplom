@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Набор акварели 24 цвета">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="108" ry="9" fill="#16211d" opacity="0.08"/>
+  <rect x="96" y="106" width="208" height="126" rx="24" fill="#e9dfcf"/>
+  <rect x="110" y="118" width="180" height="102" rx="16" fill="#ffffff"/>
+  <circle cx="128" cy="140" r="8" fill="#0e5c44"/>
+  <circle cx="153" cy="140" r="8" fill="#ffd447"/>
+  <circle cx="178" cy="140" r="8" fill="#c53a2f"/>
+  <circle cx="203" cy="140" r="8" fill="#4a6fa5"/>
+  <circle cx="228" cy="140" r="8" fill="#8f7ad6"/>
+  <circle cx="253" cy="140" r="8" fill="#e08a3c"/>
+  <circle cx="128" cy="180" r="8" fill="#7d9a70"/>
+  <circle cx="153" cy="180" r="8" fill="#8ec5e8"/>
+  <circle cx="178" cy="180" r="8" fill="#e8a0ab"/>
+  <circle cx="203" cy="180" r="8" fill="#d9b27a"/>
+  <circle cx="228" cy="180" r="8" fill="#16211d"/>
+  <circle cx="253" cy="180" r="8" fill="#b7d8cb"/>
+  <g transform="rotate(-28 306 110)">
+  <rect x="298" y="58" width="12" height="98" rx="6" fill="#16211d"/>
+  <path d="M296 156 H312 L304 182 Z" fill="#0e5c44"/>
+  </g>
+</svg>

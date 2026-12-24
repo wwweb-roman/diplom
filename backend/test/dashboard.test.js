@@ -55,7 +55,7 @@ describe("admin dashboard overview", () => {
         assert.ok(dashboard.sales_by_day.every((day, index, list) => index === 0 || list[index - 1].date < day.date))
         assert.deepEqual(dashboard.sales_by_category, [])
         assert.equal(dashboard.users_count, 3)
-        assert.equal(dashboard.products_count, 48)
+        assert.equal(dashboard.products_count, 96)
         assert.equal(dashboard.out_of_stock_count, 0)
         assert.equal(dashboard.low_stock_count, 0)
         assert.deepEqual(dashboard.low_stock, [])
@@ -147,7 +147,7 @@ describe("admin dashboard overview", () => {
         assert.equal(dashboard.low_stock.length, 1)
         assert.equal(dashboard.low_stock[0].title, "Бутылка для воды Aqua 750 мл")
         assert.equal(dashboard.out_of_stock_count, 1)
-        assert.equal(dashboard.products_count, 48)
+        assert.equal(dashboard.products_count, 96)
     })
 
     test("status changes keep revenue, cancellation recalculates it and the top", async () => {

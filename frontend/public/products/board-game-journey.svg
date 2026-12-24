@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Настольная игра «Кругосветка»">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="106" ry="9" fill="#16211d" opacity="0.08"/>
+  <rect x="108" y="84" width="184" height="142" rx="16" fill="#0e5c44"/>
+  <rect x="122" y="98" width="156" height="80" rx="10" fill="#0b4a37"/>
+  <path d="M142 150 C162 122 186 162 206 132 C224 106 242 136 260 118" fill="none" stroke="#ffd447" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="142" cy="150" r="8" fill="#ffd447"/>
+  <circle cx="260" cy="118" r="8" fill="#e8a0ab"/>
+  <rect x="122" y="190" width="70" height="20" rx="6" fill="#ffd447"/>
+  <rect x="204" y="190" width="74" height="20" rx="6" fill="#ffffff" opacity="0.25"/>
+  <g transform="rotate(-12 294 196)">
+  <rect x="274" y="176" width="42" height="42" rx="9" fill="#ffffff"/>
+  <circle cx="286" cy="188" r="4" fill="#c53a2f"/><circle cx="302" cy="188" r="4" fill="#16211d"/>
+  <circle cx="286" cy="204" r="4" fill="#16211d"/><circle cx="302" cy="204" r="4" fill="#c53a2f"/>
+  </g>
+</svg>

@@ -27,18 +27,18 @@ describe("product badges and similar products", () => {
 
     test("fresh seeded catalog marks the three newest products as new, without hits", async () => {
         const catalog = expectOk(await guest.get("/products?limit_page=100"))
-        assert.equal(catalog.total, 48)
+        assert.equal(catalog.total, 96)
         assert.ok(catalog.items.every((item) => Array.isArray(item.badges)))
 
         const byId = new Map(catalog.items.map((item) => [item._id, item.badges]))
-        for (const id of [46, 47, 48]) {
+        for (const id of [94, 95, 96]) {
             assert.deepEqual(byId.get(id), ["new"], `product ${id} must be new`)
         }
-        for (let id = 1; id <= 45; id += 1) {
+        for (let id = 1; id <= 93; id += 1) {
             assert.deepEqual(byId.get(id), [], `product ${id} has no badges yet`)
         }
 
-        const product = expectOk(await guest.get("/product/48"))
+        const product = expectOk(await guest.get("/product/96"))
         assert.deepEqual(product.badges, ["new"])
         assert.deepEqual(expectOk(await guest.get("/product/1")).badges, [])
     })
@@ -80,15 +80,15 @@ describe("product badges and similar products", () => {
         const catalog = expectOk(await guest.get("/products?limit_page=100"))
         const byId = new Map(catalog.items.map((item) => [item._id, item.badges]))
         assert.deepEqual(byId.get(fresh._id), ["new"])
-        assert.deepEqual(byId.get(48), ["new"])
-        assert.deepEqual(byId.get(47), ["new"])
-        assert.deepEqual(byId.get(46), [], "product 46 is no longer in the three newest")
+        assert.deepEqual(byId.get(96), ["new"])
+        assert.deepEqual(byId.get(95), ["new"])
+        assert.deepEqual(byId.get(94), [], "product 94 is no longer in the three newest")
 
         const related = expectOk(await guest.get("/product/1/related"))
         assert.deepEqual(related.similar.map((item) => item._id), [2, 3, 13, 14])
 
         expectOk(await admin.delete(`/admin/products/${fresh._id}`))
-        assert.deepEqual(expectOk(await guest.get("/product/46")).badges, ["new"])
+        assert.deepEqual(expectOk(await guest.get("/product/94")).badges, ["new"])
     })
 })
 

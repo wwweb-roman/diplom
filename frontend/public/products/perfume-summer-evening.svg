@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Парфюм «Летний вечер»">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="72" ry="9" fill="#16211d" opacity="0.08"/>
+  <rect x="180" y="44" width="40" height="36" rx="8" fill="#ffd447"/>
+  <rect x="192" y="78" width="16" height="18" fill="#ffffff"/>
+  <path d="M154 132 C154 112 176 94 200 94 C224 94 246 112 246 132 V228 C246 242 234 252 220 252 H180 C166 252 154 242 154 228 Z" fill="#8f7ad6" opacity="0.85"/>
+  <path d="M154 160 C174 172 226 172 246 160" fill="none" stroke="#ffffff" stroke-width="5" opacity="0.4"/>
+  <rect x="172" y="184" width="56" height="34" rx="8" fill="#ffffff" opacity="0.9"/>
+  <rect x="182" y="196" width="36" height="6" rx="3" fill="#8f7ad6"/>
+  <circle cx="264" cy="68" r="5" fill="#8f7ad6"/><circle cx="280" cy="54" r="4" fill="#8f7ad6" opacity="0.7"/><circle cx="290" cy="76" r="3" fill="#8f7ad6" opacity="0.5"/>
+</svg>

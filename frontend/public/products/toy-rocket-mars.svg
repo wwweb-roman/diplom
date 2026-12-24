@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Космическая ракета «Марс»">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="78" ry="9" fill="#16211d" opacity="0.08"/>
+  <path d="M200 44 C232 76 244 130 240 198 H160 C156 130 168 76 200 44 Z" fill="#ffffff" stroke="#16211d" stroke-width="6"/>
+  <path d="M200 44 C214 58 224 76 230 96 H170 C176 76 186 58 200 44 Z" fill="#c53a2f"/>
+  <circle cx="200" cy="128" r="26" fill="#8ec5e8" stroke="#16211d" stroke-width="6"/>
+  <circle cx="200" cy="128" r="14" fill="#b7d8cb"/>
+  <path d="M160 168 L124 222 L160 206 Z" fill="#c53a2f"/>
+  <path d="M240 168 L276 222 L240 206 Z" fill="#c53a2f"/>
+  <rect x="160" y="198" width="80" height="14" rx="6" fill="#16211d"/>
+  <path d="M180 218 C184 242 200 258 200 258 C200 258 216 242 220 218 Z" fill="#ffd447"/>
+  <path d="M190 218 C192 234 200 244 200 244 C200 244 208 234 210 218 Z" fill="#e08a3c"/>
+  <circle cx="292" cy="84" r="7" fill="#ffd447"/><circle cx="112" cy="112" r="5" fill="#ffd447"/><circle cx="288" cy="150" r="4" fill="#ffffff"/>
+</svg>

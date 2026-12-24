@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Аквариум 20 л с подсветкой">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="98" ry="9" fill="#16211d" opacity="0.08"/>
+  <rect x="104" y="84" width="192" height="148" rx="14" fill="#8ec5e8" opacity="0.55" stroke="#16211d" stroke-width="6"/>
+  <rect x="114" y="96" width="172" height="124" rx="8" fill="#b7d8cb"/>
+  <rect x="114" y="186" width="172" height="34" rx="6" fill="#d9b27a"/>
+  <circle cx="138" cy="200" r="7" fill="#e2cba5"/><circle cx="160" cy="206" r="6" fill="#e2cba5"/><circle cx="252" cy="204" r="7" fill="#e2cba5"/><circle cx="272" cy="198" r="5" fill="#e2cba5"/>
+  <path d="M146 186 C142 164 152 144 146 122 M156 186 C166 166 160 150 170 136" fill="none" stroke="#0e5c44" stroke-width="7" stroke-linecap="round"/>
+  <path d="M214 154 C228 134 252 134 264 154 C252 170 228 170 214 154 Z" fill="#e08a3c"/>
+  <path d="M264 154 L278 142 L278 166 Z" fill="#e08a3c"/>
+  <circle cx="230" cy="150" r="3.5" fill="#16211d"/>
+  <circle cx="196" cy="130" r="4" fill="#ffffff" opacity="0.7"/><circle cx="206" cy="114" r="3" fill="#ffffff" opacity="0.7"/>
+  <rect x="128" y="72" width="144" height="18" rx="9" fill="#16211d"/>
+  <path d="M144 64 H256" stroke="#ffd447" stroke-width="7" stroke-linecap="round"/>
+  <rect x="276" y="188" width="16" height="28" rx="6" fill="#16211d"/>
+</svg>

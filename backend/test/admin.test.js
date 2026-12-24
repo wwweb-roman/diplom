@@ -48,33 +48,37 @@ describe("admin: access control, products and categories", () => {
             [1, "electronics", "Электроника"],
             [2, "home", "Дом и кухня"],
             [3, "clothes", "Одежда и обувь"],
-            [4, "sport", "Спорт и отдых"]
+            [4, "sport", "Спорт и отдых"],
+            [5, "books", "Книги и хобби"],
+            [6, "beauty", "Красота и здоровье"],
+            [7, "kids", "Детские товары"],
+            [8, "pets", "Зоотовары"]
         ])
 
         const products = expectOk(await admin.get("/admin/products"))
-        assert.equal(products.length, 48)
+        assert.equal(products.length, 96)
         assert.ok(products.every((product) => typeof product.title === "string" && product.price >= 0))
     })
 
     test("categories can be created, renamed and deleted", async () => {
-        const created = expectOk(await admin.post("/admin/categories", { title: "books", name: "Книги" }))
-        assert.equal(created.length, 5)
-        const books = created.find((category) => category.title === "books")
-        assert.ok(books)
+        const created = expectOk(await admin.post("/admin/categories", { title: "garden", name: "Сад и огород" }))
+        assert.equal(created.length, 9)
+        const garden = created.find((category) => category.title === "garden")
+        assert.ok(garden)
 
-        const renamed = expectOk(await admin.put("/admin/categories", { ...books, name: "Книги и хобби" }))
-        assert.equal(renamed.find((category) => category._id === books._id).name, "Книги и хобби")
+        const renamed = expectOk(await admin.put("/admin/categories", { ...garden, name: "Сад и дача" }))
+        assert.equal(renamed.find((category) => category._id === garden._id).name, "Сад и дача")
 
-        const deleted = expectOk(await admin.delete(`/admin/categories/${books._id}`))
-        assert.equal(deleted.length, 4)
-        assert.ok(!deleted.some((category) => category._id === books._id))
+        const deleted = expectOk(await admin.delete(`/admin/categories/${garden._id}`))
+        assert.equal(deleted.length, 8)
+        assert.ok(!deleted.some((category) => category._id === garden._id))
     })
 
     test("category with products cannot be deleted and duplicates are rejected", async () => {
         const withProducts = await admin.delete("/admin/categories/1")
         assert.equal(withProducts.json.error, "Cannot delete a category that still has products")
         assert.equal(withProducts.json.data, null)
-        assert.equal(expectOk(await admin.get("/admin/categories")).length, 4)
+        assert.equal(expectOk(await admin.get("/admin/categories")).length, 8)
 
         const duplicate = await admin.post("/admin/categories", { title: "electronics", name: "Дубликат" })
         assert.ok(duplicate.json.error)
@@ -92,7 +96,7 @@ describe("admin: access control, products and categories", () => {
             description: "Описание для проверки",
             specs: [{ name: "Цвет", value: "зелёный" }]
         }))
-        assert.equal(created.length, 49)
+        assert.equal(created.length, 97)
         const product = created.find((item) => item.title === "Товар для админки")
         assert.ok(product)
         assert.equal(product.category, 1)
@@ -126,7 +130,7 @@ describe("admin: access control, products and categories", () => {
         assert.deepEqual(page.specs, [{ name: "Вес", value: "1 кг" }])
 
         const deleted = expectOk(await admin.delete(`/admin/products/${product._id}`))
-        assert.equal(deleted.length, 48)
+        assert.equal(deleted.length, 96)
         assert.ok(!deleted.some((item) => item._id === product._id))
 
         const gone = await demo.get(`/product/${product._id}`)

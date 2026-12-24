@@ -33,62 +33,64 @@ describe("catalog: pagination, search and filters", () => {
         await app.resetDatabase()
     })
 
-    test("default /products returns first 5 of 48", async () => {
+    test("default /products returns first 5 of 96", async () => {
         const data = expectOk(await guest.get("/products"))
         assert.equal(data.items.length, 5)
-        assert.equal(data.total, 48)
+        assert.equal(data.total, 96)
     })
 
     test("sorted by price DESC across pages without overlap", async () => {
         const collected = []
-        for (let page = 1; page <= 10; page += 1) {
+        for (let page = 1; page <= 20; page += 1) {
             const data = expectOk(await fetchProducts({ page }))
-            assert.equal(data.total, 48)
+            assert.equal(data.total, 96)
             assert.ok(data.items.every((item, index, list) => index === 0 || list[index - 1].price >= item.price))
             collected.push(...data.items.map((item) => item._id))
         }
 
-        assert.equal(collected.length, 48)
-        assert.equal(new Set(collected).size, 48, "pages must not overlap")
+        assert.equal(collected.length, 96)
+        assert.equal(new Set(collected).size, 96, "pages must not overlap")
         assert.deepEqual(collected.slice(0, 5), [13, 15, 1, 14, 21])
-        assert.deepEqual(collected.slice(-3), [47, 35, 48])
+        assert.deepEqual(collected.slice(-3), [77, 83, 88])
     })
 
-    test("infinite scroll batches: 30 products per page, second page has the rest", async () => {
-        const page1 = expectOk(await fetchProducts({ limit_page: 30, page: 1, sort: "popular" }))
-        assert.equal(page1.total, 48)
-        assert.equal(page1.items.length, 30)
-        assert.deepEqual(page1.items.map((item) => item._id), Array.from({ length: 30 }, (_, index) => index + 1))
+    test("infinite scroll batches: 30 products per page, four batches cover the catalog", async () => {
+        const expectedIds = [
+            Array.from({ length: 30 }, (_, index) => index + 1),
+            Array.from({ length: 30 }, (_, index) => index + 31),
+            Array.from({ length: 30 }, (_, index) => index + 61),
+            Array.from({ length: 6 }, (_, index) => index + 91)
+        ]
 
-        const page2 = expectOk(await fetchProducts({ limit_page: 30, page: 2, sort: "popular" }))
-        assert.equal(page2.total, 48)
-        assert.equal(page2.items.length, 18)
-        assert.deepEqual(page2.items.map((item) => item._id), Array.from({ length: 18 }, (_, index) => index + 31))
+        for (let page = 1; page <= 4; page += 1) {
+            const data = expectOk(await fetchProducts({ limit_page: 30, page, sort: "popular" }))
+            assert.equal(data.total, 96)
+            assert.deepEqual(data.items.map((item) => item._id), expectedIds[page - 1], `page ${page}`)
+        }
 
-        const allIds = [...page1.items, ...page2.items].map((item) => item._id)
-        assert.equal(new Set(allIds).size, 48, "batches must not overlap")
+        const allIds = expectedIds.flat()
+        assert.equal(new Set(allIds).size, 96, "batches must not overlap")
 
-        const page3 = expectOk(await fetchProducts({ limit_page: 30, page: 3, sort: "popular" }))
-        assert.equal(page3.items.length, 0)
-        assert.equal(page3.total, 48)
+        const page5 = expectOk(await fetchProducts({ limit_page: 30, page: 5, sort: "popular" }))
+        assert.equal(page5.items.length, 0)
+        assert.equal(page5.total, 96)
     })
 
     test("page beyond the range returns empty list with the same total", async () => {
         const data = expectOk(await fetchProducts({ page: 100 }))
         assert.equal(data.items.length, 0)
-        assert.equal(data.total, 48)
+        assert.equal(data.total, 96)
     })
 
     test("price_find=cheaper sorts ASC", async () => {
         const data = expectOk(await fetchProducts({ price_find: "cheaper", limit_page: 100 }))
-        assert.equal(data.total, 48)
-        assert.deepEqual(data.items.map((item) => item._id), [35, 48, 47, 12, 40, 34, 41, 32, 43, 29, 10, 20, 42, 23, 39, 45, 44, 5, 19, 30, 8, 24, 37, 9, 17, 27, 31, 46, 28, 22, 36, 11, 16, 7, 33, 18, 38, 6, 25, 2, 26, 3, 4, 21, 14, 1, 15, 13])
+        assert.equal(data.total, 96)
+        assert.deepEqual(data.items.map((item) => item._id), [35, 48, 52, 61, 64, 65, 69, 77, 83, 88, 47, 72, 84, 71, 81, 53, 68, 91, 12, 40, 49, 62, 76, 86, 50, 85, 34, 55, 87, 60, 73, 41, 58, 82, 32, 43, 78, 96, 29, 54, 74, 89, 10, 20, 42, 51, 79, 92, 23, 39, 57, 70, 80, 95, 45, 90, 44, 59, 5, 19, 30, 56, 66, 75, 94, 8, 24, 63, 93, 37, 67, 9, 17, 27, 31, 46, 28, 22, 36, 11, 16, 7, 33, 18, 38, 6, 25, 2, 26, 3, 4, 21, 14, 1, 15, 13])
     })
 
     test("search matches title and description case-insensitively", async () => {
         const singleCases = [
             ["шумоподавлением", "Наушники Aurora Pro"],
-            ["нержавеющей", "Бутылка для воды Aqua 750 мл"],
             ["капсул", "Капсульная кофемашина Brew One"]
         ]
         for (const [query, expectedTitle] of singleCases) {
@@ -96,6 +98,14 @@ describe("catalog: pagination, search and filters", () => {
             assert.equal(data.total, 1, `query "${query}"`)
             assert.equal(data.items[0].title, expectedTitle, `query "${query}"`)
         }
+
+        // «нержавеющей» встречается в описаниях бутылки и миски для питомцев
+        const steel = expectOk(await fetchProducts({ query_text: "нержавеющей", limit_page: 50 }))
+        assert.equal(steel.total, 2)
+        assert.deepEqual(steel.items.map((item) => item.title).sort(), [
+            "Бутылка для воды Aqua 750 мл",
+            "Миска на подставке Double Bowl"
+        ])
 
         // "смартфон" встречается в названии и в описаниях нескольких товаров
         const phones = expectOk(await fetchProducts({ query_text: "смартфон", limit_page: 50 }))
@@ -121,7 +131,7 @@ describe("catalog: pagination, search and filters", () => {
     })
 
     test("category filter works by title and by Russian name", async () => {
-        for (const category of ["electronics", "home", "clothes", "sport"]) {
+        for (const category of ["electronics", "home", "clothes", "sport", "books", "beauty", "kids", "pets"]) {
             const data = expectOk(await fetchProducts({ selected_category: category, limit_page: 50 }))
             assert.equal(data.total, 12, category)
             assert.ok(data.items.every((item) => item.category.title === category))
@@ -166,12 +176,12 @@ describe("catalog: pagination, search and filters", () => {
 
     test("limit is clamped and non-numeric params fall back to defaults", async () => {
         const clamped = expectOk(await fetchProducts({ limit_page: 1000 }))
-        assert.equal(clamped.items.length, 48)
-        assert.equal(clamped.total, 48)
+        assert.equal(clamped.items.length, 96)
+        assert.equal(clamped.total, 96)
 
         const fallback = expectOk(await fetchProducts({ limit_page: "abc", page: "xyz" }))
         assert.equal(fallback.items.length, 5)
-        assert.equal(fallback.total, 48)
+        assert.equal(fallback.total, 96)
         assert.deepEqual(fallback.items.map((item) => item._id), [13, 15, 1, 14, 21])
     })
 
@@ -186,10 +196,10 @@ describe("catalog: pagination, search and filters", () => {
 
     test("/categories returns catalog categories", async () => {
         const categories = expectOk(await guest.get("/categories"))
-        assert.equal(categories.length, 4)
+        assert.equal(categories.length, 8)
         assert.deepEqual(
             categories.map((c) => c.title),
-            ["electronics", "home", "clothes", "sport"]
+            ["electronics", "home", "clothes", "sport", "books", "beauty", "kids", "pets"]
         )
     })
 
@@ -209,13 +219,13 @@ describe("catalog: pagination, search and filters", () => {
         assert.ok(temp)
 
         const withTemp = expectOk(await fetchProducts({ limit_page: 100 }))
-        assert.equal(withTemp.total, 49)
-        assert.equal(withTemp.items.length, 49)
+        assert.equal(withTemp.total, 97)
+        assert.equal(withTemp.items.length, 97)
 
         await admin.delete(`/admin/products/${temp._id}`)
         const afterDelete = expectOk(await fetchProducts({ limit_page: 100 }))
-        assert.equal(afterDelete.total, 48)
-        assert.equal(afterDelete.items.length, 48)
+        assert.equal(afterDelete.total, 96)
+        assert.equal(afterDelete.items.length, 96)
     })
 })
 
@@ -265,8 +275,8 @@ describe("catalog: product details, specs and admin editing", () => {
 
     test("admin product list contains description, specs and category id", async () => {
         const products = expectOk(await admin.get("/admin/products"))
-        assert.equal(products.length, 48)
-        assert.deepEqual(products.map((product) => product._id), Array.from({ length: 48 }, (_, index) => index + 1))
+        assert.equal(products.length, 96)
+        assert.deepEqual(products.map((product) => product._id), Array.from({ length: 96 }, (_, index) => index + 1))
 
         const phone = products.find((product) => product._id === 1)
         assert.ok(phone.description.length > 0)

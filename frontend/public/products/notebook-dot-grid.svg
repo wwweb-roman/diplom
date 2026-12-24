@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Блокнот Dot Grid">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="88" ry="9" fill="#16211d" opacity="0.08"/>
+  <rect x="136" y="58" width="140" height="196" rx="12" fill="#818b88"/>
+  <rect x="158" y="66" width="118" height="180" rx="4" fill="#ffffff"/>
+  <circle cx="182" cy="186" r="2.6" fill="#cfd6d2"/><circle cx="204" cy="186" r="2.6" fill="#cfd6d2"/><circle cx="226" cy="186" r="2.6" fill="#cfd6d2"/><circle cx="248" cy="186" r="2.6" fill="#cfd6d2"/><circle cx="182" cy="204" r="2.6" fill="#cfd6d2"/><circle cx="204" cy="204" r="2.6" fill="#cfd6d2"/><circle cx="226" cy="204" r="2.6" fill="#cfd6d2"/><circle cx="248" cy="204" r="2.6" fill="#cfd6d2"/><circle cx="182" cy="222" r="2.6" fill="#cfd6d2"/><circle cx="204" cy="222" r="2.6" fill="#cfd6d2"/><circle cx="226" cy="222" r="2.6" fill="#cfd6d2"/><circle cx="248" cy="222" r="2.6" fill="#cfd6d2"/>
+  <rect x="132" y="86" width="30" height="7" rx="3.5" fill="#16211d"/>
+  <rect x="132" y="112" width="30" height="7" rx="3.5" fill="#16211d"/>
+  <rect x="132" y="138" width="30" height="7" rx="3.5" fill="#16211d"/>
+  <rect x="132" y="164" width="30" height="7" rx="3.5" fill="#16211d"/>
+  <rect x="132" y="190" width="30" height="7" rx="3.5" fill="#16211d"/>
+  <rect x="132" y="216" width="30" height="7" rx="3.5" fill="#16211d"/>
+  <rect x="236" y="58" width="10" height="140" rx="5" fill="#ffd447"/>
+</svg>

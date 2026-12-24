@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Ночник «Облачко»">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="84" ry="9" fill="#16211d" opacity="0.08"/>
+  <circle cx="200" cy="156" r="94" fill="#ffd447" opacity="0.18"/>
+  <circle cx="152" cy="158" r="38" fill="#ffffff"/>
+  <circle cx="200" cy="134" r="48" fill="#ffffff"/>
+  <circle cx="250" cy="158" r="38" fill="#ffffff"/>
+  <rect x="134" y="158" width="134" height="42" rx="21" fill="#ffffff"/>
+  <circle cx="180" cy="164" r="5" fill="#16211d"/><circle cx="220" cy="164" r="5" fill="#16211d"/>
+  <path d="M190 176 C196 184 204 184 210 176" fill="none" stroke="#16211d" stroke-width="4" stroke-linecap="round"/>
+  <path d="M200 236 V256" stroke="#16211d" stroke-width="8" stroke-linecap="round"/>
+  <rect x="170" y="252" width="60" height="12" rx="6" fill="#16211d"/>
+  <path d="M292 100 L298 114 L312 120 L298 126 L292 140 L286 126 L272 120 L286 114 Z" fill="#ffd447"/>
+  <path d="M112 102 L116 112 L126 116 L116 120 L112 130 L108 120 L98 116 L108 112 Z" fill="#ffd447"/>
+</svg>

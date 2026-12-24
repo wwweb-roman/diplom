@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Мяч резиновый Jump 22 см">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="94" ry="9" fill="#16211d" opacity="0.08"/>
+  <circle cx="200" cy="164" r="92" fill="#8ec5e8"/>
+  <path d="M116 138 C152 158 248 158 284 138" fill="none" stroke="#ffffff" stroke-width="18"/>
+  <path d="M108 186 C148 204 252 204 292 186" fill="none" stroke="#ffd447" stroke-width="18"/>
+  <path d="M136 230 C170 244 230 244 264 230" fill="none" stroke="#ffffff" stroke-width="14" opacity="0.8"/>
+  <circle cx="200" cy="164" r="30" fill="#ffffff" opacity="0.92"/>
+  <path d="M200 142 L208 158 L226 160 L213 172 L216 190 L200 181 L184 190 L187 172 L174 160 L192 158 Z" fill="#ffd447"/>
+  <path d="M150 110 C166 92 188 84 210 86" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" opacity="0.45"/>
+</svg>

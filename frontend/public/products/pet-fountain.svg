@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Поилка-фонтан Fountain">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="86" ry="9" fill="#16211d" opacity="0.08"/>
+  <rect x="138" y="186" width="124" height="54" rx="24" fill="#ffffff" stroke="#cfd6d2" stroke-width="5"/>
+  <ellipse cx="200" cy="186" rx="62" ry="18" fill="#8ec5e8"/>
+  <ellipse cx="200" cy="186" rx="42" ry="11" fill="#b7d8cb"/>
+  <rect x="186" y="126" width="28" height="60" rx="10" fill="#cfd6d2"/>
+  <ellipse cx="200" cy="124" rx="40" ry="14" fill="#ffffff" stroke="#cfd6d2" stroke-width="4"/>
+  <ellipse cx="200" cy="122" rx="24" ry="8" fill="#8ec5e8"/>
+  <path d="M232 132 C246 146 246 166 234 178" fill="none" stroke="#8ec5e8" stroke-width="6" stroke-linecap="round"/>
+  <path d="M168 132 C154 146 154 166 166 178" fill="none" stroke="#8ec5e8" stroke-width="6" stroke-linecap="round" opacity="0.75"/>
+  <path d="M188 190 C188 204 212 204 212 190 Z" fill="#ffffff" opacity="0.6"/>
+  <circle cx="276" cy="116" r="6" fill="#8ec5e8" opacity="0.7"/><circle cx="290" cy="98" r="4" fill="#8ec5e8" opacity="0.6"/>
+</svg>

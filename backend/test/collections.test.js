@@ -52,7 +52,7 @@ describe("home collections: public banners and admin management", () => {
         }
 
         // Новинки — три самых новых товара, скидки — с максимальным процентом
-        assert.deepEqual(collections[1].preview_products.map((p) => p._id), [48, 47, 46])
+        assert.deepEqual(collections[1].preview_products.map((p) => p._id), [96, 95, 94])
         assert.deepEqual(collections[2].preview_products.map((p) => p._id), [6, 4, 16])
 
         // Количество товаров до 2 000 ₽ совпадает с фильтром каталога
@@ -68,7 +68,7 @@ describe("home collections: public banners and admin management", () => {
         const collections = expectOk(await guest.get("/collections"))
         const hits = collections.find((item) => item.rule === "hit")
         assert.deepEqual(hits.preview_products.slice(0, 2).map((product) => product._id), [12, 7])
-        assert.equal(hits.products_count, 48)
+        assert.equal(hits.products_count, 96)
     })
 
     test("admin collections routes are closed for guests and regular users", async () => {
@@ -100,7 +100,7 @@ describe("home collections: public banners and admin management", () => {
         const sports = created.find((item) => item.title === "Для спорта")
         assert.ok(sports)
         assert.equal(sports.filter_value, null, "filter_value is ignored for non-price rules")
-        assert.equal(sports.products_count, 34)
+        assert.equal(sports.products_count, 69)
         assert.equal(sports.preview_products.length, 3)
         assert.equal(created[4]._id, sports._id, "new collection goes last by sort_order")
 

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Скетчбук Artist A4">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="96" ry="9" fill="#16211d" opacity="0.08"/>
+  <rect x="118" y="76" width="164" height="176" rx="10" fill="#ffffff" stroke="#cfd6d2" stroke-width="5"/>
+  <rect x="110" y="96" width="26" height="6" rx="3" fill="#16211d"/>
+  <rect x="110" y="126" width="26" height="6" rx="3" fill="#16211d"/>
+  <rect x="110" y="156" width="26" height="6" rx="3" fill="#16211d"/>
+  <rect x="110" y="186" width="26" height="6" rx="3" fill="#16211d"/>
+  <rect x="110" y="216" width="26" height="6" rx="3" fill="#16211d"/>
+  <rect x="110" y="240" width="26" height="6" rx="3" fill="#16211d"/>
+  <path d="M170 206 C190 176 224 150 266 120" fill="none" stroke="#0e5c44" stroke-width="7" stroke-linecap="round"/>
+  <path d="M158 220 C176 190 208 162 250 132" fill="none" stroke="#ffd447" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+  <g transform="rotate(38 286 122)">
+  <rect x="272" y="48" width="26" height="112" rx="5" fill="#ffd447"/>
+  <path d="M272 160 H298 L285 190 Z" fill="#e9dfcf"/>
+  <path d="M278 178 L285 190 L292 178 Z" fill="#16211d"/>
+  <rect x="272" y="48" width="26" height="18" rx="5" fill="#c53a2f"/>
+  </g>
+</svg>

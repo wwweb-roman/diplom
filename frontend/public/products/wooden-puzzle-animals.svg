@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Деревянный пазл «Животные»">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="102" ry="9" fill="#16211d" opacity="0.08"/>
+  <rect x="100" y="76" width="200" height="164" rx="18" fill="#e2cba5"/>
+  <rect x="114" y="90" width="84" height="62" rx="10" fill="#ffffff"/>
+  <rect x="202" y="90" width="84" height="62" rx="10" fill="#ffffff"/>
+  <rect x="114" y="156" width="84" height="70" rx="10" fill="#ffffff"/>
+  <rect x="202" y="156" width="84" height="70" rx="10" fill="#ffffff"/>
+  <circle cx="156" cy="118" r="17" fill="#7d9a70"/><circle cx="142" cy="104" r="7" fill="#7d9a70"/><circle cx="170" cy="104" r="7" fill="#7d9a70"/>
+  <circle cx="150" cy="114" r="3" fill="#16211d"/><circle cx="162" cy="114" r="3" fill="#16211d"/>
+  <circle cx="244" cy="122" r="18" fill="#d9b27a"/>
+  <path d="M228 108 L234 88 L248 104 M244 104 L258 88 L262 110" fill="#d9b27a"/>
+  <circle cx="238" cy="120" r="3" fill="#16211d"/><circle cx="250" cy="120" r="3" fill="#16211d"/>
+  <path d="M240 130 H248 L244 136 Z" fill="#16211d"/>
+  <circle cx="156" cy="190" r="20" fill="#8ec5e8"/><path d="M146 188 C152 178 162 178 168 188" fill="none" stroke="#4a6fa5" stroke-width="5" stroke-linecap="round"/>
+  <path d="M244 196 C244 176 264 176 264 196 C264 212 244 218 244 196 Z" fill="#e8a0ab"/><path d="M226 214 C230 198 244 190 258 190" fill="none" stroke="#e8a0ab" stroke-width="7" stroke-linecap="round"/>
+</svg>

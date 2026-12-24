@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Корм для собак «Говядина» 3 кг">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="86" ry="9" fill="#16211d" opacity="0.08"/>
+  <path d="M146 82 L254 82 L272 248 H128 Z" fill="#c53a2f"/>
+  <path d="M146 82 L160 62 H240 L254 82 Z" fill="#9d2b22"/>
+  <rect x="156" y="108" width="88" height="58" rx="14" fill="#ffffff" opacity="0.92"/>
+  <path d="M180 126 C176 116 188 114 194 122 C200 114 214 116 210 126 L212 140 C212 150 200 154 194 150 C182 154 174 148 176 140 Z" fill="#8a5a3c"/>
+  <circle cx="186" cy="132" r="3" fill="#ffffff"/><circle cx="204" cy="132" r="3" fill="#ffffff"/>
+  <ellipse cx="195" cy="142" rx="6" ry="4.5" fill="#16211d"/>
+  <path d="M176 184 C182 174 194 174 196 184 C198 174 210 174 216 184 C220 194 208 198 196 190 C184 198 172 194 176 184 Z" fill="#ffd447"/>
+  <rect x="164" y="212" width="72" height="9" rx="4.5" fill="#ffffff" opacity="0.8"/>
+  <rect x="176" y="230" width="48" height="7" rx="3.5" fill="#ffffff" opacity="0.5"/>
+</svg>

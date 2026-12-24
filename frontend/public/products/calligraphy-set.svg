@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Набор для каллиграфии">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="94" ry="9" fill="#16211d" opacity="0.08"/>
+  <rect x="132" y="132" width="76" height="96" rx="16" fill="#16211d"/>
+  <rect x="152" y="112" width="36" height="24" rx="6" fill="#cfd6d2"/>
+  <rect x="140" y="162" width="60" height="42" rx="8" fill="#ffd447"/>
+  <path d="M156 184 H184 M156 194 H174" stroke="#16211d" stroke-width="4" stroke-linecap="round"/>
+  <path d="M230 66 C264 108 258 156 232 188 C218 160 208 120 230 66 Z" fill="#ffffff" stroke="#16211d" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M230 78 V184" stroke="#16211d" stroke-width="4" stroke-linecap="round"/>
+  <path d="M264 196 C296 190 310 166 318 144" fill="none" stroke="#0e5c44" stroke-width="6" stroke-linecap="round"/>
+</svg>

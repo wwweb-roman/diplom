@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Игрушка-мышка для кошек">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="72" ry="9" fill="#16211d" opacity="0.08"/>
+  <path d="M150 182 C158 214 194 236 226 230 C256 224 276 200 270 174 C264 148 230 140 198 146 C172 150 146 160 150 182 Z" fill="#cfd6d2"/>
+  <ellipse cx="238" cy="176" rx="44" ry="38" fill="#cfd6d2"/>
+  <circle cx="208" cy="136" r="24" fill="#cfd6d2"/><circle cx="260" cy="142" r="22" fill="#cfd6d2"/>
+  <circle cx="208" cy="138" r="12" fill="#e8a0ab"/><circle cx="260" cy="144" r="11" fill="#e8a0ab"/>
+  <circle cx="228" cy="172" r="5" fill="#16211d"/><circle cx="252" cy="174" r="5" fill="#16211d"/>
+  <circle cx="242" cy="188" r="5" fill="#e8a0ab"/>
+  <path d="M238 194 C230 206 244 212 254 206" fill="none" stroke="#16211d" stroke-width="3" stroke-linecap="round"/>
+  <path d="M170 206 C132 196 110 170 104 132 C102 114 116 102 130 112 C142 122 136 136 128 140" fill="none" stroke="#e8a0ab" stroke-width="8" stroke-linecap="round"/>
+  <path d="M190 200 L184 232 M214 202 L220 234" stroke="#16211d" stroke-width="4" stroke-linecap="round" opacity="0.3"/>
+  <path d="M286 80 C296 98 294 114 282 126 C270 114 270 98 286 80 Z" fill="#7d9a70" opacity="0.65"/>
+</svg>

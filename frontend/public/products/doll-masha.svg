@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Кукла Маша в наряде">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="72" ry="9" fill="#16211d" opacity="0.08"/>
+  <circle cx="200" cy="106" r="50" fill="#8a5a3c"/>
+  <circle cx="200" cy="120" r="34" fill="#f6d9c4"/>
+  <path d="M166 112 C176 84 224 84 234 112 C218 100 182 100 166 112 Z" fill="#8a5a3c"/>
+  <circle cx="188" cy="122" r="4" fill="#16211d"/><circle cx="212" cy="122" r="4" fill="#16211d"/>
+  <path d="M192 134 C196 140 204 140 208 134" fill="none" stroke="#c53a2f" stroke-width="4" stroke-linecap="round"/>
+  <path d="M166 158 H234 L256 248 H144 Z" fill="#e8a0ab"/>
+  <path d="M166 158 L146 118 M234 158 L254 118" stroke="#f6d9c4" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="200" cy="186" r="12" fill="#ffffff" opacity="0.7"/>
+  <rect x="186" y="248" width="14" height="24" rx="6" fill="#e8a0ab"/>
+  <rect x="200" y="248" width="14" height="24" rx="6" fill="#e8a0ab"/>
+  <circle cx="196" cy="78" r="10" fill="#ffd447"/>
+  <path d="M152 94 C156 72 172 62 190 60" fill="none" stroke="#ffd447" stroke-width="8" stroke-linecap="round"/>
+</svg>

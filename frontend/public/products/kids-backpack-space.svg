@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Рюкзак школьный Space">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="94" ry="9" fill="#16211d" opacity="0.08"/>
+  <path d="M168 96 C168 52 232 52 232 96" fill="none" stroke="#16211d" stroke-width="10" stroke-linecap="round"/>
+  <rect x="136" y="88" width="128" height="164" rx="38" fill="#4a6fa5"/>
+  <rect x="154" y="176" width="92" height="56" rx="18" fill="#8ec5e8"/>
+  <path d="M170 202 H230" stroke="#16211d" stroke-width="5" stroke-linecap="round" opacity="0.4"/>
+  <rect x="180" y="116" width="40" height="40" rx="12" fill="#ffffff" opacity="0.9"/>
+  <path d="M200 126 L208 146 L196 154 L192 140 Z" fill="#c53a2f"/>
+  <circle cx="197" cy="137" r="3" fill="#8ec5e8"/>
+  <path d="M136 128 C116 140 110 176 118 214" fill="none" stroke="#4a6fa5" stroke-width="18" stroke-linecap="round"/>
+  <path d="M264 128 C284 140 290 176 282 214" fill="none" stroke="#4a6fa5" stroke-width="18" stroke-linecap="round"/>
+  <rect x="190" y="244" width="20" height="16" rx="5" fill="#ffd447"/>
+</svg>

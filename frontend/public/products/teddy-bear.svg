@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Плюшевый мишка Тёпа">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="86" ry="9" fill="#16211d" opacity="0.08"/>
+  <circle cx="152" cy="92" r="28" fill="#8a5a3c"/><circle cx="248" cy="92" r="28" fill="#8a5a3c"/>
+  <circle cx="152" cy="92" r="14" fill="#d9b27a"/><circle cx="248" cy="92" r="14" fill="#d9b27a"/>
+  <ellipse cx="200" cy="196" rx="66" ry="66" fill="#8a5a3c"/>
+  <ellipse cx="200" cy="192" rx="38" ry="42" fill="#d9b27a"/>
+  <circle cx="200" cy="122" r="58" fill="#8a5a3c"/>
+  <ellipse cx="200" cy="142" rx="28" ry="22" fill="#d9b27a"/>
+  <circle cx="182" cy="112" r="7" fill="#16211d"/><circle cx="218" cy="112" r="7" fill="#16211d"/>
+  <circle cx="184" cy="110" r="2.5" fill="#ffffff"/><circle cx="216" cy="110" r="2.5" fill="#ffffff"/>
+  <ellipse cx="200" cy="132" rx="8" ry="6" fill="#16211d"/>
+  <path d="M200 138 C194 148 188 148 184 144 M200 138 C206 148 212 148 216 144" fill="none" stroke="#16211d" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="132" cy="190" rx="24" ry="38" fill="#8a5a3c" transform="rotate(24 132 190)"/>
+  <ellipse cx="268" cy="190" rx="24" ry="38" fill="#8a5a3c" transform="rotate(-24 268 190)"/>
+  <ellipse cx="166" cy="250" rx="28" ry="18" fill="#8a5a3c"/><ellipse cx="234" cy="250" rx="28" ry="18" fill="#8a5a3c"/>
+  <ellipse cx="166" cy="250" rx="14" ry="9" fill="#d9b27a"/><ellipse cx="234" cy="250" rx="14" ry="9" fill="#d9b27a"/>
+  <path d="M188 174 H212" stroke="#ffd447" stroke-width="8" stroke-linecap="round"/>
+</svg>

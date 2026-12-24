@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Машинка на радиоуправлении Racer">
+  <rect width="400" height="300" fill="#f4f7f3"/>
+  <circle cx="200" cy="148" r="116" fill="#e3f0ea"/>
+  <ellipse cx="200" cy="264" rx="112" ry="9" fill="#16211d" opacity="0.08"/>
+  <path d="M120 176 C126 148 150 138 178 136 L210 100 C230 88 270 90 292 108 L308 138 C326 144 334 158 330 176 Z" fill="#c53a2f"/>
+  <path d="M200 134 L222 108 C238 100 258 100 274 112 L286 134 Z" fill="#ffffff" opacity="0.8"/>
+  <rect x="108" y="168" width="230" height="14" rx="7" fill="#16211d"/>
+  <path d="M288 118 L326 110 L330 124 L296 130 Z" fill="#ffd447"/>
+  <circle cx="158" cy="196" r="34" fill="#16211d"/><circle cx="158" cy="196" r="17" fill="#cfd6d2"/><circle cx="158" cy="196" r="7" fill="#16211d"/>
+  <circle cx="288" cy="196" r="34" fill="#16211d"/><circle cx="288" cy="196" r="17" fill="#cfd6d2"/><circle cx="288" cy="196" r="7" fill="#16211d"/>
+  <rect x="242" y="150" width="24" height="9" rx="4.5" fill="#ffd447"/>
+</svg>
