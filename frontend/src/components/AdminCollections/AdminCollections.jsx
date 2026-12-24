@@ -1,5 +1,5 @@
 import styled from "styled-components"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
 import { Loader } from "../Loader/Loader"
 import { AutocompleteInput } from "../AutocompleteInput/AutocompleteInput"
@@ -7,8 +7,10 @@ import TagSVG from "../../assets/svg/tag.svg?react"
 import { deleteAdminData, postAdminData, putAdminData } from "../../api"
 import { actionAdminData } from "../../actions"
 import { selectorAdminData } from "../../selectors"
+import { useModalFocusTrap } from "../../hooks"
 import {
     formatPrice,
+    filterUnusedSuggestions,
     COLLECTION_TITLE_SUGGESTIONS,
     COLLECTION_SUBTITLE_SUGGESTIONS,
     COLLECTION_BADGE_SUGGESTIONS
@@ -66,6 +68,16 @@ const AdminCollectionsContainer = ({ className }) => {
     const [listError, setListError] = useState("")
     const [saving, setSaving] = useState(false)
     const [deletingId, setDeletingId] = useState(null)
+    const dialogRef = useRef(null)
+
+    const closeForm = () => {
+        if (saving) return
+        setFormOpen(false)
+        setFormError("")
+    }
+
+    // Доступность модалки: Escape закрывает (если не идёт сохранение), Tab ходит по кругу
+    useModalFocusTrap(dialogRef, closeForm, formOpen)
 
     if (!Array.isArray(collections)) return <Loader />
 
@@ -85,11 +97,23 @@ const AdminCollectionsContainer = ({ className }) => {
         setFormOpen(true)
     }
 
-    const closeForm = () => {
-        if (saving) return
-        setFormOpen(false)
-        setFormError("")
-    }
+    // Не подсказываем названия, подзаголовки и бейджи, которые уже есть у других подборок
+    const otherCollections = collections.filter((item) => !editing || item._id !== editing._id)
+    const titleSuggestions = filterUnusedSuggestions(
+        COLLECTION_TITLE_SUGGESTIONS,
+        otherCollections.map((item) => item.title),
+        form.title
+    )
+    const subtitleSuggestions = filterUnusedSuggestions(
+        COLLECTION_SUBTITLE_SUGGESTIONS,
+        otherCollections.map((item) => item.subtitle),
+        form.subtitle
+    )
+    const badgeSuggestions = filterUnusedSuggestions(
+        COLLECTION_BADGE_SUGGESTIONS,
+        otherCollections.map((item) => item.badge_text),
+        form.badge_text
+    )
 
     const handleSubmit = async (event) => {
         event.preventDefault()
@@ -238,6 +262,7 @@ const AdminCollectionsContainer = ({ className }) => {
                     role="dialog"
                     aria-modal="true"
                     aria-label={editing ? "Редактирование подборки" : "Новая подборка"}
+                    ref={dialogRef}
                     onClick={(event) => { if (event.target === event.currentTarget) closeForm() }}
                 >
                     <form className="modal-card" onSubmit={handleSubmit} noValidate>
@@ -252,7 +277,7 @@ const AdminCollectionsContainer = ({ className }) => {
                                 value={form.title}
                                 onChange={(event) => setField("title", event.target.value)}
                                 placeholder="Например, Хиты продаж"
-                                suggestions={COLLECTION_TITLE_SUGGESTIONS}
+                                suggestions={titleSuggestions}
                                 listboxLabel="Названия подборок"
                                 icon={<TagSVG />}
                             />
@@ -267,7 +292,7 @@ const AdminCollectionsContainer = ({ className }) => {
                                 value={form.subtitle}
                                 onChange={(event) => setField("subtitle", event.target.value)}
                                 placeholder="Короткое описание подборки"
-                                suggestions={COLLECTION_SUBTITLE_SUGGESTIONS}
+                                suggestions={subtitleSuggestions}
                                 listboxLabel="Подзаголовки подборок"
                                 icon={<TagSVG />}
                             />
@@ -283,7 +308,7 @@ const AdminCollectionsContainer = ({ className }) => {
                                     value={form.badge_text}
                                     onChange={(event) => setField("badge_text", event.target.value)}
                                     placeholder="Например, Выгодно"
-                                    suggestions={COLLECTION_BADGE_SUGGESTIONS}
+                                    suggestions={badgeSuggestions}
                                     listboxLabel="Тексты бейджей"
                                     icon={<TagSVG />}
                                 />

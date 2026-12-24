@@ -208,7 +208,7 @@ describe("AdminCollections", () => {
         expect(screen.queryByText("Товары до 2 000 ₽")).not.toBeInTheDocument()
     })
 
-    it("suggests collection title, subtitle and badge templates while typing", async () => {
+    it("suggests only unused collection title, subtitle and badge templates", async () => {
         const user = userEvent.setup()
         renderAdminCollections()
 
@@ -217,9 +217,15 @@ describe("AdminCollections", () => {
 
         const titleInput = within(dialog).getByRole("combobox", { name: "Название" })
         await user.type(titleInput, "Хит")
+        // «Хиты продаж» уже есть в списке подборок — такая подсказка не предлагается
+        expect(within(dialog).queryByRole("listbox", { name: "Названия подборок" })).not.toBeInTheDocument()
+
+        await user.clear(titleInput)
+        await user.type(titleInput, "Выбор")
         const titlesList = within(dialog).getByRole("listbox", { name: "Названия подборок" })
-        await user.click(within(titlesList).getByRole("option", { name: /Хиты продаж/ }))
-        expect(titleInput).toHaveValue("Хиты продаж")
+        expect(within(titlesList).queryByRole("option", { name: /Хиты продаж/ })).not.toBeInTheDocument()
+        await user.click(within(titlesList).getByRole("option", { name: /Выбор покупателей/ }))
+        expect(titleInput).toHaveValue("Выбор покупателей")
 
         const subtitleInput = within(dialog).getByRole("combobox", { name: "Подзаголовок" })
         await user.type(subtitleInput, "Свеж")
@@ -232,5 +238,26 @@ describe("AdminCollections", () => {
         const badgesList = within(dialog).getByRole("listbox", { name: "Тексты бейджей" })
         await user.click(within(badgesList).getByRole("option", { name: "Новинка" }))
         expect(badgeInput).toHaveValue("Новинка")
+    })
+
+    it("traps focus inside the modal, closes on Escape and returns focus to the opener", async () => {
+        const user = userEvent.setup()
+        renderAdminCollections()
+
+        const openButton = screen.getByRole("button", { name: "Добавить подборку" })
+        await user.click(openButton)
+        const dialog = screen.getByRole("dialog", { name: "Новая подборка" })
+        const titleInput = within(dialog).getByLabelText("Название")
+        expect(titleInput).toHaveFocus()
+
+        await user.tab({ shift: true })
+        expect(within(dialog).getByRole("button", { name: "Создать" })).toHaveFocus()
+
+        await user.tab()
+        expect(titleInput).toHaveFocus()
+
+        await user.keyboard("{Escape}")
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+        expect(openButton).toHaveFocus()
     })
 })

@@ -1,5 +1,5 @@
 import styled from "styled-components"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import { yupResolver } from "@hookform/resolvers/yup"
 import * as yup from "yup"
@@ -9,6 +9,7 @@ import { ErrorMessage } from "../ErrorMessage/ErrorMessage"
 import { FormAutocomplete } from "../AutocompleteInput/AutocompleteInput"
 import { Loader } from "../Loader/Loader"
 import DiscountSVG from "../../assets/svg/discount.svg?react"
+import { useModalFocusTrap } from "../../hooks"
 import { deleteAdminData, postAdminData, putAdminData } from "../../api"
 import { actionAdminData } from "../../actions"
 import { selectorAdminData } from "../../selectors"
@@ -86,6 +87,15 @@ const PromoModal = ({ promo, onClose, onSaved }) => {
     const isEdit = Boolean(promo)
     const [loading, setLoading] = useState(false)
     const [serverError, setServerError] = useState("")
+    const modalRef = useRef(null)
+
+    const handleClose = () => {
+        if (loading) return
+        onClose()
+    }
+
+    // Доступность модалки: Escape закрывает (если не идёт сохранение), Tab ходит по кругу
+    useModalFocusTrap(modalRef, handleClose, true)
 
     const {
         register,
@@ -131,7 +141,7 @@ const PromoModal = ({ promo, onClose, onSaved }) => {
     }
 
     return (
-        <div className="promo-modal" role="dialog" aria-modal="true" aria-label={isEdit ? "Редактирование промокода" : "Новый промокод"}>
+        <div className="promo-modal" role="dialog" aria-modal="true" aria-label={isEdit ? "Редактирование промокода" : "Новый промокод"} ref={modalRef}>
             <form className="modal-card" onSubmit={handleSubmit(onSubmit)} noValidate>
                 <div className="modal-head">
                     <h3>{isEdit ? `Промокод ${promo.code}` : "Новый промокод"}</h3>
@@ -183,7 +193,7 @@ const PromoModal = ({ promo, onClose, onSaved }) => {
                 {serverError && <p className="server-error" role="alert">{serverError}</p>}
 
                 <div className="modal-actions">
-                    <button type="button" className="cancel-btn" onClick={onClose} disabled={loading}>Отмена</button>
+                    <button type="button" className="cancel-btn" onClick={handleClose} disabled={loading}>Отмена</button>
                     <button type="submit" className="save-btn" disabled={loading}>
                         {loading ? "Сохраняем…" : "Сохранить"}
                     </button>

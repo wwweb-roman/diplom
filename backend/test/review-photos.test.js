@@ -110,6 +110,14 @@ describe("review photos: upload, limits, editing and cleanup", () => {
         }))
         expectError(tooLarge, 413, "Каждое фото должно быть не больше 5 МБ")
 
+        // Подмена MIME: HTML-файл с заявленным image/png отклоняется по сигнатуре
+        const fakeImage = await demo.postForm("/product/3/reviews", buildReviewForm({
+            rating: 5,
+            text: "Поддельное фото",
+            photos: [makeFile(Buffer.from("<html><script>alert(1)</script></html>"), "image/png", "fake.png")]
+        }))
+        expectError(fakeImage, 400, "Можно загрузить только настоящие изображения JPG, PNG или WebP")
+
         // Ошибка валидации отзыва после загрузки файла не должна оставлять файл на диске
         const badRating = await demo.postForm("/product/3/reviews", buildReviewForm({
             rating: 6,

@@ -6,7 +6,7 @@ import * as yup from "yup"
 import { useDispatch, useSelector } from "react-redux"
 import { useNavigate } from "react-router"
 import { putProfile, putProfilePassword, getOrders } from "../../api"
-import { Loader, ErrorMessage, FormAutocomplete } from "../../components"
+import { Loader, ErrorMessage, FormAutocomplete, PasswordInput } from "../../components"
 import UserSVG from "../../assets/svg/user.svg?react"
 import { actionUser } from "../../actions"
 import { selectorUser } from "../../selectors"
@@ -246,17 +246,17 @@ const ProfileContainer = ({ className }) => {
                         <form className="form" onSubmit={passwordForm.handleSubmit(onChangePassword)} noValidate>
                             <div className="field">
                                 <label htmlFor="current-password">Текущий пароль</label>
-                                <input id="current-password" type="password" autoComplete="current-password" {...passwordForm.register("current_password")} />
+                                <PasswordInput id="current-password" autoComplete="current-password" {...passwordForm.register("current_password")} />
                                 {passwordErrors.current_password && <ErrorMessage errorMessage={passwordErrors.current_password.message} />}
                             </div>
                             <div className="field">
                                 <label htmlFor="new-password">Новый пароль</label>
-                                <input id="new-password" type="password" autoComplete="new-password" {...passwordForm.register("new_password")} />
+                                <PasswordInput id="new-password" autoComplete="new-password" {...passwordForm.register("new_password")} />
                                 {passwordErrors.new_password && <ErrorMessage errorMessage={passwordErrors.new_password.message} />}
                             </div>
                             <div className="field">
                                 <label htmlFor="confirm-password">Повторите новый пароль</label>
-                                <input id="confirm-password" type="password" autoComplete="new-password" {...passwordForm.register("confirm_password")} />
+                                <PasswordInput id="confirm-password" autoComplete="new-password" {...passwordForm.register("confirm_password")} />
                                 {passwordErrors.confirm_password && <ErrorMessage errorMessage={passwordErrors.confirm_password.message} />}
                             </div>
 

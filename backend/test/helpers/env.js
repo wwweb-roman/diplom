@@ -21,6 +21,11 @@ const buildTestDatabaseUrl = () => {
 
 const testDatabaseUrl = buildTestDatabaseUrl()
 
+// Тестовый режим: отключает rate limiting и Secure-cookie, задаёт отдельный JWT-секрет
+process.env.NODE_ENV = "test"
+process.env.JWT_SECRET = "diplom-test-jwt-secret-not-for-production-use"
+process.env.JWT_EXPIRES_IN = "7d"
+
 // Подменяем DATABASE_URL до первого require("../../db"): пул создаётся при загрузке модуля
 process.env.DATABASE_URL = testDatabaseUrl
 

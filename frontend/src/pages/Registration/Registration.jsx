@@ -7,8 +7,9 @@ import { AuthRegister } from "../../components"
 const RegisterSchema = yup.object().shape({
     name: yup
         .string()
+        .trim()
         .required("Заполните имя")
-        .matches(/^[a-zA-Zа-яА-ЯёЁ\s]+$/, "Неверное имя. Допускаются буквы")
+        .matches(/^[a-zA-Zа-яА-ЯёЁ\s-]+$/, "Неверное имя. Допускаются буквы, пробел и дефис")
         .min(3, "Неверное имя. Допускается минимум 3 символа")
         .max(20, "Неверное имя. Допускается максимум 20 символов"),
     login: yup
@@ -26,9 +27,8 @@ const RegisterSchema = yup.object().shape({
     password: yup
         .string()
         .required("Заполните пароль")
-        .matches(/^\w+$/, "Неверный пароль. Допускаются буквы и цифры")
-        .min(3, "Неверный пароль. Допускается минимум 3 символа")
-        .max(20, "Неверный пароль. Допускается максимум 20 символов")
+        .min(6, "Пароль должен быть от 6 до 60 символов")
+        .max(60, "Пароль должен быть от 6 до 60 символов")
 })
 
 const htmlInfo = { formTitle: "Регистрация", pageToOtherForm: "login", btnTitle: "Зарегистрироваться", linkTitle: "Авторизоваться" }

@@ -201,4 +201,26 @@ describe("AdminPromoCodes", () => {
         expect(codeInput).toHaveValue("SALE20")
         expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
     })
+
+    it("closes the modal on Escape and traps focus inside it", async () => {
+        const user = userEvent.setup()
+        renderPromoCodes()
+
+        const openButton = screen.getByRole("button", { name: "Добавить промокод" })
+        await user.click(openButton)
+
+        const dialog = screen.getByRole("dialog", { name: "Новый промокод" })
+        const codeInput = within(dialog).getByLabelText("Код")
+        expect(codeInput).toHaveFocus()
+
+        await user.tab({ shift: true })
+        expect(within(dialog).getByRole("button", { name: "Сохранить" })).toHaveFocus()
+
+        await user.tab()
+        expect(codeInput).toHaveFocus()
+
+        await user.keyboard("{Escape}")
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+        expect(openButton).toHaveFocus()
+    })
 })

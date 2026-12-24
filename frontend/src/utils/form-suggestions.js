@@ -207,8 +207,27 @@ export const COLLECTION_TITLE_SUGGESTIONS = [
     { value: "Скидки недели", label: "Скидки недели", hint: "правило «Скидки»" },
     { value: "Товары до 2 000 ₽", label: "Товары до 2 000 ₽", hint: "правило «До цены»" },
     { value: "Выбор покупателей", label: "Выбор покупателей", hint: "подборка" },
-    { value: "Подарки и идеи", label: "Подарки и идеи", hint: "подборка" }
+    { value: "Подарки и идеи", label: "Подарки и идеи", hint: "подборка" },
+    { value: "Подарки близким", label: "Подарки близким", hint: "подборка" },
+    { value: "Товары для дома", label: "Товары для дома", hint: "подборка" },
+    { value: "Красота и уход", label: "Красота и уход", hint: "подборка" },
+    { value: "Всё для спорта", label: "Всё для спорта", hint: "подборка" }
 ]
+
+// Убирает из подсказок значения, которые уже заняты другими записями или совпадают с текущим вводом,
+// чтобы в админке не предлагать создать подборку с уже существующим названием/подзаголовком/бейджем.
+export const filterUnusedSuggestions = (suggestions = [], existingValues = [], currentValue = "") => {
+    const normalize = (value) => String(value ?? "").trim().toLowerCase().replace(/ё/g, "е")
+    const existing = new Set((Array.isArray(existingValues) ? existingValues : []).map(normalize).filter(Boolean))
+    const current = normalize(currentValue)
+
+    return (Array.isArray(suggestions) ? suggestions : []).filter((item) => {
+        const value = normalize(typeof item === "string" ? item : item?.value)
+        if (!value) return false
+        if (current && value === current) return false
+        return !existing.has(value)
+    })
+}
 
 export const COLLECTION_SUBTITLE_SUGGESTIONS = [
     "То, что покупают чаще всего",

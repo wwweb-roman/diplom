@@ -52,27 +52,31 @@ describe("Login page", () => {
 
         await user.click(screen.getByRole("button", { name: "Войти" }))
 
-        expect(await screen.findByText("Заполните логин")).toBeInTheDocument()
+        expect(await screen.findByText("Заполните логин или e-mail")).toBeInTheDocument()
         expect(screen.getByText("Заполните пароль")).toBeInTheDocument()
         expect(postAuth).not.toHaveBeenCalled()
     })
 
-    it("validates login and password format and length", async () => {
+    it("validates login or e-mail and password length", async () => {
         const user = userEvent.setup()
         renderAuth()
 
-        await user.type(screen.getByLabelText("Логин"), "ab!")
+        await user.type(screen.getByLabelText("Логин или e-mail"), "ab!")
         await user.type(screen.getByLabelText("Пароль"), "1")
         await user.click(screen.getByRole("button", { name: "Войти" }))
 
-        expect(await screen.findByText("Неверный логин. Допускаются буквы и цифры")).toBeInTheDocument()
-        expect(screen.getByText("Неверный пароль. Допускается минимум 3 символа")).toBeInTheDocument()
+        expect(await screen.findByText("Неверный логин или e-mail")).toBeInTheDocument()
+        expect(screen.getByText("Пароль должен быть от 6 до 60 символов")).toBeInTheDocument()
 
-        await user.clear(screen.getByLabelText("Логин"))
-        await user.type(screen.getByLabelText("Логин"), "ab")
+        await user.clear(screen.getByLabelText("Логин или e-mail"))
+        await user.type(screen.getByLabelText("Логин или e-mail"), "not-an-email@")
         await user.click(screen.getByRole("button", { name: "Войти" }))
+        expect(await screen.findByText("Неверный логин или e-mail")).toBeInTheDocument()
 
-        expect(await screen.findByText("Неверный логин. Допускается минимум 3 символа")).toBeInTheDocument()
+        await user.clear(screen.getByLabelText("Логин или e-mail"))
+        await user.type(screen.getByLabelText("Логин или e-mail"), "ab")
+        await user.click(screen.getByRole("button", { name: "Войти" }))
+        expect(await screen.findByText("Неверный логин или e-mail")).toBeInTheDocument()
         expect(postAuth).not.toHaveBeenCalled()
     })
 
@@ -81,7 +85,7 @@ describe("Login page", () => {
         postAuth.mockResolvedValue({ error: "Invalid login or password", data: null, status: 200 })
         const { store } = renderAuth()
 
-        await user.type(screen.getByLabelText("Логин"), "demo")
+        await user.type(screen.getByLabelText("Логин или e-mail"), "demo")
         await user.type(screen.getByLabelText("Пароль"), "wrongpass")
         await user.click(screen.getByRole("button", { name: "Войти" }))
 
@@ -98,7 +102,7 @@ describe("Login page", () => {
         postAuth.mockRejectedValue(new Error("network"))
         renderAuth()
 
-        await user.type(screen.getByLabelText("Логин"), "demo")
+        await user.type(screen.getByLabelText("Логин или e-mail"), "demo")
         await user.type(screen.getByLabelText("Пароль"), "demo123")
         await user.click(screen.getByRole("button", { name: "Войти" }))
 
@@ -111,7 +115,7 @@ describe("Login page", () => {
         postAuth.mockResolvedValue({ error: null, data: demoUser, status: 200 })
         const { store } = renderAuth()
 
-        await user.type(screen.getByLabelText("Логин"), "demo")
+        await user.type(screen.getByLabelText("Логин или e-mail"), "demo")
         await user.type(screen.getByLabelText("Пароль"), "demo123")
         await user.click(screen.getByRole("button", { name: "Войти" }))
 
@@ -123,6 +127,36 @@ describe("Login page", () => {
         expect(postAuth).toHaveBeenCalledWith({ login: "demo", password: "demo123" })
         expect(getBasket).toHaveBeenCalledWith(2)
         expect(getFavorites).toHaveBeenCalledTimes(1)
+    })
+
+    it("logs in by e-mail and accepts a password with symbols", async () => {
+        const user = userEvent.setup()
+        const demoUser = { _id: 2, name: "Демо", login: "demo", email: "demo@shop.test", role: "2" }
+        postAuth.mockResolvedValue({ error: null, data: demoUser, status: 200 })
+        renderAuth()
+
+        await user.type(screen.getByLabelText("Логин или e-mail"), "demo@shop.test")
+        await user.type(screen.getByLabelText("Пароль"), "my!Pass#2026")
+        await user.click(screen.getByRole("button", { name: "Войти" }))
+
+        expect(await screen.findByText("Каталог магазина")).toBeInTheDocument()
+        expect(postAuth).toHaveBeenCalledWith({ login: "demo@shop.test", password: "my!Pass#2026" })
+    })
+
+    it("shows and hides the password with the toggle button", async () => {
+        const user = userEvent.setup()
+        renderAuth()
+
+        const passwordInput = screen.getByLabelText("Пароль")
+        expect(passwordInput).toHaveAttribute("type", "password")
+
+        await user.type(passwordInput, "secret1")
+        await user.click(screen.getByRole("button", { name: "Показать пароль" }))
+        expect(passwordInput).toHaveAttribute("type", "text")
+        expect(screen.getByRole("button", { name: "Скрыть пароль" })).toBeInTheDocument()
+
+        await user.click(screen.getByRole("button", { name: "Скрыть пароль" }))
+        expect(passwordInput).toHaveAttribute("type", "password")
     })
 
     it("switches between login and registration forms", async () => {
@@ -158,7 +192,7 @@ describe("Login page", () => {
         postAuth.mockResolvedValue({ error: null, data: demoUser, status: 200 })
         renderAuth()
 
-        const loginInput = screen.getByRole("combobox", { name: "Логин" })
+        const loginInput = screen.getByRole("combobox", { name: "Логин или e-mail" })
         await user.click(loginInput)
 
         const listbox = screen.getByRole("listbox", { name: "Сохранённые логины" })
@@ -263,6 +297,24 @@ describe("Registration page", () => {
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Пользователь с таким e-mail уже зарегистрирован")
         expect(screen.getByText("Регистрация")).toBeInTheDocument()
+    })
+
+    it("requires a 6+ character password on registration and allows symbols", async () => {
+        const user = userEvent.setup()
+        renderAuth("/registration")
+
+        const passwordInput = screen.getByLabelText("Пароль")
+        await user.type(passwordInput, "12345")
+        await user.click(screen.getByRole("button", { name: "Зарегистрироваться" }))
+        expect(await screen.findByText("Пароль должен быть от 6 до 60 символов")).toBeInTheDocument()
+        expect(postRegistr).not.toHaveBeenCalled()
+
+        await user.clear(passwordInput)
+        await user.type(passwordInput, "my!Pass")
+        await user.type(screen.getByLabelText("Имя"), "Анна")
+        await user.type(screen.getByLabelText("Логин"), "newuser")
+        await user.type(screen.getByLabelText("E-mail"), "anna@shop.test")
+        expect(passwordInput).toHaveValue("my!Pass")
     })
 
     it("suggests names and popular e-mail domains while registering", async () => {

@@ -6,6 +6,7 @@ import { createTestStore, renderWithProviders } from "../../test/utils"
 
 const renderModal = ({ type = "users", active = {}, categories = [], adminData = [] } = {}) => {
     const store = createTestStore({
+        showModalAdmin: true,
         activeEditableContent: active,
         listCategories: categories,
         adminData
@@ -61,5 +62,41 @@ describe("ModalAdminEntity: field autocomplete", () => {
 
         expect(imageInput).toHaveValue("/products/headphones-bass.svg")
         expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
+    })
+
+    it("focuses the first field, traps Tab and closes on Escape", async () => {
+        const user = userEvent.setup()
+        const { store } = renderModal({
+            type: "users",
+            active: { name: "", login: "", email: "", password: "", role: "" }
+        })
+
+        const dialog = screen.getByRole("dialog", { name: "Пользователь" })
+        const nameInput = within(dialog).getByLabelText("Имя")
+        expect(nameInput).toHaveFocus()
+
+        await user.tab({ shift: true })
+        expect(within(dialog).getByRole("button", { name: "Сохранить" })).toHaveFocus()
+
+        await user.tab()
+        expect(nameInput).toHaveFocus()
+
+        await user.keyboard("{Escape}")
+        expect(store.getState().product.showModalAdmin).toBe(false)
+    })
+
+    it("shows and hides the password for an admin-created user", async () => {
+        const user = userEvent.setup()
+        renderModal({
+            type: "users",
+            active: { name: "", login: "", email: "", password: "", role: "" }
+        })
+
+        const dialog = screen.getByRole("dialog", { name: "Пользователь" })
+        const passwordInput = within(dialog).getByLabelText("Пароль")
+        expect(passwordInput).toHaveAttribute("type", "password")
+
+        await user.click(within(dialog).getByRole("button", { name: "Показать пароль" }))
+        expect(passwordInput).toHaveAttribute("type", "text")
     })
 })

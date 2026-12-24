@@ -5,19 +5,28 @@ import * as yup from "yup"
 import { AuthRegister } from "../../components"
 
 
+const LOGIN_REGEX = /^\w{3,20}$/
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 const AuthSchema = yup.object().shape({
     login: yup
         .string()
-        .required("Заполните логин")
-        .matches(/^\w+$/, "Неверный логин. Допускаются буквы и цифры")
-        .min(3, "Неверный логин. Допускается минимум 3 символа")
-        .max(20, "Неверный логин. Допускается максимум 20 символов"),
+        .trim()
+        .required("Заполните логин или e-mail")
+        .test(
+            "login-or-email",
+            "Неверный логин или e-mail",
+            (value) => {
+                if (!value) return true
+                if (value.includes("@")) return value.length <= 100 && EMAIL_REGEX.test(value)
+                return LOGIN_REGEX.test(value)
+            }
+        ),
     password: yup
         .string()
         .required("Заполните пароль")
-        .matches(/^\w+$/, "Неверный пароль. Допускаются буквы и цифры")
-        .min(3, "Неверный пароль. Допускается минимум 3 символа")
-        .max(20, "Неверный пароль. Допускается максимум 20 символов")
+        .min(6, "Пароль должен быть от 6 до 60 символов")
+        .max(60, "Пароль должен быть от 6 до 60 символов")
 })
 
 const htmlInfo = { formTitle: "Авторизация", pageToOtherForm: "registration", btnTitle: "Войти",  linkTitle: "Зарегистрироваться", forgotPassword: true }

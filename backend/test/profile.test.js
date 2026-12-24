@@ -86,7 +86,7 @@ describe("profile: name and password", () => {
         assert.equal(res.json.data, null)
 
         const oldPassword = createClient(app.baseUrl)
-        expectError(await oldPassword.login("demo", "demo123"), 200, "Invalid login or password")
+        expectError(await oldPassword.login("demo", "demo123"), 401, "Invalid login or password")
 
         const newPassword = createClient(app.baseUrl)
         const logged = expectOk(await newPassword.login("demo", "newpass123"))

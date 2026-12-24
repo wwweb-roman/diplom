@@ -2,6 +2,7 @@ import styled from "styled-components"
 import { useNavigate, useLocation } from "react-router"
 import { ErrorMessage } from "../ErrorMessage/ErrorMessage"
 import { FormAutocomplete } from "../AutocompleteInput/AutocompleteInput"
+import { PasswordInput } from "../PasswordInput/PasswordInput"
 import { getBasket, getFavorites, postAuth, postRegistr } from "../../api"
 import { useDispatch } from "react-redux"
 import { actionBasket, actionFavorites, actionGlobalError, actionUser } from "../../actions"
@@ -20,7 +21,10 @@ const AUTH_ERROR_MESSAGES = {
     "Login already exists": "Пользователь с таким логином уже зарегистрирован",
     "Email already exists": "Пользователь с таким e-mail уже зарегистрирован",
     "Invalid email": "Укажите корректный e-mail",
-    "Password is empty": "Введите пароль"
+    "Invalid name": "Неверное имя. Допускаются буквы, пробел и дефис",
+    "Invalid login": "Неверный логин. Допускаются буквы, цифры и подчёркивание, от 3 до 20 символов",
+    "Password is empty": "Введите пароль",
+    "Password must be from 6 to 60 characters": "Пароль должен быть от 6 до 60 символов"
 }
 
 const getAuthErrorMessage = (error) => AUTH_ERROR_MESSAGES[error] || "Не удалось выполнить запрос. Попробуйте позже"
@@ -103,7 +107,7 @@ const AuthRegisterContainer = ({ className, htmlInfo, formHook }) => {
                 </div>}
 
                 <div className="block-label-inp">
-                    <label htmlFor="auth-login">Логин</label>
+                    <label htmlFor="auth-login">{isRegistration ? "Логин" : "Логин или e-mail"}</label>
                     <FormAutocomplete
                         control={control}
                         name="login"
@@ -135,7 +139,11 @@ const AuthRegisterContainer = ({ className, htmlInfo, formHook }) => {
 
                 <div className="block-label-inp">
                     <label htmlFor="auth-password">Пароль</label>
-                    <input id="auth-password" type="password" autoComplete={isRegistration ? "new-password" : "current-password"} {...register("password")} />
+                    <PasswordInput
+                        id="auth-password"
+                        autoComplete={isRegistration ? "new-password" : "current-password"}
+                        {...register("password")}
+                    />
                     {errors.password && <ErrorMessage errorMessage={errors.password.message} />}
                 </div>
 

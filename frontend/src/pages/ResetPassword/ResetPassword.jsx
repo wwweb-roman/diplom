@@ -5,7 +5,7 @@ import { yupResolver } from "@hookform/resolvers/yup"
 import * as yup from "yup"
 import { useNavigate, useSearchParams } from "react-router"
 import { getPasswordResetInfo, resetPassword } from "../../api"
-import { ErrorMessage, Loader } from "../../components"
+import { ErrorMessage, Loader, PasswordInput } from "../../components"
 
 const resetSchema = yup.object().shape({
     new_password: yup
@@ -148,9 +148,8 @@ const ResetPasswordContainer = ({ className }) => {
                 <form className="auth-form" onSubmit={handleSubmit(onSubmit)} noValidate>
                     <div className="field">
                         <label htmlFor="reset-new-password">Новый пароль</label>
-                        <input
+                        <PasswordInput
                             id="reset-new-password"
-                            type="password"
                             autoComplete="new-password"
                             placeholder="От 6 до 60 символов"
                             {...register("new_password")}
@@ -160,9 +159,8 @@ const ResetPasswordContainer = ({ className }) => {
 
                     <div className="field">
                         <label htmlFor="reset-confirm-password">Повторите пароль</label>
-                        <input
+                        <PasswordInput
                             id="reset-confirm-password"
-                            type="password"
                             autoComplete="new-password"
                             placeholder="Ещё раз"
                             {...register("confirm_password")}

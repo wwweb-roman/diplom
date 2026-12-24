@@ -1,9 +1,10 @@
 const { verify } = require("../helpers/token")
 const { query } = require("../db")
 const { mapUser } = require("../helpers/mappers")
+const { clearAuthCookie } = require("../helpers/cookies")
 
 const unauthorized = (res, error = "Unauthorized") => {
-    res.clearCookie("token")
+    clearAuthCookie(res)
     res.status(401).send({ error, data: null })
 }
 

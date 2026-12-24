@@ -6,21 +6,55 @@ const { generate } = require("../helpers/token")
 const isUniqueViolation = (e) => e.code === "23505"
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const NAME_REGEX = /^[a-zA-Zа-яА-ЯёЁ\s-]+$/
+const LOGIN_REGEX = /^\w+$/
+const PASSWORD_MIN = 6
+const PASSWORD_MAX = 60
+const ROLE_VALUES = [0, 1, 2]
+
 const normalizeEmail = (value) => (typeof value === "string" ? value.trim().toLowerCase() : "")
 
 const validateEmail = (email) => {
-    if (email && !EMAIL_REGEX.test(email)) throw new Error("Invalid email")
+    if (email && (email.length > 100 || !EMAIL_REGEX.test(email))) throw new Error("Invalid email")
     return email || null
+}
+
+const validateName = (value) => {
+    const name = typeof value === "string" ? value.trim() : ""
+    if (name.length < 3 || name.length > 20 || !NAME_REGEX.test(name)) throw new Error("Invalid name")
+    return name
+}
+
+const validateLogin = (value) => {
+    const login = typeof value === "string" ? value.trim() : ""
+    if (login.length < 3 || login.length > 20 || !LOGIN_REGEX.test(login)) throw new Error("Invalid login")
+    return login
+}
+
+const validatePassword = (value) => {
+    const password = typeof value === "string" ? value : ""
+    if (!password) throw new Error("Password is empty")
+    if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) {
+        throw new Error("Password must be from 6 to 60 characters")
+    }
+    return password
+}
+
+const validateRole = (value) => {
+    const role = Number(value)
+    if (!Number.isInteger(role) || !ROLE_VALUES.includes(role)) throw new Error("Invalid role")
+    return role
 }
 
 // Уникальность e-mail обеспечивает индекс idx_users_email_lower
 const isEmailViolation = (e) => isUniqueViolation(e) && String(e.constraint || "").includes("email")
 
 const register = async (req) => {
-    const { name, login, password } = req.body
-    const email = validateEmail(normalizeEmail(req.body.email))
-
-    if (!password) throw new Error("Password is empty")
+    const safeBody = req.body || {}
+    const name = validateName(safeBody.name)
+    const login = validateLogin(safeBody.login)
+    const password = validatePassword(safeBody.password)
+    const email = validateEmail(normalizeEmail(safeBody.email))
 
     const passwordHash = await bcrypt.hash(password, 10)
 
@@ -47,11 +81,20 @@ const register = async (req) => {
 const INVALID_CREDENTIALS = "Invalid login or password"
 
 const login = async (req) => {
-    const { login, password } = req.body
+    const safeBody = req.body || {}
+    const rawIdentifier = typeof safeBody.login === "string" ? safeBody.login.trim() : ""
+    const password = typeof safeBody.password === "string" ? safeBody.password : ""
 
-    if (!login || !password) throw new Error(INVALID_CREDENTIALS)
+    if (!rawIdentifier || !password) throw new Error(INVALID_CREDENTIALS)
 
-    const { rows } = await query("SELECT * FROM users WHERE login = $1", [login])
+    // Войти можно по логину или по e-mail (регистр e-mail не важен)
+    const { rows } = await query(
+        `SELECT * FROM users
+         WHERE login = $1 OR (email IS NOT NULL AND LOWER(email) = LOWER($1))
+         ORDER BY (login = $1) DESC
+         LIMIT 1`,
+        [rawIdentifier]
+    )
     const user = rows[0]
 
     // Одинаковый текст для «нет такого пользователя» и «неверный пароль»,
@@ -75,11 +118,12 @@ const getUsers = async () => {
     return rows.map(mapUser)
 }
 
-const addUsers = async (data) => {
-    const { name, login, password, role } = data
+const addUsers = async (data = {}) => {
+    const name = validateName(data.name)
+    const login = validateLogin(data.login)
+    const password = validatePassword(data.password)
     const email = validateEmail(normalizeEmail(data.email))
-
-    if (!password) throw new Error("Password is empty")
+    const role = validateRole(data.role)
 
     const passwordHash = await bcrypt.hash(password, 10)
 
@@ -87,7 +131,7 @@ const addUsers = async (data) => {
         await withTransaction(async (client) => {
             const { rows } = await client.query(
                 "INSERT INTO users (name, login, email, password_hash, role) VALUES ($1, $2, $3, $4, $5) RETURNING id",
-                [name, login, email, passwordHash, Number(role)]
+                [name, login, email, passwordHash, role]
             )
             await client.query("INSERT INTO baskets (user_id) VALUES ($1)", [rows[0].id])
         })
@@ -100,8 +144,12 @@ const addUsers = async (data) => {
     return await getUsers()
 }
 
-const updateUser = async (data) => {
-    const { _id, name, login, password, role } = data
+const updateUser = async (data = {}) => {
+    const { _id } = data
+    const name = validateName(data.name)
+    const login = validateLogin(data.login)
+    const role = validateRole(data.role)
+    const { password } = data
 
     // Если поле email не передано (старый клиент), сохраняем текущий e-mail
     const existingRes = await query("SELECT email FROM users WHERE id = $1", [_id])
@@ -111,10 +159,12 @@ const updateUser = async (data) => {
     }
 
     // В форме редактирования поле password может содержать уже готовый bcrypt-хеш —
-    // такой хеш сохраняем как есть, а новый пароль хешируем.
+    // такой хеш сохраняем как есть, а новый пароль проверяем и хешируем.
     let passwordHash = null
     if (password) {
-        passwordHash = /^\$2[aby]\$/.test(password) ? password : await bcrypt.hash(password, 10)
+        passwordHash = /^\$2[aby]\$/.test(password)
+            ? password
+            : await bcrypt.hash(validatePassword(password), 10)
     }
 
     try {
@@ -124,7 +174,7 @@ const updateUser = async (data) => {
                  password_hash = COALESCE($5, password_hash),
                  updated_at = now()
              WHERE id = $6`,
-            [name, login, Number(role), email, passwordHash, _id]
+            [name, login, role, email, passwordHash, _id]
         )
     } catch (e) {
         if (isEmailViolation(e)) throw new Error("Email already exists")

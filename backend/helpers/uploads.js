@@ -55,15 +55,64 @@ const reviewPhotoUpload = multer({
     }
 }).array("photos", MAX_REVIEW_PHOTOS)
 
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+
+// Определяет реальный тип изображения по сигнатуре файла, а не по заявленному клиентом MIME
+const detectPhotoMime = (filePath) => {
+    const buffer = Buffer.alloc(12)
+    let bytesRead = 0
+    const fd = fs.openSync(filePath, "r")
+    try {
+        bytesRead = fs.readSync(fd, buffer, 0, buffer.length, 0)
+    } finally {
+        fs.closeSync(fd)
+    }
+
+    if (bytesRead >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+        return "image/jpeg"
+    }
+    if (bytesRead >= 8 && buffer.subarray(0, 8).equals(PNG_SIGNATURE)) {
+        return "image/png"
+    }
+    if (
+        bytesRead >= 12
+        && buffer.subarray(0, 4).toString("ascii") === "RIFF"
+        && buffer.subarray(8, 12).toString("ascii") === "WEBP"
+    ) {
+        return "image/webp"
+    }
+    return null
+}
+
+const uploadedPhotosAreValid = (files = []) => {
+    const list = Array.isArray(files) ? files : []
+    return list.every((file) => {
+        if (!file?.path) return false
+        try {
+            return detectPhotoMime(file.path) === file.mimetype
+        } catch {
+            return false
+        }
+    })
+}
+
 // Ошибки multer (размер, количество, тип) возвращаем в общем формате API и убираем уже записанные файлы
 const handleReviewPhotoUpload = (req, res, next) => {
-    reviewPhotoUpload(req, res, (error) => {
+    reviewPhotoUpload(req, res, async (error) => {
         if (!error) {
-            next()
+            if (uploadedPhotosAreValid(req.files)) {
+                next()
+                return
+            }
+            await removeUploadedFiles(req.files)
+            res.status(400).send({
+                error: "Можно загрузить только настоящие изображения JPG, PNG или WebP",
+                data: null
+            })
             return
         }
 
-        removeUploadedFiles(req.files || []).finally(() => {
+        try {
             if (error.code === "LIMIT_FILE_SIZE") {
                 res.status(413).send({ error: "Каждое фото должно быть не больше 5 МБ", data: null })
                 return
@@ -76,7 +125,9 @@ const handleReviewPhotoUpload = (req, res, next) => {
                 error: error.status ? error.message : "Не удалось загрузить фото",
                 data: null
             })
-        })
+        } finally {
+            await removeUploadedFiles(req.files || [])
+        }
     })
 }
 

@@ -1,6 +1,6 @@
 import styled from "styled-components"
 import { useEffect, useState } from "react"
-import { useForm, useWatch } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { yupResolver } from "@hookform/resolvers/yup"
 import * as yup from "yup"
 import { useDispatch, useSelector } from "react-redux"
@@ -27,7 +27,8 @@ import {
     getDiscount,
     CITY_SUGGESTIONS,
     NAME_SUGGESTIONS,
-    STREET_SUGGESTIONS
+    STREET_SUGGESTIONS,
+    formatPhoneInput
 } from "../../utils"
 
 const checkoutSchema = yup.object().shape({
@@ -326,7 +327,22 @@ const CheckoutContainer = ({ className }) => {
                             </div>
                             <div className="field">
                                 <label htmlFor="phone">Телефон</label>
-                                <input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+7 900 123-45-67" {...register("phone")} />
+                                <Controller
+                                    control={control}
+                                    name="phone"
+                                    render={({ field }) => (
+                                        <input
+                                            {...field}
+                                            id="phone"
+                                            type="tel"
+                                            inputMode="tel"
+                                            autoComplete="tel"
+                                            placeholder="+7 900 123-45-67"
+                                            value={field.value || ""}
+                                            onChange={(event) => field.onChange(formatPhoneInput(event.target.value))}
+                                        />
+                                    )}
+                                />
                                 {errors.phone && <ErrorMessage errorMessage={errors.phone.message} />}
                             </div>
                         </div>

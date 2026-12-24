@@ -1,6 +1,7 @@
 const express = require("express")
 const cors = require("cors")
 const cookieParser = require("cookie-parser")
+const helmet = require("helmet")
 
 const { pool } = require("./db")
 const { register, login, getUsers, addUsers, updateUser, deleteUser, updateProfile, changePassword } = require("./controllers/User")
@@ -48,47 +49,146 @@ const { getPublicCollections, getAllCollections, addCollection, updateCollection
 const authenticated = require("./middlewares/authenticated")
 const hasRole = require("./middlewares/hasRole")
 const ROLES = require("./constants/roles")
+const { authCookieOptions, clearAuthCookie } = require("./helpers/cookies")
+const { assertConfigured: assertJwtConfigured } = require("./helpers/token")
+const {
+    authLimiter,
+    registerLimiter,
+    passwordResetLimiter,
+    promoValidateLimiter
+} = require("./middlewares/rateLimiters")
 
 const port = Number(process.env.PORT) || 3000
 
+const normalizeOrigin = (value) => String(value || "").trim().replace(/\/+$/, "")
+
+// Разрешённые источники: локальный фронтенд, CLIENT_URL из .env и дополнительные через запятую
+const getAllowedOrigins = () => {
+    const origins = new Set(["http://localhost:5173"])
+    for (const raw of [process.env.CLIENT_URL, process.env.CORS_ORIGINS]) {
+        String(raw || "")
+            .split(",")
+            .map(normalizeOrigin)
+            .filter(Boolean)
+            .forEach((origin) => origins.add(origin))
+    }
+    return origins
+}
+
+const getAllowedHeaders = () => [
+    "Origin",
+    "Referer",
+    "X-Requested-With",
+    "X-Signature",
+    "Accept",
+    "Content-Type",
+    "Authorization"
+]
+
 const server = express()
 
+server.use(helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'none'"],
+            baseUri: ["'none'"],
+            frameAncestors: ["'none'"],
+            formAction: ["'self'"]
+        }
+    }
+}))
+
 server.use(cors({
-    origin: 'http://localhost:5173',
-    credentials: true
-}));
+    origin(origin, callback) {
+        // Запросы без Origin (curl, мобильные приложения, webhook) не являются браузерным CORS
+        if (!origin) {
+            callback(null, true)
+            return
+        }
+        callback(null, getAllowedOrigins().has(normalizeOrigin(origin)))
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: getAllowedHeaders()
+}))
 server.use(cookieParser())
-server.use(express.json())
+server.use(express.json({ limit: "1mb" }))
+
+// Защита от CSRF для браузерных state-changing запросов: disallowed Origin блокируем.
+// Запросы без Origin (тесты, curl, серверные webhook) пропускаем — их подлинность проверяют
+// SameSite=Lax cookie, HMAC-подпись или авторизация.
+server.use((req, res, next) => {
+    if (!["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
+        next()
+        return
+    }
+    const origin = req.get("origin")
+    if (!origin) {
+        next()
+        return
+    }
+    const normalized = normalizeOrigin(origin)
+    const ownOrigin = normalizeOrigin(`${req.protocol}://${req.get("host")}`)
+    if (getAllowedOrigins().has(normalized) || normalized === ownOrigin) {
+        next()
+        return
+    }
+    res.status(403).send({ error: "Запрос с недопустимого источника", data: null })
+})
 
 // Статика: демо-фото отзывов из репозитория и загруженные пользователями файлы
 server.use("/uploads/seed", express.static(SEED_PHOTOS_DIR))
 server.use("/uploads", express.static(UPLOADS_ROOT))
 
-server.post("/register", async (req, res) => {
+// Статусы ошибок авторизации/регистрации. Неизвестные ошибки не отдаём клиенту как есть.
+const AUTH_ERROR_STATUS = {
+    "Invalid login or password": 401,
+    "Password is empty": 400,
+    "Invalid email": 400,
+    "Invalid name": 400,
+    "Invalid login": 400,
+    "Invalid role": 400,
+    "Password must be from 6 to 60 characters": 400,
+    "Email already exists": 409,
+    "Login already exists": 409
+}
+
+const sendAuthError = (res, e) => {
+    const status = e.status || AUTH_ERROR_STATUS[e.message]
+    if (status) {
+        res.status(status).send({ error: e.message, data: null })
+        return
+    }
+    console.error("[auth]", e)
+    res.status(500).send({ error: "Не удалось выполнить запрос. Попробуйте позже", data: null })
+}
+
+server.post("/register", registerLimiter, async (req, res) => {
     try {
         const { token, user } = await register(req, res)
 
-        res.cookie("token", token, { httpOnly: true })
+        res.cookie("token", token, authCookieOptions())
             .send({ error: null, data: user })
     } catch (e) {
-        res.send({ error: e.message, data: null })
+        sendAuthError(res, e)
     }
 })
 
-server.post("/login", async (req, res) => {
+server.post("/login", authLimiter, async (req, res) => {
     try {
         const { token, user } = await login(req, res)
-        res.cookie("token", token, { httpOnly: true })
+        res.cookie("token", token, authCookieOptions())
             .send({ error: null, data: user })
 
     } catch (e) {
-        res.send({ error: e.message, data: null })
+        sendAuthError(res, e)
     }
 })
 
 server.post("/logout", (req, res) => {
     try {
-        res.clearCookie("token")
+        clearAuthCookie(res)
             .send({ error: null, data: null })
     } catch (e) {
         res.send({ error: e.message, data: null })
@@ -402,7 +502,7 @@ const sendPasswordResetError = (res, e, fallback) => {
 }
 
 // Запрос ссылки для сброса пароля: письмо на e-mail или ссылка в ответе (без SMTP)
-server.post("/password-reset/request", async (req, res) => {
+server.post("/password-reset/request", passwordResetLimiter, async (req, res) => {
     try {
         const data = await requestPasswordReset(req.body)
         res.send({ error: null, data })
@@ -499,7 +599,7 @@ server.get("/promo-codes/public", async (req, res) => {
 })
 
 // Промокоды: предварительная проверка кода и суммы на странице оформления
-server.post("/promo-codes/validate", authenticated, async (req, res) => {
+server.post("/promo-codes/validate", authenticated, promoValidateLimiter, async (req, res) => {
     try {
         const data = await validatePromoCode(req.body)
         res.send({ error: null, data })
@@ -651,6 +751,8 @@ server.delete("/admin/:model/:id", authenticated, hasRole([ROLES.ADMIN]), async 
 
 // Запускает HTTP-сервер на указанном порту (0 — любой свободный, используется в тестах)
 const start = async (listenPort = port) => {
+    // Без валидного JWT_SECRET сессии небезопасны — сервер не стартует
+    assertJwtConfigured()
     await pool.query("SELECT 1")
     return new Promise((resolve, reject) => {
         const httpServer = server.listen(listenPort, () => resolve(httpServer))

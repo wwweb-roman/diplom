@@ -1,6 +1,6 @@
 import styled from "styled-components"
 import { useDispatch, useSelector } from "react-redux"
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { postAdminData, putAdminData } from "../../api"
 import { actionAdminData, actionShowModalAdmin } from "../../actions"
 import { selectorActiveEditableContent, selectorCategories, selectorAdminData } from "../../selectors"
@@ -10,6 +10,8 @@ import * as yup from "yup"
 import { ErrorMessage } from "../ErrorMessage/ErrorMessage"
 import { Loader } from "../Loader/Loader"
 import { FormAutocomplete } from "../AutocompleteInput/AutocompleteInput"
+import { PasswordInput } from "../PasswordInput/PasswordInput"
+import { useModalFocusTrap } from "../../hooks"
 import UserSVG from "../../assets/svg/user.svg?react"
 import MailSVG from "../../assets/svg/mail.svg?react"
 import ImageSVG from "../../assets/svg/image.svg?react"
@@ -24,7 +26,7 @@ const getUserSchema = (isEdit) => yup.object().shape({
     name: yup
         .string()
         .required("Заполните имя")
-        .matches(/^[a-zA-Zа-яА-ЯёЁ\s]+$/, "Неверное имя. Допускаются буквы")
+        .matches(/^[a-zA-Zа-яА-ЯёЁ\s-]+$/, "Неверное имя. Допускаются буквы, пробел и дефис")
         .min(3, "Неверное имя. Допускается минимум 3 символа")
         .max(20, "Неверное имя. Допускается максимум 20 символов"),
     login: yup
@@ -44,14 +46,14 @@ const getUserSchema = (isEdit) => yup.object().shape({
         ? yup
             .string()
             .transform((value) => (value === "" ? undefined : value))
-            .min(3, "Неверный пароль. Допускается минимум 3 символа")
-            .max(60, "Неверный пароль. Допускается максимум 60 символов")
+            .min(6, "Пароль должен быть от 6 до 60 символов")
+            .max(60, "Пароль должен быть от 6 до 60 символов")
             .optional()
         : yup
             .string()
             .required("Заполните пароль")
-            .min(3, "Неверный пароль. Допускается минимум 3 символа")
-            .max(60, "Неверный пароль. Допускается максимум 60 символов"),
+            .min(6, "Пароль должен быть от 6 до 60 символов")
+            .max(60, "Пароль должен быть от 6 до 60 символов"),
     role: yup
         .number()
         .required("Заполните роль"),
@@ -223,10 +225,15 @@ const ModalAdminEntityContainer = ({ className, type }) => {
         })
 
     const dispatch = useDispatch()
+    const modalRef = useRef(null)
 
     const handleClickCancel = () => {
+        if (loading) return
         dispatch(actionShowModalAdmin(false))
     }
+
+    // Доступность модалки: Escape закрывает (если не идёт сохранение), Tab ходит по кругу
+    useModalFocusTrap(modalRef, handleClickCancel, true)
 
     const handleClickFetch = async (data) => {
         setLoading(true)
@@ -285,7 +292,7 @@ const ModalAdminEntityContainer = ({ className, type }) => {
         })
 
     return (
-        <div className={className} role="dialog" aria-modal="true" aria-label={entityTitle}>
+        <div className={className} role="dialog" aria-modal="true" aria-label={entityTitle} ref={modalRef}>
             {loading ? <div className="modal"><Loader /></div> :
                 <form className="modal" onSubmit={handleSubmit(handleClickFetch)} noValidate>
                     <div className="modal-head">
@@ -318,6 +325,12 @@ const ModalAdminEntityContainer = ({ className, type }) => {
                                                 <option key={category._id} value={category._id}>{category.name}</option>
                                             ))}
                                         </select>
+                                    ) : key === "password" ? (
+                                        <PasswordInput
+                                            id={`field-${key}`}
+                                            autoComplete="new-password"
+                                            {...register(key)}
+                                        />
                                     ) : TEXTAREA_FIELDS.includes(key) ? (
                                         <textarea
                                             id={`field-${key}`}

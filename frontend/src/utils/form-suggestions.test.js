@@ -7,6 +7,7 @@ import {
     COLLECTION_BADGE_SUGGESTIONS,
     EMAIL_SUBJECT_SUGGESTIONS,
     PROMO_CODE_SUGGESTIONS,
+    filterUnusedSuggestions,
     buildEmailSuggestions,
     readSavedLogins,
     rememberLogin
@@ -37,6 +38,22 @@ describe("form suggestions dictionaries", () => {
             expect(new Set(values).size).toBe(values.length)
             expect(values.every((value) => typeof value === "string" && value.trim().length > 0)).toBe(true)
         }
+    })
+
+    it("filters out suggestions already used by other collections and the current value", () => {
+        const existing = ["Хиты продаж", " выбор покупателей ", "Товары до 2 000 ₽"]
+        const filtered = filterUnusedSuggestions(COLLECTION_TITLE_SUGGESTIONS, existing, "Новинки")
+
+        const values = filtered.map((item) => item.value)
+        expect(values).not.toContain("Хиты продаж")
+        expect(values).not.toContain("Выбор покупателей")
+        expect(values).not.toContain("Товары до 2 000 ₽")
+        expect(values).not.toContain("Новинки")
+        expect(values).toContain("Подарки и идеи")
+        expect(values).toContain("Подарки близким")
+
+        expect(filterUnusedSuggestions(["Хит", "Новинка"], [], "")).toEqual(["Хит", "Новинка"])
+        expect(filterUnusedSuggestions(null, ["x"], "x")).toEqual([])
     })
 
     it("builds e-mail suggestions from the typed local part and domain", () => {

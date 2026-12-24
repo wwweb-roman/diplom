@@ -324,6 +324,19 @@ describe("Checkout page: city autocomplete", () => {
         expect(await screen.findByText("Заказ оформлен")).toBeInTheDocument()
     })
 
+    it("formats a phone number to +7 900 123-45-67 while typing", async () => {
+        const user = userEvent.setup()
+        renderCheckout()
+
+        const phoneInput = screen.getByLabelText("Телефон")
+        await user.type(phoneInput, "89001234567")
+        expect(phoneInput).toHaveValue("+7 900 123-45-67")
+
+        await user.clear(phoneInput)
+        await user.type(phoneInput, "+7 900 123-45-67")
+        expect(phoneInput).toHaveValue("+7 900 123-45-67")
+    })
+
     it("still requires a city for courier delivery", async () => {
         const user = userEvent.setup()
         renderCheckout()

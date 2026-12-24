@@ -133,7 +133,7 @@ describe("password reset via email link", () => {
         expectError(await guest.post(`/password-reset/${secondToken}`, { new_password: "another123" }), 400, "Ссылка недействительна или устарела")
 
         const oldPassword = createClient(app.baseUrl)
-        expectError(await oldPassword.login("demo", "demo123"), 200, "Invalid login or password")
+        expectError(await oldPassword.login("demo", "demo123"), 401, "Invalid login or password")
 
         const newPassword = createClient(app.baseUrl)
         const logged = expectOk(await newPassword.login("demo", "newpass123"))
@@ -216,7 +216,7 @@ describe("password reset via email link", () => {
         // без поля email в запросе e-mail сохраняется
         const withoutEmailField = { ...adminUser }
         delete withoutEmailField.email
-        let updatedList = expectOk(await admin.put("/admin/users", { ...withoutEmailField, name: "Admin Email 2" }))
+        let updatedList = expectOk(await admin.put("/admin/users", { ...withoutEmailField, name: "Admin Email Two" }))
         assert.equal(updatedList.find((user) => user._id === adminUser._id).email, "admin.email@shop.test")
 
         updatedList = expectOk(await admin.put("/admin/users", { ...adminUser, email: "admin2@shop.test" }))
