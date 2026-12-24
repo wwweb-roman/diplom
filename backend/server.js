@@ -51,6 +51,7 @@ const hasRole = require("./middlewares/hasRole")
 const ROLES = require("./constants/roles")
 const { authCookieOptions, clearAuthCookie } = require("./helpers/cookies")
 const { assertConfigured: assertJwtConfigured } = require("./helpers/token")
+const { APK_FILENAME, findAndroidApk } = require("./helpers/android-apk")
 const {
     authLimiter,
     registerLimiter,
@@ -140,6 +141,35 @@ server.use((req, res, next) => {
 // Статика: демо-фото отзывов из репозитория и загруженные пользователями файлы
 server.use("/uploads/seed", express.static(SEED_PHOTOS_DIR))
 server.use("/uploads", express.static(UPLOADS_ROOT))
+
+// Скачивание Android-приложения из футера сайта (файл отдаётся как attachment)
+server.get("/downloads/vitrina-android.apk", (req, res) => {
+    const apk = findAndroidApk()
+    if (!apk) {
+        res.status(404).send({
+            error: "APK пока не собран. Запустите mobile/build-apk.ps1",
+            data: null
+        })
+        return
+    }
+
+    res.download(
+        apk.path,
+        APK_FILENAME,
+        {
+            headers: {
+                "Content-Type": "application/vnd.android.package-archive",
+                "Cache-Control": "no-cache"
+            }
+        },
+        (error) => {
+            if (error && !res.headersSent) {
+                console.error("[apk] Не удалось отправить APK:", error.message)
+                res.status(500).send({ error: "Не удалось отправить APK", data: null })
+            }
+        }
+    )
+})
 
 // Статусы ошибок авторизации/регистрации. Неизвестные ошибки не отдаём клиенту как есть.
 const AUTH_ERROR_STATUS = {

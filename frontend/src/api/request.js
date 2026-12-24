@@ -1,5 +1,9 @@
 export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000"
 
+// Ссылка на скачивание Android-приложения (endpoint backend отдаёт актуальный APK)
+export const ANDROID_APK_PATH = "/downloads/vitrina-android.apk"
+export const getAndroidApkUrl = () => `${String(API_URL).replace(/\/+$/, "")}${ANDROID_APK_PATH}`
+
 // Единая обёртка над fetch: всегда возвращает { error, data, status }
 export const request = async (path, options = {}) => {
     let response

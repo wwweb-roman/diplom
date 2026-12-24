@@ -21,10 +21,13 @@ const buildTestDatabaseUrl = () => {
 
 const testDatabaseUrl = buildTestDatabaseUrl()
 
-// Тестовый режим: отключает rate limiting и Secure-cookie, задаёт отдельный JWT-секрет
+// Тестовый режим: отключает rate limiting и Secure-cookie, задаёт отдельный JWT-секрет.
+// CLIENT_URL/ CORS_ORIGINS фиксируем, чтобы локальный LAN-адрес из .env не влиял на тесты.
 process.env.NODE_ENV = "test"
 process.env.JWT_SECRET = "diplom-test-jwt-secret-not-for-production-use"
 process.env.JWT_EXPIRES_IN = "7d"
+process.env.CLIENT_URL = "http://localhost:5173"
+process.env.CORS_ORIGINS = ""
 
 // Подменяем DATABASE_URL до первого require("../../db"): пул создаётся при загрузке модуля
 process.env.DATABASE_URL = testDatabaseUrl

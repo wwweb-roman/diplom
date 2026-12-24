@@ -47,6 +47,15 @@ npm run preview:mobile   # слушает 0.0.0.0:5173 и проксирует /
 
 и пересоберите APK.
 
+## Установка с сайта (футер)
+
+На всех страницах сайта в футере показывается карточка **«Приложение для Android»** с иконкой Android и кнопкой **«Установить приложение»**. Кнопка ведёт на `GET /downloads/vitrina-android.apk` backend'а — он отдаёт APK как вложение (`application/vnd.android.package-archive`).
+
+- Backend ищет APK в порядке: `ANDROID_APK_PATH` из `backend/.env`, `ANDROID_BUILD_DIR/Vitrina.apk`, `backend/downloads/vitrina-android.apk`, `mobile/android/app/build/outputs/apk/debug/app-debug.apk`.
+- В текущем `backend/.env` прописан `ANDROID_APK_PATH=G:/AndroidBuild/Vitrina.apk`; после пересборки `build-apk.ps1` обновляет этот файл, и сайт сразу отдаёт новую версию.
+- В самом установленном приложении (Capacitor WebView, `window.Capacitor.isNativePlatform() === true`) вместо кнопки скачивания выводится «Приложение установлено».
+- Если APK не найден, endpoint возвращает `404` с текстом «APK пока не собран. Запустите mobile/build-apk.ps1».
+
 ## Пересборка APK на этом компьютере
 
 ```powershell
