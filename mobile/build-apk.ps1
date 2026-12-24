@@ -1,4 +1,4 @@
-﻿# Сборка debug-APK приложения «Витрина» на этом компьютере.
+﻿# Сборка подписанного release-APK приложения «Витрина» на этом компьютере.
 # Использует портативные JDK/Android SDK/Gradle из G:\AndroidBuild (или переменные окружения).
 $ErrorActionPreference = "Stop"
 
@@ -26,6 +26,11 @@ if (-not $env:JAVA_HOME -or -not $env:ANDROID_HOME) {
     throw "Не найдены JDK/Android SDK: задайте JAVA_HOME и ANDROID_HOME или разместите их в G:\AndroidBuild"
 }
 
+$keystoreProps = Join-Path $androidDir "keystore.properties"
+if (-not (Test-Path $keystoreProps)) {
+    throw "Нет release-подписи: отсутствует $keystoreProps (скопируйте keystore.properties из G:\AndroidBuild\keystore)"
+}
+
 $env:PATH = "$env:JAVA_HOME\bin;$env:ANDROID_HOME\platform-tools;$env:PATH"
 
 Write-Host "1/4 Сборка мобильного фронтенда (build:mobile)..." -ForegroundColor Cyan
@@ -41,14 +46,20 @@ try {
     & node "node_modules\@capacitor\cli\bin\capacitor" sync android
 } finally { Pop-Location }
 
-Write-Host "3/4 Сборка APK (Gradle)..." -ForegroundColor Cyan
+Write-Host "3/4 Сборка release-APK (Gradle)..." -ForegroundColor Cyan
 Push-Location $androidDir
-try { & .\gradlew.bat --no-daemon assembleDebug } finally { Pop-Location }
+try { & .\gradlew.bat --no-daemon assembleRelease } finally { Pop-Location }
 
-$apk = Join-Path $androidDir "app\build\outputs\apk\debug\app-debug.apk"
+$apk = Join-Path $androidDir "app\build\outputs\apk\release\app-release.apk"
 if (-not (Test-Path $apk)) { throw "APK не найден: $apk" }
 
 Write-Host "4/4 Копирование APK..." -ForegroundColor Cyan
-if (Test-Path $toolRoot) { Copy-Item $apk (Join-Path $toolRoot "Vitrina.apk") -Force }
-if (Test-Path "G:\") { Copy-Item $apk "G:\Vitrina.apk" -Force }
+if (Test-Path $toolRoot) {
+    Copy-Item $apk (Join-Path $toolRoot "Vitrina.apk") -Force
+    Copy-Item $apk (Join-Path $toolRoot "Vitrina-release.apk") -Force
+}
+if (Test-Path "G:\") {
+    Copy-Item $apk "G:\Vitrina.apk" -Force
+    Copy-Item $apk "G:\Vitrina-release.apk" -Force
+}
 Get-Item $apk | ForEach-Object { Write-Host "Готово: $($_.FullName) ($([math]::Round($_.Length / 1MB, 2)) МБ)" -ForegroundColor Green }

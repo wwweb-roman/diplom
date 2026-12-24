@@ -13,11 +13,12 @@ Android-приложение упаковывает мобильную верс�
 
 На этом компьютере диска `D:` нет, поэтому инструменты и APK лежат на диске `G:`:
 
-- `G:\AndroidBuild\Vitrina.apk` — установочный файл (debug-подпись, ~5,9 МБ)
-- `G:\Vitrina.apk` — копия для удобства
-- `G:\AndroidBuild\` — портативные JDK 21, Android SDK (platform-tools, android-35, build-tools 35.0.0) и кэш Gradle
+- `G:\AndroidBuild\Vitrina.apk`, `G:\AndroidBuild\Vitrina-release.apk` — подписанный **release**-APK (~4,4 МБ)
+- `G:\Vitrina.apk`, `G:\Vitrina-release.apk` — копии для удобства
+- `G:\AndroidBuild\Vitrina-debug.apk` — предыдущая debug-сборка (для отладки)
+- `G:\AndroidBuild\` — портативные JDK 21, Android SDK (platform-tools, android-35, build-tools 35.0.0), кэш Gradle и `keystore\` с ключом release-подписи
 
-APK подписан стандартным debug-ключом Android — подходит для установки на телефон и демонстрации (включите «Установка из неизвестных источников»). Для Google Play нужна release-подпись своим keystore.
+Release-APK подписан собственным ключом `CN=Vitrina` (RSA 4096, схемы подписи v1+v2, zipalign). Keystore и пароли лежат локально в `G:\AndroidBuild\keystore\vitrina-release.p12` и `keystore.properties` (копия свойств — в `mobile/android/keystore.properties`, оба места в `.gitignore`). **Обязательно сохраните резервную копию keystore и паролей** — без них нельзя будет выпускать обновления приложения в RuStore. Сертификат SHA-256: `9bef78bbe61544448958faf7668bfbcf045375172ceacfca04b06947076148f7`.
 
 ## Как приложение подключается к магазину
 
@@ -74,11 +75,12 @@ cd ..\mobile
 npm install
 npx cap sync android
 cd android
-.\gradlew.bat assembleDebug
-# APK: android\app\build\outputs\apk\debug\app-debug.apk
+.\gradlew.bat assembleRelease
+# APK: android\app\build\outputs\apk\release\app-release.apk
 ```
 
-## Ограничения и продакшен
+## Ограничения и продакшен (важно для RuStore)
 
-- Сейчас используется HTTP внутри локальной сети (`cleartext: true`) — только для учебной демонстрации. Для публикации разверните фронтенд и backend на HTTPS-домене, поменяйте `server.url` на `https://...`, уберите `cleartext`/`allowMixedContent` и соберите release-APK со своим keystore.
+- Сейчас используется HTTP внутри локальной сети (`cleartext: true`, `server.url = http://192.168.1.101:5173`) — это работает только на демонстрационном ПК в одной Wi-Fi с телефоном. **Для публикации в RuStore такой APK не подойдёт:** проверяющие и пользователи не смогут открыть локальный адрес. Перед загрузкой в RuStore разверните фронтенд и backend на публичном HTTPS-домене, укажите этот адрес в `mobile/capacitor.config.json` (`server.url = https://...`, уберите `cleartext` и `allowMixedContent`, `allowNavigation` — домен), пересоберите фронтенд (`VITE_API_URL=https://api...`) и release-APK.
+- После публикации приложения в RuStore в футер сайта можно добавить второй бейдж «Скачать в RuStore» со ссылкой на страницу приложения в RuStore.
 - APK открывает удалённый фронтенд через `server.url` (WebView), поэтому приложение требует доступный сервер; полностью офлайн-режима и push-уведомлений нет.

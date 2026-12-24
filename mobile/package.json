@@ -5,8 +5,9 @@
   "description": "Android-приложение интернет-магазина «Витрина» (Capacitor)",
   "scripts": {
     "sync": "cap sync android",
-    "build:apk": "cap sync android && cd android && gradlew.bat assembleDebug",
-    "build:release": "cap sync android && cd android && gradlew.bat assembleRelease"
+    "build:apk": "cap sync android && cd android && gradlew.bat assembleRelease",
+    "build:release": "cap sync android && cd android && gradlew.bat assembleRelease",
+    "build:debug": "cap sync android && cd android && gradlew.bat assembleDebug"
   },
   "dependencies": {
     "@capacitor/android": "7.6.11",
