@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
-import { screen, waitFor } from "@testing-library/react"
+import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { Route, Routes } from "react-router"
 import { Checkout } from "./Checkout"
@@ -225,5 +225,111 @@ describe("Checkout page: promo codes", () => {
         await user.click(screen.getByRole("button", { name: "Подтвердить заказ" }))
         await waitFor(() => expect(postOrder).toHaveBeenLastCalledWith(expect.objectContaining({ promo_code: "" })))
         expect(await screen.findByText("Заказ оформлен")).toBeInTheDocument()
+    })
+})
+
+describe("Checkout page: city autocomplete", () => {
+    beforeEach(() => {
+        getBasket.mockReset()
+        postOrder.mockReset()
+        postValidatePromo.mockReset()
+    })
+
+    it("suggests cities while typing and submits the selected city for courier delivery", async () => {
+        const user = userEvent.setup()
+        postOrder.mockResolvedValue({
+            error: null,
+            data: placedOrder({
+                delivery_method: "courier",
+                city: "Москва",
+                address: "ул. Тверская, 1",
+                payment_method: "card",
+                promo_code: "",
+                promo_discount: 0,
+                total: 1789
+            }),
+            status: 201
+        })
+        renderCheckout()
+
+        await user.click(screen.getByRole("radio", { name: /Курьер/ }))
+        const cityInput = screen.getByRole("combobox", { name: "Город" })
+
+        await user.type(cityInput, "мос")
+        const listbox = screen.getByRole("listbox", { name: "Города" })
+        await user.click(within(listbox).getByRole("option", { name: "Москва" }))
+
+        expect(cityInput).toHaveValue("Москва")
+        expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
+
+        await user.type(screen.getByLabelText("Улица, дом, квартира"), "ул. Тверская, 1")
+        await fillPhone(user)
+        await chooseOfflinePayment(user)
+        await user.click(screen.getByRole("button", { name: "Подтвердить заказ" }))
+
+        await waitFor(() => expect(postOrder).toHaveBeenCalledWith(expect.objectContaining({
+            delivery_method: "courier",
+            city: "Москва",
+            address: "ул. Тверская, 1",
+            payment_method: "card"
+        })))
+        expect(await screen.findByText("Заказ оформлен")).toBeInTheDocument()
+        expect(screen.getByText("Курьер: Москва, ул. Тверская, 1")).toBeInTheDocument()
+    })
+
+    it("supports keyboard selection and lets the customer enter a city outside the list", async () => {
+        const user = userEvent.setup()
+        postOrder.mockResolvedValue({
+            error: null,
+            data: placedOrder({
+                delivery_method: "courier",
+                city: "Звенигород",
+                address: "мкр. Супонево, 1",
+                payment_method: "card",
+                promo_code: "",
+                promo_discount: 0,
+                total: 1789
+            }),
+            status: 201
+        })
+        renderCheckout()
+
+        await user.click(screen.getByRole("radio", { name: /Курьер/ }))
+        const cityInput = screen.getByRole("combobox", { name: "Город" })
+
+        await user.type(cityInput, "каз")
+        await user.keyboard("{ArrowDown}{Enter}")
+        expect(cityInput).toHaveValue("Казань")
+        expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
+
+        await user.clear(cityInput)
+        await user.type(cityInput, "Звенигород")
+        expect(screen.getByRole("status")).toHaveTextContent("Такого города нет в списке — можно ввести свой")
+
+        await user.type(screen.getByLabelText("Улица, дом, квартира"), "мкр. Супонево, 1")
+        await fillPhone(user)
+        await chooseOfflinePayment(user)
+        await user.click(screen.getByRole("button", { name: "Подтвердить заказ" }))
+
+        await waitFor(() => expect(postOrder).toHaveBeenCalledWith(expect.objectContaining({
+            delivery_method: "courier",
+            city: "Звенигород",
+            address: "мкр. Супонево, 1"
+        })))
+        expect(await screen.findByText("Заказ оформлен")).toBeInTheDocument()
+    })
+
+    it("still requires a city for courier delivery", async () => {
+        const user = userEvent.setup()
+        renderCheckout()
+
+        await user.click(screen.getByRole("radio", { name: /Курьер/ }))
+        await user.type(screen.getByLabelText("Улица, дом, квартира"), "ул. Мира, 1")
+        await fillPhone(user)
+        await chooseOfflinePayment(user)
+        await user.click(screen.getByRole("button", { name: "Подтвердить заказ" }))
+
+        expect(await screen.findByText("Укажите город")).toBeInTheDocument()
+        expect(postOrder).not.toHaveBeenCalled()
     })
 })

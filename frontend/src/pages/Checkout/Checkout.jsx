@@ -1,12 +1,13 @@
 import styled from "styled-components"
 import { useEffect, useState } from "react"
-import { useForm, useWatch } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { yupResolver } from "@hookform/resolvers/yup"
 import * as yup from "yup"
 import { useDispatch, useSelector } from "react-redux"
 import { useNavigate } from "react-router"
 import { getBasket, postOrder, postValidatePromo } from "../../api"
-import { Loader, ErrorMessage } from "../../components"
+import { Loader, ErrorMessage, AutocompleteInput } from "../../components"
+import PinSVG from "../../assets/svg/pin.svg?react"
 import { actionBasket, actionGlobalError, actionUser, actionToast } from "../../actions"
 import { selectorBasket, selectorUser } from "../../selectors"
 import { useFetchData } from "../../hooks"
@@ -20,7 +21,8 @@ import {
     discountCalculation,
     formatPrice,
     selectPriceToBasket,
-    getDiscount
+    getDiscount,
+    CITY_SUGGESTIONS
 } from "../../utils"
 
 const checkoutSchema = yup.object().shape({
@@ -319,7 +321,21 @@ const CheckoutContainer = ({ className }) => {
                             <div className="grid-2">
                                 <div className="field">
                                     <label htmlFor="city">Город</label>
-                                    <input id="city" type="text" autoComplete="address-level2" {...register("city")} />
+                                    <Controller
+                                        control={control}
+                                        name="city"
+                                        render={({ field }) => (
+                                            <AutocompleteInput
+                                                {...field}
+                                                id="city"
+                                                placeholder="Начните вводить название"
+                                                suggestions={CITY_SUGGESTIONS}
+                                                listboxLabel="Города"
+                                                emptyMessage="Такого города нет в списке — можно ввести свой"
+                                                icon={<PinSVG />}
+                                            />
+                                        )}
+                                    />
                                     {errors.city && <ErrorMessage errorMessage={errors.city.message} />}
                                 </div>
                                 <div className="field">
