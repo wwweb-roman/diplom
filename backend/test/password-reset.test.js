@@ -59,7 +59,7 @@ describe("password reset via email link", () => {
         assert.equal(users.length, 3)
         assert.deepEqual(
             users.map((user) => [user.login, user.email]).sort(),
-            [["admin", "admin@shop.test"], ["anna", "anna@shop.test"], ["demo", "demo@shop.test"]]
+            [["admin", "rroman2115@yandex.ru"], ["anna", "anna@shop.test"], ["demo", "demo@shop.test"]]
         )
 
         const updated = expectOk(await demo.put("/profile", { name: "Демо" }))

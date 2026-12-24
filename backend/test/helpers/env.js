@@ -24,6 +24,13 @@ const testDatabaseUrl = buildTestDatabaseUrl()
 // Подменяем DATABASE_URL до первого require("../../db"): пул создаётся при загрузке модуля
 process.env.DATABASE_URL = testDatabaseUrl
 
+// Тесты не должны отправлять настоящие письма, даже если SMTP настроен в .env.
+// Именно пустые строки, а не delete: повторный dotenv.config() в db/index.js не перезапишет
+// уже заданные переменные, и SMTP останется выключенным на всё время тестов.
+for (const key of ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "MAIL_FROM"]) {
+    process.env[key] = ""
+}
+
 // Загруженные в тестах фото пишем во временную папку, а не в рабочий backend/uploads
 process.env.UPLOADS_DIR = path.join(os.tmpdir(), "diplom-test-uploads")
 
