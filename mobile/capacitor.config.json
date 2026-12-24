@@ -1,0 +1,16 @@
+{
+  "appId": "ru.diplom.vitrina",
+  "appName": "Витрина",
+  "webDir": "../frontend/dist",
+  "server": {
+    "url": "http://192.168.1.101:5173",
+    "cleartext": true,
+    "allowNavigation": [
+      "192.168.1.101"
+    ]
+  },
+  "android": {
+    "allowMixedContent": true,
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}
