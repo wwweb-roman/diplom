@@ -48,9 +48,13 @@ const FooterContainer = ({ className }) => {
                                 href={getAndroidApkUrl()}
                                 download="vitrina-android.apk"
                                 title="Скачать APK для Android"
+                                aria-label="Скачать для Android"
                             >
                                 <AndroidSVG aria-hidden="true" />
-                                <span>Установить приложение</span>
+                                <span className="app-btn-text">
+                                    <span className="app-btn-small">Скачать для</span>
+                                    <span className="app-btn-big">Android</span>
+                                </span>
                             </a>
                         </div>
                     )}
@@ -164,38 +168,65 @@ export const Footer = styled(FooterContainer)`
         color: rgba(255, 255, 255, 0.75);
     }
 
+    /* Кнопка в стиле бейджей магазинов приложений: тёмная плашка с иконкой Android */
     .app-btn {
         display: inline-flex;
         align-items: center;
-        justify-content: center;
-        gap: 8px;
-        height: 42px;
-        padding: 0 16px;
+        justify-content: flex-start;
+        gap: 10px;
+        min-height: 56px;
+        padding: 7px 18px 7px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
         border-radius: 12px;
-        background-color: var(--highlight);
-        color: var(--highlight-ink);
-        font-size: 13px;
-        font-weight: 700;
+        background-color: #0b0f0d;
+        color: #ffffff;
         text-decoration: none;
         white-space: nowrap;
-        transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+        transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .app-btn svg {
-        width: 18px;
-        height: 18px;
+    .app-btn > svg {
+        width: 30px;
+        height: 30px;
         display: block;
         flex-shrink: 0;
+        color: #3ddc84;
+    }
+
+    .app-btn-text {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        text-align: left;
+    }
+
+    .app-btn-small {
+        font-size: 9.5px;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.72);
+    }
+
+    .app-btn-big {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.05;
+        letter-spacing: -0.01em;
+        color: #ffffff;
     }
 
     .app-btn:hover {
-        background-color: #ffe071;
+        background-color: #16211d;
+        border-color: rgba(255, 255, 255, 0.34);
         transform: translateY(-1px);
     }
 
     .app-btn:focus-visible {
         outline: 0;
-        box-shadow: 0 0 0 3px rgba(255, 212, 71, 0.4);
+        box-shadow: 0 0 0 3px rgba(255, 212, 71, 0.45);
     }
 
     .footer-bottom {
@@ -236,6 +267,7 @@ export const Footer = styled(FooterContainer)`
         .app-btn {
             grid-column: 1 / -1;
             width: 100%;
+            justify-content: center;
         }
 
         .footer-bottom {
