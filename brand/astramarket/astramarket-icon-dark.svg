@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#102C40"/>
+      <stop offset="0.55" stop-color="#0B1B2A"/>
+      <stop offset="1" stop-color="#06111A"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#1F8C6D" stop-opacity="0.58"/>
+      <stop offset="0.62" stop-color="#135E49" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#06111A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="starGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFD447" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#FFD447" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="430" y1="450" x2="600" y2="690" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFF0A8"/>
+      <stop offset="0.55" stop-color="#FFD447"/>
+      <stop offset="1" stop-color="#F4B91F"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
+  <circle cx="512" cy="530" r="430" fill="url(#glow)"/>
+
+  <g transform="rotate(-24 512 512)" opacity="0.72">
+    <ellipse cx="512" cy="512" rx="384" ry="176" fill="none" stroke="#76B7A5" stroke-opacity="0.42" stroke-width="7"/>
+  </g>
+
+  <path d="M410 390V332C410 252 455 198 512 198C569 198 614 252 614 332V390" fill="none" stroke="#EDF5F1" stroke-width="36" stroke-linecap="round"/>
+  <path d="M344 388H680C704 388 722 406 722 430L704 706C701 742 671 770 635 770H389C353 770 323 742 320 706L302 430C302 406 320 388 344 388Z" fill="#FFFFFF" fill-opacity="0.05" stroke="#EDF5F1" stroke-width="34" stroke-linejoin="round"/>
+
+  <circle cx="512" cy="562" r="170" fill="url(#starGlow)"/>
+  <path d="M512 438C529 496 572 539 630 556C572 573 529 616 512 674C495 616 452 573 394 556C452 539 495 496 512 438Z" fill="url(#gold)"/>
+
+  <path d="M766 298C772 323 785 336 810 342C785 348 772 361 766 386C760 361 747 348 722 342C747 336 760 323 766 298Z" fill="#FFD447"/>
+  <circle cx="258" cy="676" r="11" fill="#50D6A5" opacity="0.85"/>
+  <circle cx="792" cy="724" r="6" fill="#FFD447" opacity="0.8"/>
+</svg>
