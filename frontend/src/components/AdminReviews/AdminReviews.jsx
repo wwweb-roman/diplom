@@ -5,7 +5,7 @@ import { useNavigate } from "react-router"
 import { Loader } from "../Loader/Loader"
 import { RatingStars } from "../RatingStars/RatingStars"
 import { deleteAdminData, putAdminData } from "../../api"
-import { actionAdminData, actionGlobalError } from "../../actions"
+import { actionAdminData, actionGlobalError, actionUser } from "../../actions"
 import { selectorAdminData } from "../../selectors"
 
 const formatDate = (value) => new Date(value).toLocaleDateString("ru-RU", {
@@ -69,7 +69,13 @@ const AdminReviewsContainer = ({ className }) => {
 
         deleteAdminData("reviews", review._id)
             .then(loaded => {
-                const { error, data } = loaded
+                const { error, data, status } = loaded
+                if (status === 401) {
+                    localStorage.removeItem("user")
+                    dispatch(actionUser(null))
+                    navigate("/login")
+                    return
+                }
                 if (error) {
                     dispatch(actionGlobalError(error))
                     navigate("/errors")

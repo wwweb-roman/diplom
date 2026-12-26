@@ -65,6 +65,13 @@ const AuthRegisterContainer = ({ className, htmlInfo, formHook }) => {
             rememberLogin(loaded.data.login || data.login)
 
             const basketResponse = await getBasket(loaded.data._id)
+            if (basketResponse.status === 401) {
+                // Cookie сессии не сохранилась (например, API на другом сайте) — не показываем страницу ошибки
+                localStorage.removeItem("user")
+                dispatch(actionUser(null))
+                setServerError("Не удалось сохранить сессию. Попробуйте войти ещё раз")
+                return
+            }
             if (basketResponse.error) {
                 dispatch(actionGlobalError(basketResponse.error))
                 navigate("/errors")

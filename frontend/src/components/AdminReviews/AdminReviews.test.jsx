@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { Route, Routes } from "react-router"
 import { AdminReviews } from "./AdminReviews"
 import { createTestStore, renderWithProviders } from "../../test/utils"
 
@@ -101,5 +102,27 @@ describe("AdminReviews: replies and photos", () => {
         await user.click(screen.getByRole("button", { name: "Отмена" }))
         expect(screen.queryByLabelText("Ответ магазина")).not.toBeInTheDocument()
         expect(screen.getByText("Спасибо за отзыв!")).toBeInTheDocument()
+    })
+
+    it("redirects to login when deleting a review returns 401", async () => {
+        const user = userEvent.setup()
+        const admin = { _id: 1, name: "Admin", login: "admin", role: "0" }
+        localStorage.setItem("user", JSON.stringify(admin))
+        deleteAdminData.mockResolvedValue({ error: "Unauthorized", data: null, status: 401 })
+        const store = createTestStore({ adminData: makeReviews(), user: admin })
+
+        renderWithProviders(
+            <Routes>
+                <Route path="/admin" element={<AdminReviews />} />
+                <Route path="/login" element={<div>Страница входа</div>} />
+            </Routes>,
+            { store, route: "/admin" }
+        )
+
+        await user.click(screen.getByRole("button", { name: "Удалить отзыв: Анна" }))
+
+        expect(await screen.findByText("Страница входа")).toBeInTheDocument()
+        expect(store.getState().product.user).toBeNull()
+        expect(localStorage.getItem("user")).toBeNull()
     })
 })

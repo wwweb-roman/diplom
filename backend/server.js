@@ -65,7 +65,7 @@ const normalizeOrigin = (value) => String(value || "").trim().replace(/\/+$/, ""
 
 // Разрешённые источники: локальный фронтенд, CLIENT_URL из .env и дополнительные через запятую
 const getAllowedOrigins = () => {
-    const origins = new Set(["http://localhost:5173"])
+    const origins = new Set(["http://localhost:5173", "http://127.0.0.1:5173"])
     for (const raw of [process.env.CLIENT_URL, process.env.CORS_ORIGINS]) {
         String(raw || "")
             .split(",")

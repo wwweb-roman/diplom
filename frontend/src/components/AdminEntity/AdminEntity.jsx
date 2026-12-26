@@ -3,7 +3,7 @@ import EditSVG from "../../assets/svg/edit.svg?react"
 import DeleteSVG from "../../assets/svg/delete.svg?react"
 import IdSvg from "../../assets/svg/id.svg?react"
 import { useDispatch } from "react-redux"
-import { actionActiveEditableContent, actionAdminData, actionGlobalError, actionShowModalAdmin } from "../../actions"
+import { actionActiveEditableContent, actionAdminData, actionGlobalError, actionShowModalAdmin, actionUser } from "../../actions"
 import { deleteAdminData } from "../../api"
 import { useNavigate } from "react-router"
 
@@ -25,7 +25,13 @@ const AdminEntityContainer = ({ className, data, type, index }) => {
 
     const handleDeleteData = () => {
         deleteAdminData(type, data._id).then(loaded => {
-            const { error, data } = loaded
+            const { error, data, status } = loaded
+            if (status === 401) {
+                localStorage.removeItem("user")
+                dispatch(actionUser(null))
+                navigate("/login")
+                return
+            }
             if (error) {
                 dispatch(actionGlobalError(error))
                 navigate("/errors")

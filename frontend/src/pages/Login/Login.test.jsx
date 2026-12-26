@@ -129,6 +129,23 @@ describe("Login page", () => {
         expect(getFavorites).toHaveBeenCalledTimes(1)
     })
 
+    it("shows an error on the login form instead of the error page when the session cookie is not saved", async () => {
+        const user = userEvent.setup()
+        const demoUser = { _id: 2, name: "Демо", login: "demo", role: "2" }
+        postAuth.mockResolvedValue({ error: null, data: demoUser, status: 200 })
+        getBasket.mockResolvedValue({ error: "Unauthorized", data: null, status: 401 })
+        const { store } = renderAuth()
+
+        await user.type(screen.getByLabelText("Логин или e-mail"), "demo")
+        await user.type(screen.getByLabelText("Пароль"), "demo123")
+        await user.click(screen.getByRole("button", { name: "Войти" }))
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Не удалось сохранить сессию. Попробуйте войти ещё раз")
+        expect(screen.getByText("Авторизация")).toBeInTheDocument()
+        expect(store.getState().product.user).toBeNull()
+        expect(localStorage.getItem("user")).toBeNull()
+    })
+
     it("logs in by e-mail and accepts a password with symbols", async () => {
         const user = userEvent.setup()
         const demoUser = { _id: 2, name: "Демо", login: "demo", email: "demo@shop.test", role: "2" }

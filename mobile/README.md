@@ -25,7 +25,7 @@ Release-APK подписан собственным ключом `CN=Vitrina` (R
 Приложение открывает мобильный фронтенд по адресу из `capacitor.config.json`:
 
 - фронтенд: `http://192.168.1.101:5173`
-- backend API: `http://192.168.1.101:3000` (зашит при сборке из `frontend/.env.mobile`)
+- backend API: определяется автоматически по хосту страницы — `http://192.168.1.101:3000` для LAN-адреса и `http://localhost:3000` для `localhost` (порт 3000). Поэтому сайт и вход работают и по `http://localhost:5173`, и по IP, и в APK; для отдельного домена API можно задать `VITE_API_URL` в `frontend/.env.mobile`.
 
 Поэтому для работы APK телефон и компьютер должны быть в одной Wi-Fi-сети, а на компьютере должны быть запущены PostgreSQL, backend и preview-сервер фронтенда:
 
@@ -42,11 +42,10 @@ npm run preview:mobile   # слушает 0.0.0.0:5173 и проксирует /
 
 Если с телефона не открывается — разрешите Node.js в брандмауэре Windows (частные сети) или добавьте правила для входящих TCP-портов `3000` и `5173`; сетевой профиль Windows желательно переключить на «Частная сеть». При смене IP компьютера обновите:
 
-1. `frontend/.env.mobile` → `VITE_API_URL=http://<IP>:3000`
-2. `mobile/capacitor.config.json` → `server.url`, `server.allowNavigation` и `allowNavigation` под новый IP
-3. `backend/.env` → `CLIENT_URL` и `CORS_ORIGINS`
+1. `mobile/capacitor.config.json` → `server.url` и `server.allowNavigation` под новый IP
+2. `backend/.env` → `CLIENT_URL` и `CORS_ORIGINS`
 
-и пересоберите APK.
+и пересоберите APK. `frontend/.env.mobile` менять не нужно: API берётся с того же хоста, что и страница (порт 3000).
 
 ## Установка с сайта (футер)
 
